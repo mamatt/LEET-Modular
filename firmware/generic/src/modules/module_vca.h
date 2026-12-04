@@ -14,10 +14,13 @@ const uint8_t vcaImage[457] = {255,255,255,255,255,255,172,3,18,2,120,13,82,1,75
 class module_vca
 {
     public:
-        
         const char *subMenuText[1] = {"vca"} ;
         const char *potsName[3] = {"Offt","Gain","Env "} ;
 
         int16_t process(uint16_t sample, int env, int envEmp, int offset) ;
-};
+
+    private:
+        int32_t gainQ14 = 0 ;   // smoothed gain in Q14 (0..~16384 = 0..1.0x)
+        uint32_t rng = 0x12345678u ;  // PRNG state for dither (must be non-zero)
+} ;
 #endif

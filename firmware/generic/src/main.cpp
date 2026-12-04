@@ -418,7 +418,7 @@ void OnTimer()
 
     // -------------------------- VCA ------------------------------------
     case modeVCA:                                                               // VCA (Voltage Controled Amplifier)
-      tmp = vca.process(ADC.anRaw[0],ADC.anAvg[1],ADC.anAvg[3],ADC.anAvg[2]) ;  // sample, env, amp, offset
+      tmp = vca.process(ADC.anRaw[0],ADC.anRaw[1],ADC.anAvg[3],ADC.anAvg[2]) ;  // sample, env (raw: smoothed in VCA), amp, offset
       DACS.dac_out(tmp, tmp);                                                   // output level on DAC0 & DAC1
       addScope(ADC.anRaw[0], tmp , 1);                                          // store levels in scope buffer
       break;
