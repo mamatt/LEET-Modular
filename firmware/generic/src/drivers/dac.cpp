@@ -4,8 +4,25 @@ extern "C"
     #include <gd32vf103.h>
 }
 
+void dac::setFadeQ15(uint32_t f) { fadeQ15 = f ; }
+
 void dac::dac_out(uint16_t d0, uint16_t d1)
 {
+  // step the fade toward its target (1/256 per sample => ~256 samples full range)
+  // the +/-1 bias guarantees convergence when |target-fade| < 256
+  int32_t fd = (int32_t)fadeTargetQ15 - (int32_t)fadeQ15 ;
+  if (fd) {
+    int32_t f = (int32_t)fadeQ15 + (fd >> 8) + (fd > 0) - (fd < 0) ;
+    if (f < 0) f = 0 ;
+    if (f > 32768) f = 32768 ;
+    fadeQ15 = (uint32_t)f ;
+  }
+
+  // global fade around the 2048 midpoint (0V) - fade to 0 must give 0V at the
+  // output, not full-scale (the DAC is inverted by the op amp)
+  d0 = (uint16_t)(2048 + ((int32_t)(d0 - 2048) * (int32_t)fadeQ15 >> 15)) ;
+  d1 = (uint16_t)(2048 + ((int32_t)(d1 - 2048) * (int32_t)fadeQ15 >> 15)) ;
+
   dac_data_set(DAC0, DAC_ALIGN_12B_R, 4095 - d0); // inverted due to inverting op amp
   dac_data_set(DAC1, DAC_ALIGN_12B_R, 4095 - d1); // inverted due to inverting op amp
   dac_software_trigger_enable(DAC0);

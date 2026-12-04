@@ -106,6 +106,7 @@
 
 #include "lib/menu.h"
 #include "lib/scope.h"
+#include "lib/config.h"
 
 extern "C" { 
   #include "gd32vf103.h" 
@@ -147,6 +148,18 @@ scope ch1old(blackColor);
 volatile int dispPos = 0; // counter for scope column (update screen when dispPos == 240)
 uint8_t scopeTrig = 0;    // flag to init scope sampling
 uint8_t cvOut = CVOut ;   // use dac0 as cv for vco?
+
+config CFG ;              // non-volatile config (last used mode, in flash)
+
+// max submode per main mode (index = mainMode id, see res/modes.h)
+static const uint8_t maxSubTable[] = {
+  0, vcoSubMenuMax, vcaSubMenuMax, vcfSubMenuMax, lfoSubMenuMax,
+  envSubMenuMax, delaySubMenuMax, noiseSubMenuMax, calSubMenuMax
+} ;
+static uint8_t maxSubForMode(uint8_t m) {
+  if (m < modeVCO || m > maxMode) return 0 ;
+  return maxSubTable[m] ;
+}
 
 
 void rcu_config(void)
@@ -577,10 +590,24 @@ int main() {
 
   uint8_t oldMainMode = 0 ;
   uint8_t needScope   = 1 ;
+  uint8_t oldSubMode  = 0xFF ;       // for menu change detection
+  uint8_t savedMain   = defaultMain ; // what is currently stored in flash
+  uint8_t savedSub    = defaultSub ;
+  uint32_t lastChangeMs = 0 ;        // last menu change (ms)
+  uint32_t lastWriteMs  = 0 ;        // last flash write (ms)
   char str[16] ;
 
   Menu.mainMode = defaultMain ;      // main mode VCO / VCA / VCF / ....
   Menu.subMode  = defaultSub ;       // sub mode : sine_am / triangle_fm / etc ....
+
+  // restore the last used mode from flash (survives power cycles)
+  CFG.load() ;
+  if (CFG.valid && CFG.subMode < maxSubForMode(CFG.mainMode)) {
+    Menu.mainMode = CFG.mainMode ;
+    Menu.subMode  = CFG.subMode ;
+    savedMain     = CFG.mainMode ;
+    savedSub      = CFG.subMode ;
+  }
 
   SPI.begin();
   stk.begin(1000);
@@ -610,7 +637,29 @@ int main() {
 
   // endless loop which handle screen
   while (1) {
-    if (Menu.mainMode != oldMainMode) { 
+    uint32_t nowMs = (uint32_t)(get_timer_value() / 13500) ; // ms (mtime @ 13.5MHz)
+
+    // menu change detection (the encoder is handled at audio rate in OnTimer)
+    if (Menu.mainMode != oldMainMode || Menu.subMode != oldSubMode) {
+      oldSubMode = Menu.subMode ;
+      lastChangeMs = nowMs ;
+    }
+
+    // save the mode in flash 1s after the last menu change (debounced), with
+    // the audio faded out so the page erase (CPU stalls on flash fetches) is
+    // inaudible. Fade back in after the write (ramped at audio rate).
+    if (nowMs - lastChangeMs > 1000 && nowMs - lastWriteMs > 2000 &&
+        (savedMain != Menu.mainMode || savedSub != Menu.subMode)) {
+      DACS.fadeTargetQ15 = 0 ;
+      while (DACS.fadeQ15 > 256) ;     // ~6ms, ramped in the audio loop
+      CFG.save(Menu.mainMode, Menu.subMode) ;
+      DACS.fadeTargetQ15 = 32768 ;     // fade back in
+      savedMain = Menu.mainMode ;
+      savedSub  = Menu.subMode ;
+      lastWriteMs = nowMs ;
+    }
+
+    if (Menu.mainMode != oldMainMode) {
         switch (Menu.mainMode) {
           case modeVCO:
             needScope    = 1 ; 
