@@ -15,7 +15,7 @@ class module_vca
 {
     public:
         const char *subMenuText[1] = {"vca"} ;
-        const char *potsName[3] = {"Offt","Gain","Env "} ;
+        const char *potsName[3] = {"Offt","-","Gain"} ;  // Offt=UR, -=LL (unused), Gain=LR
 
         int16_t process(uint16_t sample, int env, int envEmp, int offset) ;
 

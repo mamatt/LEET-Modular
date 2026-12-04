@@ -1,0 +1,139 @@
+# VCA — Voltage Controlled Attenuator (mode 2)
+
+Atténuateur piloté en tension : le signal audio **IN 0** est multiplié par un
+gain piloté par le CV **IN 1**, avec un niveau global (potard bleu) et un
+offset DC (potard rose). Gain **0..1×** (atténuateur, pas d'amplification).
+
+- Code DSP : `src/modules/module_vca.cpp` / `.h` (classe `module_vca`)
+- Appel audio : `src/main.cpp` (case `modeVCA`, fonction `OnTimer`, 44,4 kHz)
+- Couleur du mode : `vcaColor` `#fc5606` (rouge-orange)
+- Sous-modes : aucun (1 seul, `mode_VCA`)
+
+## Connexions
+
+| Signal | Source | Rôle |
+|--------|--------|------|
+| Audio | **IN 0** (`anRaw[0]`, brut) | signal à atténuer, 0 V = 2048 |
+| Contrôle | **IN 1** (`anRaw[1]`, brut) | commande de gain, 0 V = gain nul, +5 V = gain max |
+| Niveau | potard **bleu LR** (`anAvg[3]`) | niveau global 0..100 % |
+| Offset | potard **rose UR** (`anAvg[2]`) | trim DC de la sortie, ±1024 LSB (≈ ±5 V) |
+| Sortie | **OUT 0 + OUT 1** | identiques (mono dupliqué) |
+
+> Potard **jaune LL** : **non utilisé** en mode VCA.
+
+## Comportement
+
+### Gain piloté (CV IN 1)
+
+```
+cv     = clamp(IN1 − 2048, 0, 960)          // 0..+5 V
+pot    = potBleu >> 2                        // 0..1023 (Q10)
+cible  = cv × pot >> 6                       // Q14, max ≈ 0,94×
+gain   = one-pole(cible)                     // lissé (voir ci-dessous)
+```
+
+- **0 V sur IN 1** → gain 0 (sortie muette).
+- **+5 V sur IN 1** → gain maximal ≈ 0,94× (−0,55 dB), multiplié par le potard
+  bleu.
+- En dessous de 0 V : gain clamped à 0. Au-dessus de +5 V : gain clamped au
+  max (l'excès de CV n'amplifie pas).
+
+### Lissage anti-clac (one-pole)
+
+Le gain effectif n'est **pas** la valeur instantanée du CV : c'est un filtre
+un pôle qui suit la cible.
+
+```
+gain += (cible − gain) >> 8  +  signe(cible − gain)
+```
+
+- Constante de temps **τ = 256 échantillons ≈ 5,8 ms** @ 44,4 kHz.
+- Le `+ signe(…)` garantit la convergence même quand `|cible − gain| < 256`
+  (sans lui, le shift tronquerait et le gain stagnerait à ±255/16384 ≈ ±1,5 %).
+- Effet musical : un front de gate (0→5 V) ouvre le VCA en ~5,8 ms exponentiel
+  au lieu d'un saut instantané → **pas de claquement** sur les attaques de
+  porte, ni sur les rebonds de connectique.
+- Le CV d'entrée est lu **brut** (`anRaw[1]`, pas la moyenne `anAvg[1]`) : le
+  one-pole interne fait tout le lissage, ce qui donne une attaque plus rapide
+  et un bruit de CV résiduel atténué (~55 dB au-delà de ~28 Hz).
+
+### Offset (potard rose UR)
+
+```
+offset = (potRose − 2048) >> 1              // −1024..+1023 LSB (≈ −5..+5 V)
+```
+
+Ajouté **après** le gain, avant le clamp final. 50 % du potard = pas de
+décalage. Sert à re-caler le point 0 V de la sortie.
+
+### Dither
+
+Un bruit uniforme ±1 LSB (PRNG xorshift32) est ajouté avant la quantification
+finale 12 bits. Il décorrèle l'arrondi du produit `signal × gain` et supprime
+les harmoniques de quantification audibles sur les passages doux (gain faible).
+
+### Clip final
+
+La sortie est clampée à `0..4095` avant d'être envoyée au DAC.
+
+## Formule complète
+
+```
+gainQ14  = lissé( clamp(IN1−2048, 0, 960) × (potBleu>>2) >> 6 )
+dither   = (xorshift32() & 32767) − 16384          // ±1 LSB en Q14
+sortie   = 2048
+         + ( (IN0 − 2048) × gainQ14 + 8192 + dither ) >> 14
+         + (potRose − 2048) >> 1
+sortie   = clamp(sortie, 0, 4095)
+```
+
+`+8192` = arrondi au plus proche (2¹³/2) avant le `>>14`.
+
+## Repérage écran
+
+- Logo VCA en haut, couleur `#fc5606`.
+- Ligne sous-menu : « vca » (unique).
+- Étiquettes des pots (bas d'écran) :
+  - rose (UR) : `Offt`
+  - jaune (LL) : `-` (non utilisé en mode VCA)
+  - bleu (LR) : `Gain`
+- Oscilloscope : canal 0 = IN 0, canal 1 = sortie VCA.
+- Valeurs affichées en bas : potentioms + `In 0` / `In 1` (brut, en LSB).
+
+## Connaissances
+
+1. **Le « env » n'est pas un potard** : la commande de gain vient du **CV IN 1**
+   (pas d'un potard). Le routage réel des pots est :
+   - **potard bleu (LR) = niveau/gain** (`anAvg[3]` → paramètre `envAmp`),
+   - **potard rose (UR) = offset** (`anAvg[2]` → paramètre `offset`),
+   - **potard jaune (LL)** = non câblé au VCA (étiquette `-`).
+   Les étiquettes `potsName[]` reflètent désormais ce routage.
+
+2. **Gain max < 1×** : le plafond est ~0,94× (−0,55 dB) par conception
+   (CV borné à +5 V). Un VCA classique est un atténuateur ; si l'on veut du
+   gain > 1× il faudrait élargir la plage CV et prévoir l'anti-clipping.
+
+3. **Direction des potards** : les potards LR et UR sont **inversés en
+   hardware** (routage) puis re-inversés par `adc::updateAVG` et, en
+   `pcb_version == 1`, par `main.cpp` (`OnTimer`). Le double retournement rend
+   le sens final dépendant de la version PCB. Si un potard semble tourné dans
+   le mauvais sens, c'est là qu'il faut regarder — pas dans le DSP du VCA.
+
+4. **Le VCA n'est jamais dans le chemin quand on change de mode** : le fade
+   global du DAC (`dac.fadeQ15`) appliqué pendant l'écriture de la config flash
+   s'applique à **toutes** les sorties, VCA compris.
+
+5. **Pas d'anti-aliasing entrée** : `IN 0` est échantillonné 12 bits à 44,4 kHz
+   sans filtre anti-repliement. Au-delà de ~20 kHz, le contenu d'entrée est
+   replié dans la bande audible. C'est une limite hardware, pas du code VCA.
+
+## Test / mesure
+
+- **Bruit de fond** : mode `Calibrate → pass_thru` (IN 0 → OUT 0) pour
+  mesurer le plancher de bruit de l'entrée seule ; puis en mode VCA avec
+  IN 1 = 0 V, la sortie doit être silencieuse (gain 0) + offset du potard rose.
+- **Courbe gain** : IN 0 = sin 1 kHz amplitude fixe, balayer IN 1 de 0 V à
+  +5 V → la sortie doit croître de 0 à ~−0,5 dB linéairement (en dB, pente
+  constante). Le potard bleu divise linéairement la courbe.
+- **Clac** : IN 1 = gate carré (0/5 V) via générateur ; écouter en sortie →
+  attaque ~6 ms sans clac, même sur un signal continu.
