@@ -1,0 +1,612 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+LEET-Modular - generate the user guide (PDF) with a rendered faceplate image.
+
+Reads the 3D faceplate model (front-integrated2.stl), renders a flat front
+view (software rasterizer, flat shading), auto-detects the panel features
+(screen recess + circular holes) to place numbered markers, then builds the
+user-guide PDF.
+
+Usage:
+    .venv/bin/python make_user_guide.py [--ascii]
+
+Outputs (next to this script):
+    faceplate.png
+    LEET-Modular-guide-utilisateur.pdf   (French)
+    LEET-Modular-user-guide.pdf          (English)
+
+Dependencies: numpy, Pillow, fpdf2 (see .venv)
+"""
+
+import math
+import os
+import struct
+import sys
+from collections import deque
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
+STL_PATH = os.path.join(REPO, "hardware", "pcb", "3D-print", "front-integrated2.stl")
+OUT_PNG = os.path.join(HERE, "faceplate.png")
+OUT_PDF_FR = os.path.join(HERE, "LEET-Modular-guide-utilisateur.pdf")
+OUT_PDF_EN = os.path.join(HERE, "LEET-Modular-user-guide.pdf")
+
+# marker colors: the firmware's own theme (src/res/colors.h) so the render
+# matches what the screen shows for each control
+MARKER_COLORS = [
+    (255, 0, 255),    # 0 screen      (main2Color, purple)
+    (0, 255, 255),    # 1 encoder     (main1Color, cyan)
+    (255, 51, 153),   # 2 pot pink    (potUpperRightColor)
+    (255, 204, 51),   # 3 pot yellow  (potLowerLeftColor)
+    (0, 153, 255),    # 4 pot blue    (potLowerRightColor)
+    (0, 255, 0),      # 5 IN 0        (in1Color)
+    (0, 255, 0),      # 6 IN 1        (in2Color)
+    (255, 255, 255),  # 7 OUT 0       (out1Color)
+    (255, 255, 255),  # 8 OUT 1       (out2Color)
+]
+
+# per-language texts; marker labels live here too (see assign_markers order)
+TEXT = {
+    "fr": {
+        "subtitle": "Guide utilisateur - module Eurorack",
+        "version": "Firmware v0.9.0 (branche rework)",
+        "footer": "LEET-Modular - guide utilisateur - v0.9.0",
+        "intro": ("Le LEET-Modular est un module Eurorack polyvalent "
+                  "(multi-modes) propulsé par une carte Sipeed Longan Nano "
+                  "(GD32VF103). Il met à disposition 2 entrées CV/audio, 2 "
+                  "sorties CV/audio, 3 potards, un encodeur rotatif et un "
+                  "écran TFT 240x240."),
+        "s1": "1. Panneau frontal",
+        "legend": "Légende :",
+        "s2": "2. Écran et navigation",
+        "screen_desc": ("L'écran affiche en haut le logo du mode actif, le "
+                        "sous-mode sélectionné, les noms des 3 potards "
+                        "(haut-droite, bas-gauche, bas-droite) avec leurs "
+                        "couleurs respectives (rose, jaune, bleu), un "
+                        "oscilloscope et les valeurs brutes des potards et "
+                        "des entrées."),
+        "encoder_label": "Encodeur :",
+        "enc_turn": "Rotation : précédent / suivant (mode principal ou sous-mode).",
+        "enc_push": ("Appui : bascule entre la sélection des modes "
+                     "principaux (Main) et des sous-modes (Sub). Le mot "
+                     "« Main » ou « Sub » à gauche du sous-mode indique la "
+                     "sélection en cours."),
+        "memorized": ("Le mode courant (mode principal + sous-mode) est "
+                      "mémorisé : le module redémarre toujours dans le mode "
+                      "utilisé avant l'arrêt."),
+        "s3": "3. Entrées / sorties",
+        "io_desc": ("Les 4 jacks acceptent/émettent des signaux CV ou audio "
+                    "de -10 V à +10 V (0 V au milieu de la plage, référence "
+                    "Eurorack)."),
+        "io_in": "IN 0 / IN 1 : entrées (signal et/ou CV de contrôle).",
+        "io_out": "OUT 0 / OUT 1 : sorties, identiques (signal mono dupliqué).",
+        "io_warn": ("Attention : branchez des signaux Eurorack standards "
+                    "(-10/+10 V). Ne surchargez pas les entrées au-delà de "
+                    "cette plage."),
+        "s4": "4. Mode VCA (atténuateur piloté en tension)",
+        "vca_desc": ("Le VCA multiplie le signal de l'entrée IN 0 par un "
+                     "gain piloté par le CV de l'entrée IN 1. Le gain est "
+                     "compris entre 0 et 1 (aucune amplification)."),
+        "vca_in0": "IN 0 : signal à atténuer (oscillateur, filtre, ligne de synthèse).",
+        "vca_in1": ("IN 1 : contrôle du gain. 0 V = muet, +5 V = gain "
+                    "maximum. Brancher ici une enveloppe ou un gate pour "
+                    "moduler le volume."),
+        "vca_blue": "Potard bleu (bas-droite) : niveau global 0..100 %.",
+        "vca_pink": ("Potard rose (haut-droite) : offset (décalage) du point "
+                     "0 V de la sortie, à utiliser en trim (50 % = aucun "
+                     "décalage)."),
+        "vca_yellow": "Potard jaune (bas-gauche) : non utilisé en mode VCA.",
+        "vca_smooth": ("Le gain est lissé (attaque de quelques millisecondes) "
+                       ": les fronts de gate ne produisent pas de "
+                       "claquements, même sur un signal continu."),
+        "s5": "5. Autres modes",
+        "others": ("Le module propose également : VCO (oscillateur), VCF "
+                   "(filtre), LFO, Enveloppe AD(S)R, Delay, Noise et "
+                   "Calibration. Parcourez-les avec l'encodeur. Leur "
+                   "documentation détaillée est à venir."),
+        "labels": [
+            "Écran TFT 240x240",
+            "Encodeur (rotatif + poussoir)",
+            "Potard rose (haut-droite)",
+            "Potard jaune (bas-gauche)",
+            "Potard bleu (bas-droite)",
+            "Jack IN 0",
+            "Jack IN 1",
+            "Jack OUT 0",
+            "Jack OUT 1",
+        ],
+    },
+    "en": {
+        "subtitle": "User guide - Eurorack module",
+        "version": "Firmware v0.9.0 (rework branch)",
+        "footer": "LEET-Modular - user guide - v0.9.0",
+        "intro": ("LEET-Modular is a versatile multi-mode Eurorack module "
+                  "driven by a Sipeed Longan Nano board (GD32VF103). It "
+                  "provides 2 CV/audio inputs, 2 CV/audio outputs, 3 "
+                  "potentiometers, a rotary encoder and a 240x240 TFT "
+                  "screen."),
+        "s1": "1. Front panel",
+        "legend": "Legend:",
+        "s2": "2. Screen & navigation",
+        "screen_desc": ("The screen shows the active mode logo at the top, "
+                        "the selected sub-mode, the names of the 3 pots "
+                        "(top-right, bottom-left, bottom-right) with their "
+                        "respective colors (pink, yellow, blue), an "
+                        "oscilloscope and the raw values of the pots and "
+                        "inputs."),
+        "encoder_label": "Encoder:",
+        "enc_turn": "Turn: previous / next (main mode or sub-mode).",
+        "enc_push": ("Push: toggles between selecting main modes (Main) and "
+                     "sub-modes (Sub). The word \"Main\" or \"Sub\" to the "
+                     "left of the sub-mode shows the current selection."),
+        "memorized": ("The current mode (main + sub) is memorized: the "
+                      "module always restarts in the mode used before "
+                      "shutdown."),
+        "s3": "3. Inputs / outputs",
+        "io_desc": ("The 4 jacks accept/emit CV or audio signals from -10 V "
+                    "to +10 V (0 V in the middle of the range, Eurorack "
+                    "standard)."),
+        "io_in": "IN 0 / IN 1: inputs (signal and/or control CV).",
+        "io_out": "OUT 0 / OUT 1: outputs, identical (duplicated mono signal).",
+        "io_warn": ("Warning: connect standard Eurorack signals (-10/+10 V). "
+                    "Do not exceed this range on the inputs."),
+        "s4": "4. VCA mode (voltage-controlled attenuator)",
+        "vca_desc": ("The VCA multiplies the IN 0 signal by a gain "
+                     "controlled by the CV on IN 1. The gain is between 0 "
+                     "and 1 (no amplification)."),
+        "vca_in0": "IN 0: signal to attenuate (oscillator, filter, synth chain).",
+        "vca_in1": ("IN 1: gain control. 0 V = silent, +5 V = maximum gain. "
+                    "Connect an envelope or a gate here to modulate the "
+                    "volume."),
+        "vca_blue": "Blue pot (bottom-right): global level 0..100 %.",
+        "vca_pink": ("Pink pot (top-right): offset of the 0 V point of the "
+                     "output, to be used as a trim (50 % = no offset)."),
+        "vca_yellow": "Yellow pot (bottom-left): not used in VCA mode.",
+        "vca_smooth": ("The gain is smoothed (a few milliseconds attack): "
+                       "gate edges produce no clicks, even on a continuous "
+                       "signal."),
+        "s5": "5. Other modes",
+        "others": ("The module also offers: VCO (oscillator), VCF (filter), "
+                   "LFO, AD(S)R Envelope, Delay, Noise and Calibration. "
+                   "Browse them with the encoder. Their detailed "
+                   "documentation is coming soon."),
+        "labels": [
+            "240x240 TFT screen",
+            "Encoder (rotary + push)",
+            "Pink pot (top-right)",
+            "Yellow pot (bottom-left)",
+            "Blue pot (bottom-right)",
+            "Jack IN 0",
+            "Jack IN 1",
+            "Jack OUT 0",
+            "Jack OUT 1",
+        ],
+    },
+}
+
+
+# ----------------------------------------------------------------------------
+# STL parsing (binary)
+# ----------------------------------------------------------------------------
+def load_stl(path):
+    with open(path, "rb") as f:
+        data = f.read()
+    n = struct.unpack_from("<I", data, 80)[0]
+    need = 84 + n * 50
+    if len(data) < need:
+        raise SystemExit("STL too short for %d triangles" % n)
+    block = np.ascontiguousarray(
+        np.frombuffer(data, dtype=np.uint8, offset=84, count=n * 50).reshape(n, 50)[:, :48]
+    ).view(np.float32).reshape(n, 12)
+    normal = block[:, 0:3]
+    verts = block[:, 3:12].reshape(n, 3, 3)
+    return verts, normal
+
+
+# ----------------------------------------------------------------------------
+# software renderer (orthographic front view, flat shading, z-buffer)
+# ----------------------------------------------------------------------------
+def make_basis(cam_dir, up_hint):
+    cam = np.asarray(cam_dir, np.float64)
+    cam /= np.linalg.norm(cam)
+    up = np.asarray(up_hint, np.float64)
+    up = up - np.dot(up, cam) * cam
+    up /= np.linalg.norm(up)
+    # screen axes: with cam = view direction (into the scene) and up, the
+    # camera's right is cross(cam, up) (right-handed, non-mirrored view)
+    right = np.cross(cam, up)
+    right /= np.linalg.norm(right)
+    return right, up, cam
+
+
+def render_view(verts, normals, cam_dir, up_hint, W, H, light_dir=(0.35, 0.5, 0.8),
+                min_bbox_area=4.0):
+    """Render the model from cam_dir; returns (canvas HxWx3, depth HxW)."""
+    right, up, cam = make_basis(cam_dir, up_hint)
+    V = verts.reshape(-1, 3)
+    X = (V @ right).reshape(-1, 3)
+    Y = (V @ up).reshape(-1, 3)
+    Z = (V @ cam).reshape(-1, 3)
+
+    xs = X.min(), X.max()
+    ys = Y.min(), Y.max()
+    span = max(xs[1] - xs[0], ys[1] - ys[0])
+    scale = min(W, H) / span * 0.94
+    offx = (W - (xs[1] - xs[0]) * scale) / 2 - xs[0] * scale
+    offy = (H - (ys[1] - ys[0]) * scale) / 2 - ys[0] * scale
+    X = X * scale + offx
+    Y = (H - 1 - (Y * scale + offy))  # flip y for image coords
+    Z = Z.astype(np.float32)
+
+    zb = np.full((H, W), np.inf, np.float32)
+    img = np.zeros((H, W, 3), np.float32)
+    L = np.asarray(light_dir, np.float64)
+    L /= np.linalg.norm(L)
+
+    # vectorized prefilter: skip degenerate / off-screen / too-small triangles
+    x0 = np.clip(np.floor(X.min(axis=1)).astype(np.int64), 0, W - 1)
+    x1 = np.clip(np.ceil(X.max(axis=1)).astype(np.int64), 0, W - 1)
+    y0 = np.clip(np.floor(Y.min(axis=1)).astype(np.int64), 0, H - 1)
+    y1 = np.clip(np.ceil(Y.max(axis=1)).astype(np.int64), 0, H - 1)
+    bbox_area = (x1 - x0 + 1) * (y1 - y0 + 1)
+    keep = (bbox_area >= min_bbox_area)
+    idx = np.where(keep)[0]
+    if idx.size == 0:
+        return img, zb
+
+    Ld = np.maximum(0.0, normals[idx] @ L)
+    color = ((0.22 + 0.78 * Ld)[:, None] * np.array((0.93, 0.93, 0.91)))
+
+    X, Y, Z = X[idx], Y[idx], Z[idx]
+    x0, x1, y0, y1 = x0[idx], x1[idx], y0[idx], y1[idx]
+
+    for k in range(idx.size):
+        ax, ay, az = float(X[k, 0]), float(Y[k, 0]), float(Z[k, 0])
+        bx, by, bz = float(X[k, 1]), float(Y[k, 1]), float(Z[k, 1])
+        cx, cy, cz = float(X[k, 2]), float(Y[k, 2]), float(Z[k, 2])
+        sx0, sx1, sy0, sy1 = int(x0[k]), int(x1[k]), int(y0[k]), int(y1[k])
+
+        px = np.arange(sx0, sx1 + 1) + 0.5
+        py = np.arange(sy0, sy1 + 1) + 0.5
+        gx, gy = np.meshgrid(px, py)
+
+        # edge functions; at vertex A they give the doubled signed triangle
+        # area, which is the correct barycentric denominator
+        e0 = (cx - bx) * (gy - by) - (cy - by) * (gx - bx)
+        e1 = (ax - cx) * (gy - cy) - (ay - cy) * (gx - cx)
+        e2 = (bx - ax) * (gy - ay) - (by - ay) * (gx - ax)
+        area2 = (cx - bx) * (ay - by) - (cy - by) * (ax - bx)
+        if abs(area2) < 1e-6:
+            continue
+        inv = 1.0 / area2
+        b0, b1, b2 = e0 * inv, e1 * inv, e2 * inv
+        inside = (
+            (b0 >= 0) & (b1 >= 0) & (b2 >= 0)
+            | (b0 <= 0) & (b1 <= 0) & (b2 <= 0)
+        )
+        if not inside.any():
+            continue
+        z = b0 * az + b1 * bz + b2 * cz
+        sl = (slice(sy0, sy1 + 1), slice(sx0, sx1 + 1))
+        sub_zb = zb[sl]
+        mask = inside & (z < sub_zb)
+        if not mask.any():
+            continue
+        img[sl][mask] = color[k]
+        zb[sl][mask] = z[mask]
+
+    return img, zb
+
+
+def depth_edges(zb):
+    """count of depth discontinuities - proxy for 'how many features' a view has."""
+    f = np.isfinite(zb)
+    if f.sum() < 100:
+        return 0
+    dz = np.abs(np.diff(zb, axis=1))
+    dy = np.abs(np.diff(zb, axis=0))
+    return int(np.sum((dz > 1e-3) & np.isfinite(dz)) + np.sum((dy > 1e-3) & np.isfinite(dy)))
+
+
+# ----------------------------------------------------------------------------
+# feature detection (holes deeper than the front face) -> numbered markers
+# ----------------------------------------------------------------------------
+def connected_components(mask):
+    H, W = mask.shape
+    labels = np.zeros((H, W), np.int32)
+    comps = []
+    cur = 0
+    for y in range(H):
+        for x in range(W):
+            if mask[y, x] and labels[y, x] == 0:
+                cur += 1
+                q = deque([(y, x)])
+                labels[y, x] = cur
+                pix = []
+                while q:
+                    cy, cx = q.popleft()
+                    pix.append((cy, cx))
+                    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        ny, nx = cy + dy, cx + dx
+                        if 0 <= ny < H and 0 <= nx < W and mask[ny, nx] and labels[ny, nx] == 0:
+                            labels[ny, nx] = cur
+                            q.append((ny, nx))
+                comps.append(pix)
+    return comps
+
+
+def flood_background(inf_mask):
+    """flood-fill the border-connected void (the background) - everything
+    else in the void is an enclosed feature (screen recess or through-hole)."""
+    H, W = inf_mask.shape
+    bg = np.zeros((H, W), bool)
+    dq = deque()
+    for x in range(W):
+        if inf_mask[0, x] and not bg[0, x]:
+            bg[0, x] = True; dq.append((0, x))
+        if inf_mask[H - 1, x] and not bg[H - 1, x]:
+            bg[H - 1, x] = True; dq.append((H - 1, x))
+    for y in range(H):
+        if inf_mask[y, 0] and not bg[y, 0]:
+            bg[y, 0] = True; dq.append((y, 0))
+        if inf_mask[y, W - 1] and not bg[y, W - 1]:
+            bg[y, W - 1] = True; dq.append((y, W - 1))
+    while dq:
+        y, x = dq.popleft()
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            ny, nx = y + dy, x + dx
+            if 0 <= ny < H and 0 <= nx < W and inf_mask[ny, nx] and not bg[ny, nx]:
+                bg[ny, nx] = True
+                dq.append((ny, nx))
+    return bg
+
+
+def detect_features(enclosed, W, H):
+    """enclosed void regions (screen recess + through-holes) ->
+    list of (cx, cy, area, bw, bh)."""
+    if enclosed.sum() < 100:
+        return []
+    min_area = 0.0003 * W * H
+    out = []
+    for pix in connected_components(enclosed):
+        a = len(pix)
+        if a < min_area:
+            continue
+        ys = [p[0] for p in pix]
+        xs = [p[1] for p in pix]
+        y0, y1, x0, x1 = min(ys), max(ys), min(xs), max(xs)
+        out.append(((x0 + x1) / 2, (y0 + y1) / 2, a, x1 - x0 + 1, y1 - y0 + 1))
+    return out
+
+
+def assign_markers(features, W, H):
+    """map detected features to the marker labels (TEXT[lang]["labels"]):
+    screen = largest region (label 0); the rest are holes clustered into
+    rows (top->bottom, 2 per row, left then right) -> labels 1..8.
+    Returns {label_index: (cx, cy)} or None if nothing was detected."""
+    if not features:
+        return None
+    order = sorted(range(len(features)), key=lambda i: -features[i][2])
+    screen_i = order[0]
+    rest = [i for i in range(len(features)) if i != screen_i]
+    rest.sort(key=lambda i: features[i][1])
+    rows = []
+    for i in rest:
+        if rows and features[i][1] - features[rows[-1][-1]][1] < H * 0.07:
+            rows[-1].append(i)
+        else:
+            rows.append([i])
+    pos = {0: (features[screen_i][0], features[screen_i][1])}
+    label = 1
+    for row in rows:
+        row.sort(key=lambda i: features[i][0])
+        for i in row:
+            pos[label] = (features[i][0], features[i][1])
+            label += 1
+    return pos
+
+
+def ascii_preview(img, w=72):
+    h = int(img.shape[0] / img.shape[1] * w)
+    small = np.asarray(Image.fromarray(img).resize((w, h)))
+    lum = small.mean(axis=2)
+    chars = " .:-=+*#%@"
+    out = []
+    for row in lum:
+        out.append("".join(chars[min(9, int((255 - v) / 26))] for v in row))
+    return "\n".join(out)
+
+
+# ----------------------------------------------------------------------------
+# main
+# ----------------------------------------------------------------------------
+def main():
+    show_ascii = "--ascii" in sys.argv
+    print("loading %s" % STL_PATH)
+    verts, normals = load_stl(STL_PATH)
+    print("  %d triangles" % len(verts))
+
+    # the faceplate is a slab: smallest bbox axis = view axis
+    all_v = verts.reshape(-1, 3)
+    lo, hi = all_v.min(axis=0), all_v.max(axis=0)
+    span = hi - lo
+    d_axis = int(span.argmin())
+    up_axis = int(span.argmax())
+    print("  bbox span: %s (view axis = %d)" % (np.round(span, 2), d_axis))
+
+    # try both signs of the view axis, pick the side with more features
+    best = None
+    for sign in (1, -1):
+        cam_dir = np.zeros(3)
+        cam_dir[d_axis] = float(sign)
+        up_hint = np.zeros(3)
+        up_hint[up_axis] = 1.0
+        img, zb = render_view(verts, normals, cam_dir, up_hint, 160, 200,
+                              min_bbox_area=0.5)
+        score = depth_edges(zb)
+        print("  cam dir axis%d*%+d: edge features = %d" % (d_axis, sign, score))
+        if best is None or score > best[0]:
+            best = (score, sign)
+    print("  chosen view: axis %d * %+d" % (d_axis, best[1]))
+
+    # full-resolution render (portrait)
+    H, W = 960, 800
+    cam_dir = np.zeros(3)
+    cam_dir[d_axis] = float(best[1])
+    up_hint = np.zeros(3)
+    up_hint[up_axis] = 1.0
+    img, zb = render_view(verts, normals, cam_dir, up_hint, W, H)
+
+    # composite: light background, panel where finite, enclosed voids
+    # (screen recess + through-holes) filled dark so they read as screen/holes
+    inf = ~np.isfinite(zb)
+    bg = np.full((H, W, 3), (250, 250, 250), np.float32)
+    canvas = np.where(np.isfinite(zb)[..., None], img, bg)
+    enclosed = inf & ~flood_background(inf)
+    canvas[enclosed] = (40, 44, 52)
+    canvas_u8 = np.clip(canvas, 0, 255).astype(np.uint8)
+    if show_ascii:
+        print(ascii_preview(canvas_u8))
+    canvas_img = Image.fromarray(canvas_u8, "RGB")
+
+    # feature detection + numbered markers
+    feats = detect_features(enclosed, W, H)
+    if show_ascii:
+        for f in feats:
+            print("  feature at (%6.1f, %6.1f) area=%7d" % f[:3])
+    pos = assign_markers(feats, W, H)
+    draw = ImageDraw.Draw(canvas_img)
+    if pos:
+        r = int(W * 0.045)
+        try:
+            font = ImageFont.truetype(
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", int(r * 1.15))
+        except Exception:
+            font = ImageFont.load_default()
+        for i in sorted(pos.keys()):
+            cx, cy = pos[i]
+            col = MARKER_COLORS[i]
+            # colored ring (firmware theme) with dark edge, white center,
+            # dark number
+            draw.ellipse([cx - r, cy - r, cx + r, cy + r],
+                         fill=col, outline=(35, 35, 35), width=4)
+            draw.ellipse([cx - r + 12, cy - r + 12, cx + r - 12, cy + r - 12],
+                         fill=(255, 255, 255), outline=(35, 35, 35), width=2)
+            draw.text((cx, cy), str(i), fill=(40, 40, 40), anchor="mm", font=font)
+    else:
+        print("  WARNING: feature detection failed - no markers drawn")
+
+    canvas_img.save(OUT_PNG)
+    print("wrote %s" % OUT_PNG)
+
+    marker_ids = sorted(pos.keys()) if pos else []
+    for lang, out in (("fr", OUT_PDF_FR), ("en", OUT_PDF_EN)):
+        build_pdf(lang, marker_ids, out)
+        print("wrote %s" % out)
+
+
+# ----------------------------------------------------------------------------
+# PDF
+# ----------------------------------------------------------------------------
+def build_pdf(lang, marker_ids, out_path):
+    from fpdf import FPDF
+    T = TEXT[lang]
+
+    class PDF(FPDF):
+        def footer(self):
+            self.set_y(-12)
+            self.set_font("helvetica", "I", 8)
+            self.cell(0, 10, T["footer"], align="C")
+
+    pdf = PDF(format="A4")
+    pdf.set_auto_page_break(auto=True, margin=18)
+    pdf.add_page()
+
+    def h1(t):
+        pdf.set_x(pdf.l_margin)
+        pdf.set_font("helvetica", "B", 15)
+        pdf.ln(4)
+        pdf.multi_cell(0, 8, t)
+
+    def para(t):
+        pdf.set_x(pdf.l_margin)
+        pdf.set_font("helvetica", "", 10.5)
+        pdf.multi_cell(0, 5.5, t)
+        pdf.ln(1)
+
+    def bullet(t):
+        pdf.set_x(pdf.l_margin + 8)
+        pdf.set_font("helvetica", "", 10.5)
+        pdf.multi_cell(0, 5.5, t)
+
+    # ---- title
+    pdf.set_font("helvetica", "B", 24)
+    pdf.cell(0, 12, "LEET-Modular", ln=True, align="C")
+    pdf.set_font("helvetica", "", 13)
+    pdf.cell(0, 8, T["subtitle"], ln=True, align="C")
+    pdf.set_font("helvetica", "I", 10)
+    pdf.cell(0, 7, T["version"], ln=True, align="C")
+    pdf.ln(2)
+
+    para(T["intro"])
+
+    # ---- faceplate
+    h1(T["s1"])
+    img_w = 108
+    x0 = (pdf.w - pdf.l_margin - pdf.r_margin - img_w) / 2 + pdf.l_margin
+    pdf.image(OUT_PNG, x=x0, w=img_w)
+    if marker_ids:
+        pdf.ln(2)
+        pdf.set_font("helvetica", "B", 10.5)
+        pdf.cell(0, 6, T["legend"], ln=True)
+        pdf.set_font("helvetica", "", 10.5)
+        for i in marker_ids:
+            col = MARKER_COLORS[i]
+            lum = 0.299 * col[0] + 0.587 * col[1] + 0.114 * col[2]
+            pdf.set_fill_color(*col)
+            if lum < 140:
+                pdf.set_text_color(255, 255, 255)
+            else:
+                pdf.set_text_color(40, 40, 40)
+            pdf.cell(14, 6, str(i), border=1, fill=True, align="C")
+            pdf.set_text_color(40, 40, 40)
+            pdf.cell(0, 6, "  " + T["labels"][i], ln=True)
+
+    # ---- screen & navigation
+    h1(T["s2"])
+    para(T["screen_desc"])
+    para(T["encoder_label"])
+    bullet(T["enc_turn"])
+    bullet(T["enc_push"])
+    para(T["memorized"])
+
+    # ---- I/O
+    h1(T["s3"])
+    para(T["io_desc"])
+    bullet(T["io_in"])
+    bullet(T["io_out"])
+    para(T["io_warn"])
+
+    # ---- VCA
+    h1(T["s4"])
+    para(T["vca_desc"])
+    bullet(T["vca_in0"])
+    bullet(T["vca_in1"])
+    bullet(T["vca_blue"])
+    bullet(T["vca_pink"])
+    bullet(T["vca_yellow"])
+    para(T["vca_smooth"])
+
+    # ---- other modes
+    h1(T["s5"])
+    para(T["others"])
+
+    pdf.output(out_path)
+
+
+if __name__ == "__main__":
+    main()

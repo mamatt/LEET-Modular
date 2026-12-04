@@ -1,0 +1,3 @@
+# local python environment (numpy + pillow + fpdf2)
+.venv/
+__pycache__/
