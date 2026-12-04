@@ -38,11 +38,11 @@ OUT_PDF_EN = os.path.join(HERE, "LEET-Modular-user-guide.pdf")
 # marker colors: the firmware's own theme (src/res/colors.h) so the render
 # matches what the screen shows for each control
 MARKER_COLORS = [
-    (255, 0, 255),    # 0 screen      (main2Color, purple)
+    (35, 35, 35),     # 0 screen      (black, per user)
     (0, 255, 255),    # 1 encoder     (main1Color, cyan)
     (255, 51, 153),   # 2 pot pink    (potUpperRightColor)
     (255, 204, 51),   # 3 pot yellow  (potLowerLeftColor)
-    (0, 153, 255),    # 4 pot blue    (potLowerRightColor)
+    (0, 68, 150),     # 4 pot blue    (navy blue, distinct from screen/pink)
     (0, 255, 0),      # 5 IN 0        (in1Color)
     (0, 255, 0),      # 6 IN 1        (in2Color)
     (255, 255, 255),  # 7 OUT 0       (out1Color)
