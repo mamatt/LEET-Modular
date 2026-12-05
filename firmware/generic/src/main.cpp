@@ -106,7 +106,6 @@
 
 #include "lib/menu.h"
 #include "lib/scope.h"
-#include "lib/config.h"
 
 extern "C" { 
   #include "gd32vf103.h" 
@@ -149,17 +148,6 @@ volatile int dispPos = 0; // counter for scope column (update screen when dispPo
 uint8_t scopeTrig = 0;    // flag to init scope sampling
 uint8_t cvOut = CVOut ;   // use dac0 as cv for vco?
 
-config CFG ;              // non-volatile config (last used mode, in flash)
-
-// max submode per main mode (index = mainMode id, see res/modes.h)
-static const uint8_t maxSubTable[] = {
-  0, vcoSubMenuMax, vcaSubMenuMax, vcfSubMenuMax, lfoSubMenuMax,
-  envSubMenuMax, delaySubMenuMax, noiseSubMenuMax, calSubMenuMax
-} ;
-static uint8_t maxSubForMode(uint8_t m) {
-  if (m < modeVCO || m > maxMode) return 0 ;
-  return maxSubTable[m] ;
-}
 
 
 void rcu_config(void)
@@ -403,23 +391,18 @@ void OnTimer()
     // -------------------------- VCF ------------------------------------
     case modeVCF: 
        switch(Menu.subMode) {
-        case mode_4_pole:                                              // VCF (Voltage Controled Filter)
+        case mode_4_pole_moog:                                              // VCF (Voltage Controled Filter)
           tmp = vcf.r4pole1(ADC.anRaw[0], ADC.anAvg[4], ADC.anAvg[3]); // sample, cutoff, resonance
           DACS.dac_out(tmp, tmp);                                      // output level on DAC0 & DAC1
           addScope(ADC.anRaw[0], tmp, vcf.phaseTrig);                  // store levels in scope buffer
           break;
 
-        case mode_2_pole_v1:                                           // VCF (Voltage Controled Filter)
+        case mode_2_pole:                                           // VCF (Voltage Controled Filter)
           tmp = vcf.r2pole1(ADC.anRaw[0], ADC.anAvg[4], ADC.anAvg[3]); // sample, cutoff, resonance
           DACS.dac_out(tmp, tmp);                                      // output level on DAC0 & DAC1
           addScope(ADC.anRaw[0], tmp, vcf.phaseTrig);                  // store levels in scope buffer
           break;
 
-        case mode_2_pole_v2:                                           // VCF (Voltage Controled Filter)
-          tmp = vcf.r2pole2(ADC.anRaw[0], ADC.anAvg[4], ADC.anAvg[3]); // sample, cutoff, resonance
-          DACS.dac_out(tmp, tmp);                                      // output level on DAC0 & DAC1
-          addScope(ADC.anRaw[0], tmp, vcf.phaseTrig);                  // store levels in scope buffer
-          break;
 
         case mode_test:                                             // VCF (Voltage Controled Filter)
           tmp = vcf.test(ADC.anRaw[0], ADC.anAvg[4], ADC.anAvg[3]); // sample, cutoff, resonance
@@ -590,24 +573,11 @@ int main() {
 
   uint8_t oldMainMode = 0 ;
   uint8_t needScope   = 1 ;
-  uint8_t oldSubMode  = 0xFF ;       // for menu change detection
-  uint8_t savedMain   = defaultMain ; // what is currently stored in flash
-  uint8_t savedSub    = defaultSub ;
-  uint32_t lastChangeMs = 0 ;        // last menu change (ms)
-  uint32_t lastWriteMs  = 0 ;        // last flash write (ms)
   char str[16] ;
 
   Menu.mainMode = defaultMain ;      // main mode VCO / VCA / VCF / ....
   Menu.subMode  = defaultSub ;       // sub mode : sine_am / triangle_fm / etc ....
 
-  // restore the last used mode from flash (survives power cycles)
-  CFG.load() ;
-  if (CFG.valid && CFG.subMode < maxSubForMode(CFG.mainMode)) {
-    Menu.mainMode = CFG.mainMode ;
-    Menu.subMode  = CFG.subMode ;
-    savedMain     = CFG.mainMode ;
-    savedSub      = CFG.subMode ;
-  }
 
   SPI.begin();
   stk.begin(1000);
@@ -637,30 +607,20 @@ int main() {
 
   // endless loop which handle screen
   while (1) {
-    uint32_t nowMs = (uint32_t)(get_timer_value() / 13500) ; // ms (mtime @ 13.5MHz)
+    // Snapshot the mode state ONCE per iteration. Menu.mainMode/subMode are
+    // modified from the audio ISR (encoder, at 44 kHz). Reading them several
+    // times per frame could mix two different modes within one iteration: a
+    // main-mode change landing while drawSkel() is doing its blocking SPI left
+    // oldMainMode out of sync with the mode that was actually drawn, so the old
+    // mode's screen got stuck and the audio (in the ISR) ran a different module
+    // than the one displayed. One consistent snapshot per frame keeps the
+    // display coherent; a mid-frame ISR change is picked up next iteration.
+    const uint8_t curMain = Menu.mainMode ;
+    const uint8_t curSub  = Menu.subMode  ;
 
-    // menu change detection (the encoder is handled at audio rate in OnTimer)
-    if (Menu.mainMode != oldMainMode || Menu.subMode != oldSubMode) {
-      oldSubMode = Menu.subMode ;
-      lastChangeMs = nowMs ;
-    }
 
-    // save the mode in flash 1s after the last menu change (debounced), with
-    // the audio faded out so the page erase (CPU stalls on flash fetches) is
-    // inaudible. Fade back in after the write (ramped at audio rate).
-    if (nowMs - lastChangeMs > 1000 && nowMs - lastWriteMs > 2000 &&
-        (savedMain != Menu.mainMode || savedSub != Menu.subMode)) {
-      DACS.fadeTargetQ15 = 0 ;
-      while (DACS.fadeQ15 > 256) ;     // ~6ms, ramped in the audio loop
-      CFG.save(Menu.mainMode, Menu.subMode) ;
-      DACS.fadeTargetQ15 = 32768 ;     // fade back in
-      savedMain = Menu.mainMode ;
-      savedSub  = Menu.subMode ;
-      lastWriteMs = nowMs ;
-    }
-
-    if (Menu.mainMode != oldMainMode) {
-        switch (Menu.mainMode) {
+    if (curMain != oldMainMode) {
+        switch (curMain) {
           case modeVCO:
             needScope    = 1 ; 
             Menu.logoImage    = vcoImage ;
@@ -705,6 +665,7 @@ int main() {
             Menu.subMenuTxt   = env.subMenuText ;
             Menu.subMenuMax   = envSubMenuMax ;
             Menu.potsName     = env.potsName  ;
+            env.reset() ;   // screen is about to be cleared -> force a full envelope redraw
             break ;
           case modeDelay:
             needScope    = 1 ; 
@@ -737,7 +698,7 @@ int main() {
 
       Menu.drawSkel(Display) ;      // draw the basic mode skel
       Menu.drawPotsName(Display) ;  // draw pots Name 
-      oldMainMode = Menu.mainMode;  // update old mode 
+      oldMainMode = curMain ;       // update old mode (snapshot, not Menu.mainMode)
 
     }
 
@@ -745,8 +706,8 @@ int main() {
     if (Menu.needUpdate == 1) Menu.drawSubmode(Display) ;
 
     // show AD(S)R
-      if (Menu.mainMode == modeEnv) {
-        switch (Menu.subMode) {
+      if (curMain == modeEnv) {
+        switch (curSub) {
           case mode_ADSR:
             env.draw(Display, ADC.anRaw[0], ADC.anAvg[2], ADC.anAvg[4], ADC.anAvg[3], 0); // display, gate, A, D, R, !S
             break;
@@ -776,10 +737,12 @@ int main() {
 
     } 
 
+      // generic pot / I/O readout (env mode shows its own A/D/S/R readout instead)
+      if (curMain != modeEnv) {
       // show AD values
       // --------------------------- Line 1 --------------------------------
       // Freq only for VCO
-      if (Menu.mainMode == modeVCO) {
+      if (curMain == modeVCO) {
         uint16_t freqency = int(vco.phaseC * 44400 / (2 * 65536));
         if (freqency < 1000)
           sprintf(str, "Freq : %dHz", freqency);
@@ -819,6 +782,7 @@ int main() {
       //sprintf(str, "In 2 : %d V", (4095 - ADC.anAvg[1]) * 10 / 2048 - 10);
       Display.fillRectangle(130+64, 220, 64, 16, blackColor);
       Display.putStr(str, 130 , 220, in2Color, blackColor);
+      } // end if (curMain != modeEnv)
     
        
     }
