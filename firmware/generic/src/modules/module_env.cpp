@@ -78,6 +78,15 @@ uint16_t module_env::int_adsr(uint16_t gate, uint16_t pot_a, uint16_t pot_d, uin
     return (out);
 }
 
+void module_env::reset()
+{
+    // Zero the cached geometry so the next draw() does a clean full redraw
+    // (the "erase previous envelope" step then draws nothing visible).
+    a = d = s = r = 0;
+    xOffset = 1;
+    needRedraw = 1;
+}
+
 void module_env::draw(display &disp, uint16_t gate, uint16_t pot_a, uint16_t pot_d, uint16_t pot_r, uint8_t noSustain)
 {
 
@@ -86,7 +95,6 @@ void module_env::draw(display &disp, uint16_t gate, uint16_t pot_a, uint16_t pot
     uint16_t sh = height >> 1;
     uint8_t radius = 4;
     uint8_t scale = 5; // scale for potentiometer value to pixels division = 2^scale
-    static int16_t xOffset, a, d, s, r;
     if (xOffset <= 0)
         xOffset = 1;
     if (gate > 2682) // show trig 3v3 trig level
@@ -101,8 +109,12 @@ void module_env::draw(display &disp, uint16_t gate, uint16_t pot_a, uint16_t pot
         disp.putPixel(229, 89, blackColor);
     }
 
-    if (pot_a >> scale != a || pot_d >> scale != d || pot_r >> scale != r)
+    // Redraw when a pot moved, or when forced (needRedraw, set by reset() right
+    // after entering the mode / a screen clear). Without the force flag the
+    // envelope would stay blank until the user touched a pot.
+    if (needRedraw || pot_a >> scale != a || pot_d >> scale != d || pot_r >> scale != r)
     {
+        needRedraw = 0;
         // delete previous envelope (lines + circles)
         disp.drawLine(xOffset, yOffset, xOffset + a, yOffset - height, blackColor); // A
         disp.fillCircle(xOffset + a, yOffset - height, radius, blackColor);

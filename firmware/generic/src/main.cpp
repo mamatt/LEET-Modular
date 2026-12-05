@@ -737,8 +737,7 @@ int main() {
 
     } 
 
-      // generic pot / I/O readout (env mode shows its own A/D/S/R readout instead)
-      if (curMain != modeEnv) {
+      // generic pot / I/O readout
       // show AD values
       // --------------------------- Line 1 --------------------------------
       // Freq only for VCO
@@ -782,7 +781,6 @@ int main() {
       //sprintf(str, "In 2 : %d V", (4095 - ADC.anAvg[1]) * 10 / 2048 - 10);
       Display.fillRectangle(130+64, 220, 64, 16, blackColor);
       Display.putStr(str, 130 , 220, in2Color, blackColor);
-      } // end if (curMain != modeEnv)
     
        
     }

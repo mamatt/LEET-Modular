@@ -21,12 +21,22 @@ class module_env
         uint16_t int_adsr(uint16_t gate, uint16_t pot_a, uint16_t pot_d, uint16_t pot_r, uint8_t noSustain);
         void draw(display &disp, uint16_t gate, uint16_t pot_a, uint16_t pot_d, uint16_t pot_r, uint8_t noSustain);
 
+        // Force a full envelope redraw on the next draw(). Called whenever the
+        // mode switches to env: drawSkel clears the screen, so the cached
+        // geometry no longer matches what is on the panel.
+        void reset();
+
     private:
         uint16_t tCount;
         uint8_t adsrMode;
         uint8_t oldGate;
         uint8_t xorGate;
         int8_t gateCount;
+        // Cached envelope geometry (draw() only redraws when these change).
+        // Class members (not function-local statics) so reset() can invalidate
+        // them on a mode switch.
         uint16_t a, d, s, r;
+        int16_t  xOffset;
+        uint8_t  needRedraw = 1;   // set by reset() / at startup to force a first draw
 };
 #endif
