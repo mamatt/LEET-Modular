@@ -69,6 +69,11 @@ TEXT = {
                         "couleurs respectives (rose, jaune, bleu), un "
                         "oscilloscope et les valeurs brutes des potards et "
                         "des entrées."),
+        "scope_label": "Oscilloscope :",
+        "scope_cyan": ("Ligne cyan : entrée IN 1 (le CV de modulation, en "
+                       "temps réel)."),
+        "scope_violet": ("Ligne violet : sortie du module (amplifiée 2x "
+                         "pour la lisibilité)."),
         "encoder_label": "Encodeur :",
         "enc_turn": "Rotation : précédent / suivant (mode principal ou sous-mode).",
         "enc_push": ("Appui : bascule entre la sélection des modes "
@@ -149,11 +154,37 @@ TEXT = {
                     "donne des rafales de bruit."),
         "noi_in1": ("Entrée IN 1 : assombrit le bruit (0 V = blanc, "
                     "+5 V = bruit grave « vent »)."),
-        "s8": "8. Autres modes",
-        "others": ("Le module propose également : VCO (oscillateur), LFO, "
-                   "Enveloppe AD(S)R et Calibration. Parcourez-les "
-                   "avec l'encodeur. Leur documentation détaillée est à "
-                   "venir."),
+        "s8": "8. Mode VCO (oscillateur)",
+        "vco_desc": ("Le VCO est l'oscillateur du module : sa hauteur suit "
+                     "le CV de l'entrée IN 0 (1 V par octave). Il propose "
+                     "12 sous-modes : 4 formes de base, modulables en "
+                     "amplitude ou en fréquence, plus des variantes "
+                     "(duty cycle, morphing, unisson de 3 oscillateurs)."),
+        "vco_in0": ("IN 0 : CV de hauteur (1 V/octave). 0 V = ~24 Hz, "
+                    "+2 V = ~65 Hz ; la plage monte jusqu'à ~17 kHz."),
+        "vco_in1": ("IN 1 : CV de modulation. Rôle selon le sous-mode : "
+                    "amplitude (AM), fréquence (FM), duty cycle "
+                    "(square pw), morphing (tri morph) ou largeur de "
+                    "détune (3x)."),
+        "vco_note": "Potard rose (haut-droite) : accord fin (±1 octave environ).",
+        "vco_octv": "Potard jaune (bas-gauche) : octave, +0 à +8 octaves.",
+        "vco_levl": "Potard bleu (bas-droite) : profondeur de la modulation IN 1.",
+        "vco_modes": ("Sous-modes : sine, sine fm, square, square fm, "
+                      "square pw, square 3x, saw, saw fm, saw 3x, "
+                      "triangle, tri morph, tri 3x."),
+        "vco_shapes": "Formes d'onde (sortie du module) :",
+        "wf_sine": "Sine",
+        "wf_square": "Carré",
+        "wf_saw": "Saw",
+        "wf_triangle": "Triangle",
+        "wf_morph": "Morph",
+        "vco_morph": ("Le sous-mode « tri morph » fait glisser la forme "
+                      "entre le saw inversé et le saw normal (triangle au "
+                      "milieu), piloté par IN 1."),
+        "s9": "9. Autres modes",
+        "others": ("Le module propose également : LFO, Enveloppe AD(S)R et "
+                   "Calibration. Parcourez-les avec l'encodeur. Leur "
+                   "documentation détaillée est à venir."),
         "labels": [
             "Écran TFT 240x240",
             "Encodeur (rotatif + poussoir)",
@@ -184,6 +215,11 @@ TEXT = {
                         "respective colors (pink, yellow, blue), an "
                         "oscilloscope and the raw values of the pots and "
                         "inputs."),
+        "scope_label": "Oscilloscope:",
+        "scope_cyan": ("Cyan line: IN 1 input (the modulation CV, in real "
+                       "time)."),
+        "scope_violet": ("Purple line: module output (amplified 2x for "
+                         "readability)."),
         "encoder_label": "Encoder:",
         "enc_turn": "Turn: previous / next (main mode or sub-mode).",
         "enc_push": ("Push: toggles between selecting main modes (Main) and "
@@ -258,10 +294,37 @@ TEXT = {
                     "gives bursts of noise."),
         "noi_in1": ("IN 1 input: darkens the noise (0 V = white, "
                     "+5 V = low « wind » noise)."),
-        "s8": "8. Other modes",
-        "others": ("The module also offers: VCO (oscillator), LFO, AD(S)R "
-                   "Envelope and Calibration. Browse them with the "
-                   "encoder. Their detailed documentation is coming soon."),
+        "s8": "8. VCO mode (oscillator)",
+        "vco_desc": ("The VCO is the module's oscillator: its pitch follows "
+                     "the IN 0 input CV (1 V per octave). It offers 12 "
+                     "sub-modes: 4 base waveforms, amplitude- or "
+                     "frequency-modulable, plus variants (duty cycle, "
+                     "morphing, 3-oscillator unison)."),
+        "vco_in0": ("IN 0: pitch CV (1 V/octave). 0 V = ~24 Hz, "
+                    "+2 V = ~65 Hz; the range goes up to ~17 kHz."),
+        "vco_in1": ("IN 1: modulation CV. Role depends on the sub-mode: "
+                    "amplitude (AM), frequency (FM), duty cycle "
+                    "(square pw), morphing (tri morph) or detune width "
+                    "(3x)."),
+        "vco_note": "Pink pot (top-right): fine tune (about ±1 octave).",
+        "vco_octv": "Yellow pot (bottom-left): octave, +0 to +8 octaves.",
+        "vco_levl": "Blue pot (bottom-right): IN 1 modulation depth.",
+        "vco_modes": ("Sub-modes: sine, sine fm, square, square fm, "
+                      "square pw, square 3x, saw, saw fm, saw 3x, "
+                      "triangle, tri morph, tri 3x."),
+        "vco_shapes": "Waveforms (module output):",
+        "wf_sine": "Sine",
+        "wf_square": "Square",
+        "wf_saw": "Saw",
+        "wf_triangle": "Triangle",
+        "wf_morph": "Morph",
+        "vco_morph": ("The « tri morph » sub-mode slides the shape between "
+                      "reverse saw and saw (triangle in the middle), "
+                      "driven by IN 1."),
+        "s9": "9. Other modes",
+        "others": ("The module also offers: LFO, AD(S)R Envelope and "
+                   "Calibration. Browse them with the encoder. Their "
+                   "detailed documentation is coming soon."),
         "labels": [
             "240x240 TFT screen",
             "Encoder (rotary + push)",
@@ -671,6 +734,9 @@ def build_pdf(lang, marker_ids, out_path):
     bullet(T["enc_turn"])
     bullet(T["enc_push"])
     para(T["restart"])
+    para(T["scope_label"])
+    bullet(T["scope_cyan"])
+    bullet(T["scope_violet"])
 
     # ---- I/O
     h1(T["s3"])
@@ -715,8 +781,35 @@ def build_pdf(lang, marker_ids, out_path):
     bullet(T["noi_in0"])
     bullet(T["noi_in1"])
 
-    # ---- other modes
+    # ---- VCO (with waveform illustrations)
     h1(T["s8"])
+    para(T["vco_desc"])
+    bullet(T["vco_in0"])
+    bullet(T["vco_in1"])
+    bullet(T["vco_note"])
+    bullet(T["vco_octv"])
+    bullet(T["vco_levl"])
+    para(T["vco_modes"])
+    para(T["vco_shapes"])
+    # row of 5 mini waveforms (2:1 images), caption under each
+    wf_names = ["sine", "square", "saw", "triangle", "morph"]
+    wf_caps = [T["wf_sine"], T["wf_square"], T["wf_saw"],
+               T["wf_triangle"], T["wf_morph"]]
+    img_w = 34
+    gap = (pdf.epw - len(wf_names) * img_w) / (len(wf_names) - 1)
+    y = pdf.get_y()
+    for i, (name, cap) in enumerate(zip(wf_names, wf_caps)):
+        x = pdf.l_margin + i * (img_w + gap)
+        pdf.image(os.path.join(HERE, "waveforms", "vco-%s.png" % name),
+                  x=x, y=y, w=img_w)
+        pdf.set_xy(x, y + img_w / 2 + 1.5)
+        pdf.set_font("helvetica", "", 9)
+        pdf.cell(img_w, 5, cap, align="C")
+    pdf.set_y(y + img_w / 2 + 8)
+    para(T["vco_morph"])
+
+    # ---- other modes
+    h1(T["s9"])
     para(T["others"])
 
     pdf.output(out_path)

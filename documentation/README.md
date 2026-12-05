@@ -79,7 +79,7 @@ logiciellement sans toucher au hardware.
 
 | ID | Mode | Doc |
 |----|------|-----|
-| 1 | VCO — oscillateur (sin/carré/triangle, AM/FM/PWM) | à venir |
+| 1 | VCO — oscillateur (sin/carré/saw/triangle, AM/FM/pw/morph/3x) | [modules/vco.md](modules/vco.md) |
 | 2 | VCA — atténuateur piloté en tension | [modules/vca.md](modules/vca.md) |
 | 3 | VCF — filtre résonant (2/4 pôles) | [modules/vcf.md](modules/vcf.md) |
 | 4 | LFO | à venir |

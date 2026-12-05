@@ -245,116 +245,14 @@ void OnTimer()
   // here are the core of the things 
   switch (Menu.mainMode) {
     // -------------------------- VCO ------------------------------------
-    case modeVCO: 
-      switch (Menu.subMode) {
-        case mode_sine_am:                                               // sine (ampitude modulation)
-          tmp = vco.processSineAM(ADC.anAvg[0],ADC.anRaw[1],ADC.anAvg[3],ADC.anAvg[4],ADC.anAvg[2]) ;
-          DACS.dac_out(cvOut ? ADC.anRaw[0] : tmp, tmp);                 // output level on DAC1 & DAC0 if ! cvOut (else CV out on DAC0)
-          addScope(ADC.anRaw[1], tmp * 2 - 2048, vco.phaseTrig);         // store levels in scope buffer (amplifies oscillator output 2x)
-          break;
+    case modeVCO:
+      // 12 sub-modes, see module_vco.h: sine/square/saw/triangle (+fm/pw/morph/3x)
+      // IN 0 = note CV, IN 1 = modulation CV (role per sub-mode), pots: Note/Octv/Levl
+      tmp = vco.process(Menu.subMode, ADC.anAvg[0], ADC.anRaw[1], ADC.anAvg[3], ADC.anAvg[4], ADC.anAvg[2]) ;
+      DACS.dac_out(cvOut ? ADC.anRaw[0] : tmp, tmp);                 // output level on DAC1 & DAC0 if ! cvOut (else CV out on DAC0)
+      addScope(ADC.anRaw[1], tmp * 2 - 2048, vco.phaseTrig);         // store levels in scope buffer (amplifies oscillator output 2x)
+      break ;
 
-        case mode_sine_add:                                              // sine (sum: in1 is added to the oscillator)
-          tmp = vco.processSineADD(ADC.anAvg[0],ADC.anRaw[1],ADC.anAvg[3],ADC.anAvg[4],ADC.anAvg[2]) ;
-          DACS.dac_out(cvOut ? ADC.anRaw[0] : tmp, tmp);                 // output level on DAC1 & DAC0 if ! cvOut (else CV out on DAC0)
-          addScope(ADC.anRaw[1], tmp * 2 - 2048, vco.phaseTrig);         // store levels in scope buffer (amplifies oscillator output 2x)
-          break;
-
-        case mode_sine_fm:                                            // sine (frequency modulation)
-          tmp = vco.processSineFM(ADC.anAvg[0],ADC.anRaw[1],ADC.anAvg[3],ADC.anAvg[4],ADC.anAvg[2]) ;
-          DACS.dac_out(cvOut ? ADC.anRaw[0] : tmp, tmp);              // output level on DAC1 & DAC0 if ! cvOut (else CV out on DAC0)
-          addScope(ADC.anRaw[1], tmp * 2 - 2048, vco.phaseTrig);      // store levels in scope buffer (amplifies oscillator output 2x)
-          break;
-
-        case mode_square_am:                                                      // square (amplitude modulation)
-          cv2 = (ADC.anRaw[1] * ADC.anAvg[3] >> 11);                              // 0-8192. pot2 (bottom right) sets level for CV2 that attenuates or amplifies amplitude
-          tmp = 2048 + ((int(vco.square(vco.getPhase(ADC.anAvg[0],ADC.anAvg[4],ADC.anAvg[2]), 32768) - 2048) * cv2) >> 12); // get level from position
-          DACS.dac_out(cvOut ? ADC.anRaw[0] : tmp, tmp);                               // output level on DAC1 & DAC0 if ! cvOut (else CV out on DAC0)
-          addScope(ADC.anRaw[1], tmp * 2 - 2048, vco.phaseTrig);                  // store levels in scope buffer (amplifies oscillator output 2x)
-          break;
-
-        case mode_square_add:                                    // square (sum: in1 is added to the oscillator)
-          cv2 = (ADC.anRaw[1] * ADC.anAvg[3] >> 11);             // 0-8192. pot2 (bottom right) sets level for CV2 that attenuates or amplifies amplitude
-          tmp = (int(vco.square(vco.getPhase(ADC.anAvg[0],ADC.anAvg[4],ADC.anAvg[2]), 32768) + cv2) >> 1); // get level from position
-          DACS.dac_out(cvOut ? ADC.anRaw[0] : tmp, tmp);              // output level on DAC1 & DAC0 if ! cvOut (else CV out on DAC0)
-          addScope(ADC.anRaw[1], tmp * 2 - 2048, vco.phaseTrig); // store levels in scope buffer (amplifies oscillator output 2x)
-          break;
-
-        case mode_square_fm:                                     // square (frequency modulation)
-          cv2 = (ADC.anRaw[1] * ADC.anAvg[3] >> 12);             // 12+12-8=16 (0-65535). pot2 (bottom right) sets level for CV2 that modulates the frequency
-          tmp = vco.square(vco.getPhase(ADC.anAvg[0],ADC.anAvg[4],ADC.anAvg[2]) + cv2, 32768);             // get level from position (50% dyuty cycle)
-          DACS.dac_out(cvOut ? ADC.anRaw[0] : tmp, tmp);              // output level on DAC1 & DAC0 if ! cvOut (else CV out on DAC0)
-          addScope(ADC.anRaw[1], tmp * 2 - 2048, vco.phaseTrig); // store levels in scope buffer (amplifies oscillator output 2x)
-          break;
-
-        case mode_square_pw:                                     // square (pulsewidth modulation)
-          cv2 = (ADC.anRaw[1] * ADC.anAvg[3] >> 8);              // 12+12-8=16 (0-65535). pot2 (bottom right) sets level for CV2 that modulates the pulse width
-          tmp = vco.square(vco.getPhase(ADC.anAvg[0],ADC.anAvg[4],ADC.anAvg[2]), cv2);                     // get level from position (50% dyuty cycle)
-          DACS.dac_out(cvOut ? ADC.anRaw[0] : tmp, tmp);              // output level on DAC1 & DAC0 if ! cvOut (else CV out on DAC0)
-          addScope(ADC.anRaw[1], tmp * 2 - 2048, vco.phaseTrig); // store levels in scope buffer (amplifies oscillator output 2x)
-          break;
-
-        case mode_square_2x:                                     // 2 slightly detuned square oscillators
-          cv2 = (ADC.anRaw[1] * ADC.anAvg[3] >> 18);             // 12+12-8=16 (0-65535). pot2 (bottom right) sets level for CV2 that modulates the pulse width
-          tmp = vco.square2x(vco.getPhase(ADC.anAvg[0],ADC.anAvg[4],ADC.anAvg[2]), cv2);                   // get level from position (50% dyuty cycle)
-          DACS.dac_out(cvOut ? ADC.anRaw[0] : tmp, tmp);              // output level on DAC1 & DAC0 if ! cvOut (else CV out on DAC0)
-          addScope(ADC.anRaw[1], tmp * 2 - 2048, vco.phaseTrig); // store levels in scope buffer (amplifies oscillator output 2x)
-          break;
-
-        case mode_square_3x:                                     // 3 slightly detuned square oscillators
-          cv2 = (ADC.anRaw[1] * ADC.anAvg[3] >> 17);             // 12+12-8=16 (0-65535). pot2 (bottom right) sets level for CV2 that modulates the pulse width
-          tmp = vco.square3x(vco.getPhase(ADC.anAvg[0],ADC.anAvg[4],ADC.anAvg[2]), cv2);                   // get level from position (50% dyuty cycle)
-          DACS.dac_out(cvOut ? ADC.anRaw[0] : tmp, tmp);              // output level on DAC1 & DAC0 if ! cvOut (else CV out on DAC0)
-          addScope(ADC.anRaw[1], tmp * 2 - 2048, vco.phaseTrig); // store levels in scope buffer (amplifies oscillator output 2x)
-          break;
-
-        case mode_triangle_am:                                                      // triangle (amplitude modulation)
-          cv2 = ((ADC.anRaw[1] << 2) * ADC.anAvg[3] >> 11);                         // 0-8192. pot2 (bottom right) sets level for CV2 that attenuates or amplifies amplitude
-          tmp = 2048 + ((int(vco.triangle(vco.getPhase(ADC.anAvg[0],ADC.anAvg[4],ADC.anAvg[2]), 32768) - 2048) * cv2) >> 12); // get level from position
-          tmp = vco.fold(tmp);                                                          // fold if outside range
-          DACS.dac_out(cvOut ? ADC.anRaw[0] : tmp, tmp);                                 // output level on DAC1 & DAC0 if ! cvOut (else CV out on DAC0)
-          addScope(ADC.anRaw[1], tmp * 2 - 2048, vco.phaseTrig);                    // store levels in scope buffer (amplifies oscillator output 2x)
-          break;
-
-        case mode_triangle_add:                                    // triangle (sum: in1 is added to the oscillator)
-          cv2 = ((ADC.anRaw[1] << 2) * ADC.anAvg[3] >> 11);        // 0-8192. pot2 (bottom right) sets level for CV2 that attenuates or amplifies amplitude
-          tmp = (int(vco.triangle(vco.getPhase(ADC.anAvg[0],ADC.anAvg[4],ADC.anAvg[2]), 32768) + cv2) >> 1); // get level from position
-          tmp = vco.fold(tmp);                                         // fold if outside range
-          DACS.dac_out(cvOut ? ADC.anRaw[0] : tmp, tmp);                // output level on DAC1 & DAC0 if ! cvOut (else CV out on DAC0)
-          addScope(ADC.anRaw[1], tmp * 2 - 2048, vco.phaseTrig);   // store levels in scope buffer (amplifies oscillator output 2x)
-          break;
-
-        case mode_triangle_fm:                                   // triangle (frequency modulation)
-          cv2 = (ADC.anRaw[1] * ADC.anAvg[3] >> 8);              // 12+12-8=16 (0-65535). pot2 (bottom right) sets level for CV2 that modulates the frequency
-          tmp = vco.triangle(vco.getPhase(ADC.anAvg[0],ADC.anAvg[4],ADC.anAvg[2]) + cv2, 32768);           // get level from position (50% dyuty cycle)
-          DACS.dac_out(cvOut ? ADC.anRaw[0] : tmp, tmp);              // output level on DAC1 & DAC0 if ! cvOut (else CV out on DAC0)
-          addScope(ADC.anRaw[1], tmp * 2 - 2048, vco.phaseTrig); // store levels in scope buffer (amplifies oscillator output 2x)
-          break;
-
-        case mode_triangle_saw:                                  // triangle (shape modulation)
-          cv2 = (ADC.anRaw[1] * ADC.anAvg[3] >> 8);              // 12+12-8=16 (0-65535). pot2 (bottom right) sets level for CV2 that modulates the pulse width
-          if (cv2 > 32767)                                       // prevent wrap around
-            cv2 = 32767;                                         // ..
-          cv2 = cv2 * 2;                                         // double value to get full range without modulation signal (pot only)
-          tmp = vco.triangle(vco.getPhase(ADC.anAvg[0],ADC.anAvg[4],ADC.anAvg[2]), cv2);                   // get level from position (50% dyuty cycle)
-          DACS.dac_out(cvOut ? ADC.anRaw[0] : tmp, tmp);              // output level on DAC1 & DAC0 if ! cvOut (else CV out on DAC0)
-          addScope(ADC.anRaw[1], tmp * 2 - 2048, vco.phaseTrig); // store levels in scope buffer (amplifies oscillator output 2x)
-          break;
-
-        case mode_triangle_2x:                                   // 2 slightly detuned triangle oscillators
-          cv2 = (ADC.anRaw[1] * ADC.anAvg[3] >> 18);             // 0-256. pot2 (bottom right) sets level for CV2 that attenuates or amplifies amplitude
-          tmp = vco.triangle2x(vco.getPhase(ADC.anAvg[0],ADC.anAvg[4],ADC.anAvg[2]), cv2);                 // get level from position
-          DACS.dac_out(cvOut ? ADC.anRaw[0] : tmp, tmp);              // output level on DAC1 & DAC0 if ! cvOut (else CV out on DAC0)
-          addScope(ADC.anRaw[1], tmp * 2 - 2048, vco.phaseTrig); // store levels in scope buffer (amplifies oscillator output 2x)
-          break;
-
-        case mode_triangle_3x:                                   // 3 slightly detuned triangle oscillators
-          cv2 = (ADC.anRaw[1] * ADC.anAvg[3] >> 17);             // 0-256. pot2 (bottom right) sets level for CV2 that attenuates or amplifies amplitude
-          tmp = vco.triangle3x(vco.getPhase(ADC.anAvg[0],ADC.anAvg[4],ADC.anAvg[2]), cv2);                 // get level from position
-          DACS.dac_out(cvOut ? ADC.anRaw[0] : tmp, tmp);              // output level on DAC1 & DAC0 if ! cvOut (else CV out on DAC0)
-          addScope(ADC.anRaw[1], tmp * 2 - 2048, vco.phaseTrig); // store levels in scope buffer (amplifies oscillator output 2x)
-          break;
-
-      } ; break ;
 
     // -------------------------- Noise ----------------------------------
     case modeNoise:                                     // white noise generator (PRNG)
@@ -749,7 +647,7 @@ int main() {
       // --------------------------- Line 1 --------------------------------
       // Freq only for VCO
       if (curMain == modeVCO) {
-        uint16_t freqency = int(vco.phaseC * 44400 / (2 * 65536));
+        uint16_t freqency = int(vco.phaseC * 44400 / 65536);   // f = FS * step / period
         if (freqency < 1000)
           sprintf(str, "Freq : %dHz", freqency);
         else
