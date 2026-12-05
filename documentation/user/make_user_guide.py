@@ -74,6 +74,11 @@ TEXT = {
                        "temps réel)."),
         "scope_violet": ("Ligne violet : sortie du module (amplifiée 2x "
                          "pour la lisibilité)."),
+        "scope_ex": ("Exemple d'écran (mode VCO, sous-mode square fm) : "
+                     "logo du mode en haut, nom du sous-mode (avec "
+                     "l'indicateur Sub), oscilloscope au centre et "
+                     "lecture des pots (couleur du pot) et des "
+                     "entrées (vert)."),
         "encoder_label": "Encodeur :",
         "enc_turn": "Rotation : précédent / suivant (mode principal ou sous-mode).",
         "enc_push": ("Appui : bascule entre la sélection des modes "
@@ -212,10 +217,46 @@ TEXT = {
                       "sortie pulse à la fréquence du LFO, utilisable comme "
                       "clock. « random » : valeur aléatoire tirée à chaque "
                       "cycle, lissée par IN 1."),
-        "s10": "10. Autres modes",
-        "others": ("Le module propose également l'Enveloppe AD(S)R et la "
-                   "Calibration. Parcourez-les avec l'encodeur. Leur "
-                   "documentation détaillée est à venir."),
+        "s10": "10. Mode Calibration (mise en service)",
+        "cal_desc": ("Le mode Calibration sert à la mise en service et au "
+                     "diagnostic : tensions de référence, passages "
+                     "bruts, tonalité de référence et calibration des "
+                     "potards. Il ne produit pas de son musical."),
+        "cal_refs": ("Sous-modes « out -10V / 0V / 3V3 / +10V » : une "
+                     "tension de référence fixe sur OUT 0 et OUT 1, à "
+                     "mesurer au multimètre."),
+        "cal_in": ("Sous-modes « in1 to out1 » / « in2 to out1 » : "
+                   "connecter OUT 0 sur IN 0 (respectivement IN 1) et "
+                   "vérifier à l'oscilloscope que les deux triangles "
+                   "correspondent (gain d'entrée)."),
+        "cal_thru": ("Sous-mode « pass thru » : passage brut des entrées "
+                     "aux sorties (mesure du bruit et du crosstalk)."),
+        "cal_tone": ("Sous-mode « square 440Hz » : carré 440 Hz (La4), "
+                     "pour vérifier la justesse de fréquence."),
+        "cal_manual": ("Sous-modes « manual sine » / « manual CV » : "
+                       "balayage manuel de la fréquence (potard rose) ou "
+                       "des deux sorties (potards jaune et bleu)."),
+        "cal_procedure": ("Calibration des potards : les potards ont des "
+                          "zones mortes mécaniques (ils ne couvrent pas "
+                          "toujours 0..100 %). Dans le sous-mode "
+                          "correspondant, placer le potard en butée basse "
+                          "et appuyer sur l'encodeur (capture du min), "
+                          "puis en butée haute et appuyer (capture du "
+                          "max) : l'échelle complète 0..100 % s'applique "
+                          "ensuite dans tous les modes. Un 3e appui "
+                          "relance la séquence ; une capture invalide "
+                          "revient à l'échelle d'origine."),
+        "cal_ur": "Pot cal UR : potard rose (haut-droite).",
+        "cal_lr": "Pot cal LR : potard bleu (bas-droite).",
+        "cal_ll": "Pot cal LL : potard jaune (bas-gauche).",
+        "cal_ram": ("La calibration est en mémoire volatile pour l'instant "
+                    "(perdue à la prochaine mise sous tension) ; le "
+                    "sauvegarde en flash sera ajoutée dans une prochaine "
+                    "version."),
+        "s11": "11. Autres modes",
+        "others": ("Le module propose également l'Enveloppe AD(S)R. "
+                   "Parcourez-la avec l'encodeur. Sa documentation "
+                   "détaillée est à venir."),
         "labels": [
             "Écran TFT 240x240",
             "Encodeur (rotatif + poussoir)",
@@ -251,6 +292,11 @@ TEXT = {
                        "time)."),
         "scope_violet": ("Purple line: module output (amplified 2x for "
                          "readability)."),
+        "scope_ex": ("Screen example (VCO mode, square fm sub-mode): "
+                     "mode logo on top, sub-mode name (with the Sub "
+                     "indicator), oscilloscope in the middle and the "
+                     "pot readout (colored by pot) and input readout "
+                     "(green)."),
         "encoder_label": "Encoder:",
         "enc_turn": "Turn: previous / next (main mode or sub-mode).",
         "enc_push": ("Push: toggles between selecting main modes (Main) and "
@@ -382,10 +428,44 @@ TEXT = {
                       "zero (tempo-locked wobble). « clock »: pulse output "
                       "at the LFO rate, usable as a clock. « random »: a "
                       "new random value each cycle, smoothed by IN 1."),
-        "s10": "10. Other modes",
-        "others": ("The module also offers the AD(S)R Envelope and "
-                   "Calibration. Browse them with the encoder. Their "
-                   "detailed documentation is coming soon."),
+        "s10": "10. Calibration mode (setup)",
+        "cal_desc": ("The Calibration mode is for setup and diagnostics: "
+                     "reference voltages, pass-through, a reference tone "
+                     "and pot calibration. It does not make musical sound."),
+        "cal_refs": ("« out -10V / 0V / 3V3 / +10V » sub-modes: a fixed "
+                     "reference voltage on OUT 0 and OUT 1, to be "
+                     "measured with a multimeter."),
+        "cal_in": ("« in1 to out1 » / « in2 to out1 » sub-modes: connect "
+                   "OUT 0 to IN 0 (respectively IN 1) and check on the "
+                   "oscilloscope that the two triangles match (input "
+                   "gain)."),
+        "cal_thru": ("« pass thru » sub-mode: raw pass-through of the "
+                     "inputs to the outputs (noise and crosstalk "
+                     "measurement)."),
+        "cal_tone": ("« square 440Hz » sub-mode: a 440 Hz square wave "
+                     "(A4), to check frequency accuracy."),
+        "cal_manual": ("« manual sine » / « manual CV » sub-modes: manual "
+                       "frequency sweep (pink pot) or both outputs "
+                       "(yellow and blue pots)."),
+        "cal_procedure": ("Pot calibration: the pots have mechanical dead "
+                          "zones (they do not always cover 0..100 %). In "
+                          "the matching sub-mode, put the pot at its low "
+                          "detent and push the encoder (captures the min), "
+                          "then at its high detent and push (captures the "
+                          "max): the full 0..100 % scale is then applied "
+                          "in every mode. A 3rd push restarts the "
+                          "sequence; an invalid capture reverts to the "
+                          "original scale."),
+        "cal_ur": "Pot cal UR: pink pot (top-right).",
+        "cal_lr": "Pot cal LR: blue pot (bottom-right).",
+        "cal_ll": "Pot cal LL: yellow pot (bottom-left).",
+        "cal_ram": ("The calibration is in volatile memory for now (lost "
+                    "on the next power-up); saving it to flash will be "
+                    "added in a later version."),
+        "s11": "11. Other modes",
+        "others": ("The module also offers the AD(S)R Envelope. Browse it "
+                   "with the encoder. Its detailed documentation is "
+                   "coming soon."),
         "labels": [
             "240x240 TFT screen",
             "Encoder (rotary + push)",
@@ -750,9 +830,40 @@ def build_pdf(lang, marker_ids, out_path):
         pdf.multi_cell(0, 5.5, t)
         pdf.ln(1)
 
+    # pictogram colors (firmware theme, src/res/colors.h)
+    PICTO = {
+        "pink":   (255, 51, 153),
+        "yellow": (255, 204, 51),
+        "blue":   (0, 153, 255),
+        "green":  (0, 220, 0),
+    }
+    # text prefix -> picto color key (FR + EN)
+    PICTO_PREFIX = [
+        ("potard rose", "pink"),   ("pink pot", "pink"),
+        ("potard jaune", "yellow"), ("yellow pot", "yellow"),
+        ("potard bleu", "blue"),   ("blue pot", "blue"),
+        ("pot cal ur", "pink"),
+        ("pot cal ll", "yellow"),
+        ("pot cal lr", "blue"),
+        ("in 0", "green"),         ("in 1", "green"),
+        ("entrée in 0", "green"),  ("input in 0", "green"),
+        ("entrée in 1", "green"),  ("input in 1", "green"),
+        ("entrée in", "green"),    ("input in", "green"),
+    ]
+
     def bullet(t):
-        pdf.set_x(pdf.l_margin + 8)
+        x = pdf.l_margin + 8
         pdf.set_font("helvetica", "", 10.5)
+        low = t.lower()
+        for prefix, key in PICTO_PREFIX:
+            if low.startswith(prefix):
+                rgb = PICTO[key]
+                pdf.set_fill_color(*rgb)
+                pdf.set_draw_color(*rgb)
+                pdf.rect(x, pdf.get_y() + 0.5, 4.5, 4.5, style="F")
+                x += 4.5 + 2.5
+                break
+        pdf.set_x(x)
         pdf.multi_cell(0, 5.5, t)
 
     # ---- title
@@ -798,6 +909,15 @@ def build_pdf(lang, marker_ids, out_path):
     para(T["scope_label"])
     bullet(T["scope_cyan"])
     bullet(T["scope_violet"])
+    # scope screen example (240x240 mock, ~60mm wide)
+    img_w = 56
+    x0 = (pdf.w - pdf.l_margin - pdf.r_margin - img_w) / 2 + pdf.l_margin
+    pdf.image(os.path.join(HERE, "waveforms", "screen-example.png"),
+              x=x0, y=pdf.get_y() + 2, w=img_w)
+    pdf.set_xy(pdf.l_margin, pdf.get_y() + img_w + 3)
+    pdf.set_font("helvetica", "I", 9)
+    pdf.cell(0, 5, T["scope_ex"], align="C")
+    pdf.ln(5)
 
     # ---- I/O
     h1(T["s3"])
@@ -896,8 +1016,22 @@ def build_pdf(lang, marker_ids, out_path):
     pdf.set_y(y + img_w / 2 + 8)
     para(T["lfo_notes"])
 
-    # ---- other modes
+    # ---- calibration
     h1(T["s10"])
+    para(T["cal_desc"])
+    bullet(T["cal_refs"])
+    bullet(T["cal_in"])
+    bullet(T["cal_thru"])
+    bullet(T["cal_tone"])
+    bullet(T["cal_manual"])
+    para(T["cal_procedure"])
+    bullet(T["cal_ur"])
+    bullet(T["cal_lr"])
+    bullet(T["cal_ll"])
+    para(T["cal_ram"])
+
+    # ---- other modes
+    h1(T["s11"])
     para(T["others"])
 
     pdf.output(out_path)

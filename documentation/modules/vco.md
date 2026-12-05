@@ -103,9 +103,8 @@ et la LUT régénérée (0 V ≈ 65 Hz). Conséquences :
   `phaseC × 44400 / 65536` (sinon il affichait 2× moins que la réalité).
 - **Les modes qui partagent le cœur VCO sont affectés** : LFO (le rate est
   `getPhase/128` — la plage a été re-définie lors du rework du LFO, cf.
-  `modules/lfo.md`) et Calibration (les constantes durcies
-  `phaseC = 450 / 1299` restent calées sur l'ancienne LUT — à corriger au
-  passage du mode Cal, cf. Améliorations).
+  `modules/lfo.md`) et Calibration (la constante « square 440 Hz » est
+  passée de `1299` à `650` pour la nouvelle LUT, cf. `modules/calibration.md`).
 
 ## Repérage écran
 
@@ -164,8 +163,5 @@ et la LUT régénérée (0 V ≈ 65 Hz). Conséquences :
   réutilisable), saw/triangle par rampe Bresenham, LUT en float conservée
   pour la conversion note→step (1 fois par échantillon, hors du chemin
   chaud). Divise le coût ISR par ~5-10 et élimine le drift float.
-- **Calibration** : constantes `phaseC = 450` (≈ 303 Hz) et `1299` (≈ 882 Hz,
-  étiquetée « 440 Hz » à l'ancienne LUT) à recalibrer sur la nouvelle LUT
-  (440 Hz ≈ 650).
 - **Unison sine 3x** : seul le carré/saw/triangle ont l'unison — le sine
   pourrait l'avoir aussi.

@@ -1,0 +1,161 @@
+# Calibration — mise en service (mode 8)
+
+Mode de **mise en service / diagnostic** du module (pas de son musical) :
+tensions de référence, contrôles d'entrée (passage triangle / pass-thru),
+tonalité de référence (A4 440 Hz), balayages manuels et **calibration des
+potards** (re-calage de l'échelle des zones mortes). 13 sous-modes.
+
+- Code DSP : `src/modules/module_cal.cpp` / `.h` (classe `module_cal`)
+- Appel audio : `src/main.cpp` (case `modeCalibrate`, 1 seul appel
+  `cal.process`, 44,4 kHz)
+- Couleur du mode : `calColor` `#ff00ff` (violet, = `main2Color`)
+- Sous-modes : `out -10V, out 0V, out 3V3, out 10V, in1 to out1, in2 to out1,
+  pass thru, square 440Hz, manual sine, manual CV, pot cal UR, pot cal LR,
+  pot cal LL`
+
+## Connexions
+
+| Signal | Source | Rôle |
+|--------|--------|------|
+| CV in 0 | **IN 0** (`anRaw[0]`) | comparé à la sortie (in1 to out1, pass thru) |
+| CV in 1 | **IN 1** (`anRaw[1]`) | comparé à la sortie (in2 to out1, pass thru) |
+| Pot UR | rose (`anAvg[2]`) | balayage fréquence (manual sine) / cible « pot cal UR » |
+| Pot LR | bleu (`anAvg[3]`) | forme/niveau du triangle (in→out) / cible « pot cal LR » |
+| Pot LL | jaune (`anAvg[4]`) | OUT 0 (manual CV) / cible « pot cal LL » |
+| Sortie | **OUT 0 + OUT 1** | tensions de référence / tonalités (mono sauf pass-thru & manual CV) |
+| Bouton encodeur | — | **capture min/max** dans les sous-modes « pot cal XX » |
+
+## Comportement
+
+### Tensions de référence (out −10 V / 0 V / +3,3 V / +10 V)
+
+```
+code DAC = 3840 × (V + 10) / 20 + 128
+  -10 V -> 128      0 V -> 2048      +3,3 V -> 2682      +10 V -> 3968
+```
+Les deux sorties sont forcées sur la même valeur ; à mesurer au multimètre
+(DC). La sortie DAC est un DAC 12 bits 0..4095 ≈ −10..+10 V (20 V / 3840 LSB
+autour de 2048 = 0 V).
+
+### Contrôles d'entrée
+
+- **in1 to out1 / in2 to out1** : sortie = triangle ~296 Hz (step durci
+  `vco.phaseC = 450`, amplitude pilotée par le pot LR : `anAvg[3] << 4`).
+  Brancher **OUT 0 sur IN 0** (resp. IN 1) et comparer les deux tracés au
+  scope : ils doivent correspondre (gain 1, pas d'inversion, pas de
+  décalage).
+- **pass thru** : `DAC0 = ADC0`, `DAC1 = ADC1` — mesure du bruit propre et
+  du crosstalk IN→OUT (sortie mono : chaque entrée sort sur sa sortie).
+
+### Tonalité de référence (square 440 Hz)
+
+```
+vco.phaseC = 650   // f = step × 44400 / 65536 -> 650 = 440,4 Hz (A4, midi 69)
+sortie = vco.square(phaseC, 50 %)
+```
+- **Fix du rework** : l'ancienne valeur `1299` donnait ~882 Hz (un octave au-
+  dessus du label « 440 Hz ») ; la constante est recalée sur la formule
+  `f = step × 44400 / 65536`. À vérifier au fréquence-mètre.
+
+### Balayages manuels
+
+- **manual sine** : le pot UR balaye la fréquence en échelle **log LUT**
+  (`vco.ad2phase((potUR >> 1) + 1472)`), 1472..3520 ≈ −3 V..+6 V de note →
+  balayage de ~65 Hz à ~17 kHz.
+- **manual CV** : `OUT 0 = pot LL`, `OUT 1 = pot LR` (0..4095 ≈ −10..+10 V)
+  — régler une tension DC de test sans générateur externe.
+
+### Calibration des potards (pot cal UR / LR / LL)
+
+Les potards ont des **zones mortes mécaniques** (butées != 0/4095, course
+utile raccourcie) — l'échelle 0..100 % est donc faussée sans re-calage.
+Trois sous-modes, un par pot :
+
+```
+bouton (encodeur) :
+  1er appui -> capture min   (pot en butée basse)
+  2e appui  -> capture max   (pot en butée haute)
+  3e appui  -> relance la séquence
+```
+
+- La capture se fait sur la valeur **brute post inversion hardware, pré
+  rescale** (`adc::anPotRaw[3]`) — jamais sur la valeur déjà rescalée
+  (pas de double échelle).
+- Le rescale est appliqué **dans `adc::updateAVG`** (canal 2..4), donc
+  **tous les modes** voient le pot re-calé :
+  ```
+  v' = (v − min) × 4095 / (max − min)        // borné 0..4095
+  ```
+  Identité quand non calibré (min 0 / max 4095) ou dégenerate (span < 128).
+- **Garde-fous** : capture `max ≤ min + 128` → rejet, retour à l'échelle
+  d'origine (identité) ; le bouton est **détourné** dans ces sous-modes
+  (pas de bascule Main/Sub du menu).
+- Affichage (ligne `y=160`, couleur du pot) : `raw:####` (valeur brute
+  courante) + état de capture (`low detent + button` / `high detent +
+  button` / `min:#### max:#### ok`). Au scope : ch0 = raw, ch1 = rescalé.
+
+#### Persistance (prévue, non implémentée)
+
+L'état `module_cal::potCal` (min/max × 3 pots) est **en RAM** : perdu au
+prochain redémarrage. La page config flash (`lib/config.h`, dernier 512 o) a
+sa **layout v2 réservée** : `[magic][mainSub][version][potcal min×3][potcal
+max×3][checksum]` (2 mots de plus que v1, `CFG_VERSION` à passer à 2,
+checksum étendu). Le `TODO (v2)` dans `config::load/save` pointe là — rien
+n'est écrit en flash pour l'instant.
+
+## Numérique
+
+- Tout en 16/32 bits entiers ; le seul float du mode reste le cœur VCO
+  (triangles/carrés/sinus de test via les primitives `vco.*` partagées,
+  inchangées).
+- Le rescale pot est 1 mul 1 div par pot **toutes les 256 échantillons**
+  (~173 Hz) dans `adc::updateAVG`, pas dans le chemin audio chaud — coût
+  négligeable.
+- La division est entière (pas de soft-float) ; `span` est borné ≥ 128 par
+  le garde-fou, donc pas de division par un petit nombre pathologique.
+
+## Repérage écran
+
+- Logo Calibration en haut, couleur `#ff00ff`.
+- Ligne sous-menu : nom du sous-mode (13 entrées).
+- Étiquettes des pots : vides (le mode lit les pots directement).
+- Oscilloscope : dépend du sous-mode (sortie de référence, triangle,
+  pass-thru, ou raw/rescalé pour la pot cal).
+- Ligne `y=160` : **statut de calibration** uniquement dans les sous-modes
+  « pot cal XX ».
+
+## Connaissances
+
+1. **Le bouton encodeur change de rôle** dans les sous-modes « pot cal XX »
+   : il capture au lieu de basculer Main/Sub (`main.cpp`, handler `'S'`
+   dans `OnTimer`). En dehors, comportement normal.
+2. **La calibration agit sur `anAvg[2..4]` pour TOUS les modes** — calibrer
+   le pot UR (Note du VCO / Rate du LFO) re-cale aussi son sens d'accord
+   fin. La dead-zone logicielle du VCO (`module_vco::deadzone`, ~12 % bas du
+   pot Note) s'applique **par-dessus** le rescale : c'est intentionnel
+   (marge de sécurité autour du 0 V de note), mais elle reste après
+   calibration.
+3. **`anPotRaw[3]`** (adc.h) : moyenne post inversion hardware, **pré
+   rescale** — c'est LA source de vérité pour la capture et pour le scope
+   de la pot cal. Ne pas la confondre avec `anAvg[2..4]` (post rescale).
+4. **Les tensions de référence ne sont pas "parfaites"** : elles supposent
+   ±10 V exacts à 128/3968 ; la mesure réelle dépend du régulateur et de
+   la charge (le module n'est pas un étalonné). C'est une vérification de
+   plausibilité, pas une étalonnage certifié.
+
+## Test / mesure
+
+- **Références** : multimètre DC sur OUT 0/1 ≈ −10 / 0 / +3,3 / +10 V
+  (tolérance du rack).
+- **in→out** : OUT 0 → IN 0, scope = deux triangles superposés identiques.
+- **pass thru** : gén 5 V sine sur IN 0 → sortie = même sine (bruit < ±10 LSB
+  à l'œil, crosstalk IN 0→OUT 1 quasi nul).
+- **square 440 Hz** : fréquence-mètre ≈ 440 Hz (±1 %).
+- **pot cal** :
+  - non calibré : pot UR à fond = 4095 (si butée = 4095) — sinon valeur
+    brute ≠ 0/4095, c'est le signe de la zone morte.
+  - capture min/max → dans le VCO, pot UR au minimum = note la plus basse
+    atteinte, au maximum = +1 octave plus haut que l'échelle brute (l'échelle
+    0..100 % est entière).
+  - scope en « pot cal UR » : ch1 (violet) = ligne qui suit ch0 (cyan) mais
+    pincée à 0/4095 aux extrémités.

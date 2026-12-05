@@ -14,7 +14,8 @@ public:
     adc(){};
     void init(SysTick &stk) ;    // initialise ADC
     uint16_t anRaw[8];   // raw sampled values stored by DMA
-    int anAvg[MAX_AN];   // analog average
+    int anAvg[MAX_AN];   // analog average (pots 2..4 are rescaled by the pot cal)
+    int anPotRaw[3];     // pot averages pre rescale (post hardware inversion), for pot cal capture
     uint8_t anCount;     // counter for oversampling (new value after 255, @44,4KHz => 173Hz, suitable for potentiometers)
     void update()   ;    // update ADC
 

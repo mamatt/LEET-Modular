@@ -86,12 +86,14 @@ logiciellement sans toucher au hardware.
 | 5 | Env — enveloppe AD(S)R | à venir |
 | 6 | Delay — écho / répétition | [modules/delay.md](modules/delay.md) |
 | 7 | Noise — générateur de bruit blanc (gate + assombrissement CV) | [modules/noise.md](modules/noise.md) |
-| 8 | Calibrate | à venir |
+| 8 | Calibrate — mise en service (tensions de référence, tonalités, calibration potards) | [modules/calibration.md](modules/calibration.md) |
 
 > ⚠️ **Persistance en pause** : pendant la phase de rework mode par mode, la
 > persistance du mode courant (main + sub) est **désactivée** dans `main.cpp`
 > (le code `lib/config.*` reste en place pour la remise en service à la fin du
-> parcours). Le mode retombe au défaut à chaque redémarrage.
+> parcours). Le mode retombe au défaut à chaque redémarrage. Même pour la
+> calibration des potards (`module_cal::potCal`, en RAM) : la page flash v2
+> est **réservee** (`lib/config.h`, `TODO (v2)`) mais pas encore écrite.
 
 ## Arborescence du code (rappel)
 

@@ -14,6 +14,8 @@ uint32_t config::sum(uint32_t magic, uint32_t mainSub, uint32_t ver) {
 }
 
 void config::load(void) {
+    // TODO (v2): validate the pot-cal words and fill module_cal::potCal
+    // (identity 0/4095 when the page predates them), see the layout in config.h.
     valid    = false ;
     mainMode = 0xFF ;
     subMode  = 0xFF ;

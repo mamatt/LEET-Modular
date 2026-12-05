@@ -3,6 +3,8 @@
 
 #include "gd32vf103.h"
 
+class display ;
+
 // sub modes
 #define mode_out_minus10 0
 #define mode_out_0V 1
@@ -14,15 +16,56 @@
 #define mode_square_A4 7
 #define mode_manual_sine 8
 #define mode_manual_CV 9
+// pot calibration, one sub-mode per pot (idx 0 = rose UR, 1 = bleu LR, 2 = jaune LL)
+#define mode_pot_cal_UR 10
+#define mode_pot_cal_LR 11
+#define mode_pot_cal_LL 12
 
 #define calColor main2Color
-#define calSubMenuMax 10
+#define calSubMenuMax 13
 const uint8_t calImage[480] = {255,255,255,255,255,255,255,24,13,161,5,3,0,49,2,13,3,25,13,21,11,80,2,4,0,2,0,47,2,20,2,21,0,125,2,6,0,2,0,47,0,26,1,18,0,35,0,88,0,12,0,46,1,97,0,75,0,9,0,48,1,49,0,15,0,118,0,2,0,44,0,32,0,138,1,16,0,44,0,51,0,36,0,81,0,14,0,47,0,51,0,49,0,67,1,14,0,2,0,4,0,37,0,17,4,148,0,3,0,14,0,43,0,14,3,4,2,8,0,15,0,117,0,16,0,62,0,11,1,62,0,88,0,5,0,2,0,43,0,12,1,14,1,20,0,20,0,28,0,131,0,12,0,18,0,18,0,134,1,2,0,56,0,20,0,1,0,147,2,3,0,43,0,35,1,14,0,10,1,102,0,13,1,64,0,80,0,73,0,4,0,16,0,43,0,11,0,39,0,10,0,40,0,60,0,1,0,30,0,86,0,10,0,114,1,10,0,124,0,87,0,8,1,11,0,44,0,11,0,38,0,10,0,29,0,77,0,2,0,167,0,83,0,97,0,10,0,186,0,37,0,117,0,3,0,15,0,109,0,5,0,23,0,77,0,114,0,10,0,43,0,62,0,0,0,16,0,46,0,165,0,4,0,31,0,82,0,10,0,19,0,83,0,21,0,96,0,115,0,1,0,131,9,22,0,93,0,96,0,57,0,255,41,0,2,0,18,0,62,0,21,1,8,0,119,0,35,0,33,0,33,0,9,0,46,0,92,0,64,0,17,1,48,0,20,0,59,0,102,1,11,0,117,0,29,1,57,1,11,1,134,0,26,0,1,0,42,0,14,2,4,3,7,0,5,0,11,15,19,0,11,20,76,0,54,4,17,0,11,0,68,0,37,0,75,0,51,0,137,0,86,0,120,0,22,0,5,2,4,0,38,0,31,0,16,0,29,0,102,0,53,0,35,0,30,0,17,0,31,0,36,0,37,0,41,0,28,0,3,0,11,0,108,0,25,1,7,1,43,1,24,1,16,0,138,7,47,1,19,2,5,0,209,2,13,2,8,12,21,11,5,32,127,13,255,255,255,255,255,29};
 
 class module_cal
 {
     public:
-        const char *subMenuText[10] = {"out -10V", "out 0V", "out 3V3", "out 10V", "in1 to out1", "in2 to out1", "pass thru", "square 440Hz", "manual sine", "manual CV"} ;
+        const char *subMenuText[13] = {"out -10V", "out 0V", "out 3V3", "out 10V",
+                                       "in1 to out1", "in2 to out1", "pass thru",
+                                       "square 440Hz", "manual sine", "manual CV",
+                                       "pot cal UR", "pot cal LR", "pot cal LL"} ;
         const char *potsName[3] = {"    ","    ","    "} ;
+
+        // --- pot calibration ------------------------------------------------
+        // Per-pot min/max capture (default 0/4095 = identity). The rescale is
+        // applied in adc::updateAVG (ch 2..4) so EVERY mode sees the re-mapped
+        // pot. State is RAM only for now: the config flash page (lib/config.h)
+        // is reserved for it - see the TODO there.
+        struct potcal {
+            uint16_t min[3] = {0, 0, 0} ;
+            uint16_t max[3] = {4095, 4095, 4095} ;
+            uint8_t  state[3] = {0, 0, 0} ;  // 0 = take min, 1 = take max, 2 = done
+        } potCal ;
+
+        // Rescale a pot value (post hardware inversion) to 0..4095.
+        // Identity when uncalibrated (min 0 / max 4095) or degenerate.
+        int potRescale(uint8_t idx, int v) ;
+
+        // Encoder push in a "pot cal XX" sub-mode: 1st = min, 2nd = max,
+        // 3rd = restart. raw = the pot value (post inversion, pre rescale).
+        void potCalButton(uint8_t idx, uint16_t raw) ;
+
+        // Status line (y = 160), drawn by the main loop in a pot cal sub-mode.
+        void drawStatus(display &Display, uint8_t idx, uint16_t raw) ;
+
+        // --- audio path -------------------------------------------------------
+        // Results of the last process() call (read by the audio loop).
+        uint16_t out0 = 2048, out1 = 2048 ;   // DAC0 / DAC1
+        uint16_t s0 = 2048, s1 = 2048 ;       // scope ch0 / ch1
+        uint8_t  trig = 1 ;
+
+        // in0/in1 = anRaw[0]/anRaw[1], pots = anAvg[2]/[3]/[4],
+        // rawPot = adc::anPotRaw[idx] (only used by the pot cal sub-modes).
+        void process(uint8_t sub, uint16_t in0, uint16_t in1,
+                     uint16_t potUR, uint16_t potLR, uint16_t potLL,
+                     uint16_t rawPot) ;
 };
 #endif

@@ -333,74 +333,18 @@ void OnTimer()
       addScope(ADC.anRaw[0], tmp * 2 - 2048, 1);                            // store levels in scope buffer (amplifies oscillator output 2x)
       break;
 
-    // -------------------------- Calibration ----------------------------  
-    case modeCalibrate:
-      switch (Menu.subMode) {
-        case mode_out_minus10:            // callibrate -10V
-          DACS.dac_out(128, 128);         // 3840*(-10+10)/20+128 = 128
-          vco.phaseC = 0;                 // DC => 0Hz
-          addScope(ADC.anRaw[1], tmp, 1); // store levels in scope buffer
-          break;
-
-        case mode_out_0V:                 // callibrate 0V
-          DACS.dac_out(2048, 2048);       // 3840*(0+10)/20+128 = 2048
-          vco.phaseC = 0;                 // DC => 0Hz
-          addScope(ADC.anRaw[1], tmp, 1); // store levels in scope buffer
-          break;
-
-        case mode_out_3V3:                // callibrate 3V3
-          DACS.dac_out(2682, 2682);       // 3840*(3.3+10)/20+128 = 2682
-          vco.phaseC = 0;                 // DC => 0Hz
-          addScope(ADC.anRaw[1], tmp, 1); // store levels in scope buffer
-          break;
-
-        case mode_out_10V:                // callibrate 10V
-          DACS.dac_out(3968, 3968);       // 3840*(10+10)/20+128 = 3968
-          vco.phaseC = 0;                 // DC => 0Hz
-          addScope(ADC.anRaw[1], tmp, 1); // store levels in scope buffer
-          break;
-
-        case mode_in1_to_out1:                                             // calibrate input (connect out to in and match triangle waveform)
-          vco.phaseC = 450;                                                //
-          tmp = vco.triangle(vco.phaseC, ADC.anAvg[3] << 4);               // triangle waveform (get level from position)
-          DACS.dac_out(tmp, tmp);                                          // output level on DAC0 & DAC1
-          addScope(ADC.anRaw[0] * 2 - 2048, tmp * 2 - 2048, vco.phaseTrig); // store levels in scope buffer
-          break;
-
-        case mode_in2_to_out1:                                              // calibrate input (connect out to in and match triangle waveform)
-          vco.phaseC = 450;                                                 //
-          tmp = vco.triangle(vco.phaseC, ADC.anAvg[3] << 4);                // triangle waveform (get level from position)
-          DACS.dac_out(tmp, tmp);                                           // output level on DAC0 & DAC1
-          addScope(ADC.anRaw[1] * 2 - 2048, tmp * 2 - 2048, vco.phaseTrig); // store levels in scope buffer
-          break;
-
-        case mode_pass_thru:                                                // pass thru to meassure noise and crosstalk
-          DACS.dac_out(ADC.anRaw[0], ADC.anRaw[1]);                         // output ADC0 to DAC0 & ACD1 to DAC1
-          addScope(ADC.anRaw[0] * 2 - 2048, ADC.anRaw[1] * 2 - 2048, 1);    // store levels in scope buffer
-          break;
-
-        case mode_square_A4:                          // used to measure frequency accuracy
-          vco.phaseC = 1299;                          // 440Hz - A4 concert pitch (midi 69) Should be 2611.2 @ 108MHz -> 44.4KHz
-          tmp = vco.square(vco.phaseC, 32768);        // square waveform (get level from position)
-          DACS.dac_out(tmp, tmp);                     // output level on DAC0 & DAC1
-          addScope(ADC.anRaw[0], tmp, vco.phaseTrig); // store levels in scope buffer
-          break;
-
-        case mode_manual_sine:
-          tmp = (ADC.anAvg[2] >> 1) + 1472;           // 1472->3520 (not full range:1472->3584)
-          vco.phaseC = vco.ad2phase(tmp);             // convert CV to logaritmic scale
-          tmp = vco.sine(vco.phaseC);                 // get level from position
-          DACS.dac_out(tmp, tmp);                     // output level on DAC0 & DAC1
-          addScope(ADC.anAvg[2], tmp, vco.phaseTrig); // store levels in scope buffer
-          break;
-
-        case mode_manual_CV:                          // pot 3 controls cv1, pot2 controls cv2
-          DACS.dac_out(ADC.anAvg[4], ADC.anAvg[3]);   // 4095*(10+10)/20 = 4095
-          vco.phaseC = 0;                             // DC => 0Hz
-          addScope(ADC.anAvg[4], ADC.anAvg[3], 1);    // store levels in scope buffer
-          break;
-
-      } ; break ;
+    // -------------------------- Calibration ----------------------------
+    case modeCalibrate:                                     // see module_cal.h for the sub-modes
+      {
+        uint16_t rawPot = 0 ;
+        if (Menu.subMode >= mode_pot_cal_UR)                // pot cal: pre rescale value
+          rawPot = ADC.anPotRaw[Menu.subMode - mode_pot_cal_UR] ;
+        cal.process(Menu.subMode, ADC.anRaw[0], ADC.anRaw[1],
+                    ADC.anAvg[2], ADC.anAvg[3], ADC.anAvg[4], rawPot) ;
+        DACS.dac_out(cal.out0, cal.out1) ;                  // reference level / test tone on DAC0 & DAC1
+        addScope(cal.s0, cal.s1, cal.trig) ;                // store levels in scope buffer
+      }
+      break ;
 
      /*    case mode_CV_Play:
       tCount++;
@@ -454,7 +398,16 @@ void OnTimer()
   switch  (encoderValue) {
     case cw : Menu.prev() ; break ;
     case cc : Menu.next() ; break ;
-    case 'S': Menu.switchMode() ; break ;
+    case 'S':
+      // in a "pot cal" sub-mode the button captures the pot detent instead
+      // of switching the menu (main <-> sub select)
+      if (Menu.mainMode == modeCalibrate && Menu.subMode >= mode_pot_cal_UR &&
+          Menu.subMode < calSubMenuMax)
+        cal.potCalButton(Menu.subMode - mode_pot_cal_UR,
+                         ADC.anPotRaw[Menu.subMode - mode_pot_cal_UR]) ;
+      else
+        Menu.switchMode() ;
+      break ;
   };
 
 }
@@ -605,6 +558,12 @@ int main() {
             env.draw(Display, ADC.anRaw[0], ADC.anAvg[2], ADC.anAvg[4], ADC.anAvg[3], 1); // display, gate, A, D, R, !S
             break;
         }
+      }
+
+      // pot cal status line (raw value + capture state, the button captures)
+      if (curMain == modeCalibrate && curSub >= mode_pot_cal_UR) {
+        cal.drawStatus(Display, curSub - mode_pot_cal_UR,
+                       ADC.anPotRaw[curSub - mode_pot_cal_UR]) ;
       }
 
     if (dispPos >= 240 ) {
