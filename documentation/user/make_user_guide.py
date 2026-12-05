@@ -138,9 +138,20 @@ TEXT = {
         "del_tip": ("Astuce : avec une résonance haute sur le VCF en amont et "
                     "ce delay, on obtient des nappes et des « self-oscillations » "
                     "lentes très musicales."),
-        "s7": "7. Autres modes",
+        "s7": "7. Mode Noise (bruit blanc)",
+        "noi_desc": ("Le générateur produit un bruit blanc. Son niveau est "
+                     "réglé par le potard jaune, et il peut être "
+                     "ouvert/fermé par une commande CV (porte)."),
+        "noi_lvl": ("Potard jaune (bas-gauche) : niveau du bruit "
+                    "(sens horaire = plus fort)."),
+        "noi_in0": ("Entrée IN 0 : amplitude du bruit. -5 V = muet, "
+                    "0 V = moitié, +5 V = max. Un gate carré sur IN 0 "
+                    "donne des rafales de bruit."),
+        "noi_in1": ("Entrée IN 1 : assombrit le bruit (0 V = blanc, "
+                    "+5 V = bruit grave « vent »)."),
+        "s8": "8. Autres modes",
         "others": ("Le module propose également : VCO (oscillateur), LFO, "
-                   "Enveloppe AD(S)R, Noise et Calibration. Parcourez-les "
+                   "Enveloppe AD(S)R et Calibration. Parcourez-les "
                    "avec l'encodeur. Leur documentation détaillée est à "
                    "venir."),
         "labels": [
@@ -236,9 +247,20 @@ TEXT = {
                    "(0 V = pot value, ±5 V = ±~23 ms)."),
         "del_tip": ("Tip: a high-resonance VCF upstream, followed by this "
                     "delay, gives very musical slow self-oscillation pads."),
-        "s7": "7. Other modes",
+        "s7": "7. Noise mode (white noise)",
+        "noi_desc": ("The generator produces white noise. Its level is set "
+                     "by the yellow pot, and it can be opened/closed with a "
+                     "CV control (gate)."),
+        "noi_lvl": ("Yellow pot (bottom-left): noise level "
+                    "(clockwise = louder)."),
+        "noi_in0": ("IN 0 input: noise amplitude. -5 V = silent, "
+                    "0 V = half, +5 V = max. A square gate on IN 0 "
+                    "gives bursts of noise."),
+        "noi_in1": ("IN 1 input: darkens the noise (0 V = white, "
+                    "+5 V = low « wind » noise)."),
+        "s8": "8. Other modes",
         "others": ("The module also offers: VCO (oscillator), LFO, AD(S)R "
-                   "Envelope, Noise and Calibration. Browse them with the "
+                   "Envelope and Calibration. Browse them with the "
                    "encoder. Their detailed documentation is coming soon."),
         "labels": [
             "240x240 TFT screen",
@@ -686,8 +708,15 @@ def build_pdf(lang, marker_ids, out_path):
     bullet(T["del_cv"])
     para(T["del_tip"])
 
-    # ---- other modes
+    # ---- Noise
     h1(T["s7"])
+    para(T["noi_desc"])
+    bullet(T["noi_lvl"])
+    bullet(T["noi_in0"])
+    bullet(T["noi_in1"])
+
+    # ---- other modes
+    h1(T["s8"])
     para(T["others"])
 
     pdf.output(out_path)

@@ -358,7 +358,7 @@ void OnTimer()
 
     // -------------------------- Noise ----------------------------------
     case modeNoise:                                     // white noise generator (PRNG)
-      tmp = noise.process(ADC.anRaw[0],ADC.anAvg[4]) ;  // sample, amp
+      tmp = noise.process(ADC.anRaw[0], ADC.anAvg[4], ADC.anRaw[1]) ;  // in0 (gate), level, cv (darken)
       DACS.dac_out(cvOut ? ADC.anRaw[0] : tmp, tmp);    // output level on DAC1 & DAC0 if ! cvOut (else CV out on DAC0)
       addScope(ADC.anRaw[1], tmp * 2 - 2048, 1);        // store levels in scope buffer (amplifies oscillator output 2x)
       break;

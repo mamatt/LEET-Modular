@@ -85,7 +85,7 @@ logiciellement sans toucher au hardware.
 | 4 | LFO | à venir |
 | 5 | Env — enveloppe AD(S)R | à venir |
 | 6 | Delay — écho / répétition | [modules/delay.md](modules/delay.md) |
-| 7 | Noise | à venir |
+| 7 | Noise — générateur de bruit blanc (gate + assombrissement CV) | [modules/noise.md](modules/noise.md) |
 | 8 | Calibrate | à venir |
 
 > ⚠️ **Persistance en pause** : pendant la phase de rework mode par mode, la

@@ -16,13 +16,14 @@ class module_noise
         module_noise(void);
 
         const char *subMenuText[2] = {"white noise"} ;
-        const char *potsName[3] = {"    ","Levl","    "} ; // UR , LL , LR 
+        const char *potsName[3] = {"    ","Levl","    "} ; // UR , LL , LR
 
-        int16_t process(uint16_t in1, int potLL) ;
+        int16_t process(uint16_t in0, uint16_t level, uint16_t cvDark) ;
 
     private:
          uint16_t prng(uint16_t volume);
-        uint32_t Rnd;   // random seed
-        uint8_t LowBit; // noise out
+         uint32_t Rnd;    // random seed
+         uint8_t  LowBit; // noise out
+         int32_t  lpState; // one-pole lowpass state (IN 1 darkening), 2048 = 0V
 };
 #endif
