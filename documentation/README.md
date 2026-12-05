@@ -82,7 +82,7 @@ logiciellement sans toucher au hardware.
 | 1 | VCO — oscillateur (sin/carré/saw/triangle, AM/FM/pw/morph/3x) | [modules/vco.md](modules/vco.md) |
 | 2 | VCA — atténuateur piloté en tension | [modules/vca.md](modules/vca.md) |
 | 3 | VCF — filtre résonant (2/4 pôles) | [modules/vcf.md](modules/vcf.md) |
-| 4 | LFO | à venir |
+| 4 | LFO — basses fréquences (10 sous-modes : sine/square/saw/triangle FM, duty, morph, 3x, sync, clock, random) | [modules/lfo.md](modules/lfo.md) |
 | 5 | Env — enveloppe AD(S)R | à venir |
 | 6 | Delay — écho / répétition | [modules/delay.md](modules/delay.md) |
 | 7 | Noise — générateur de bruit blanc (gate + assombrissement CV) | [modules/noise.md](modules/noise.md) |

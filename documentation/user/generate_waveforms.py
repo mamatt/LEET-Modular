@@ -12,6 +12,8 @@ Usage (from this directory):
 Outputs (in ./waveforms/):
     vco-sine.png      vco-square.png    vco-saw.png       vco-triangle.png
     vco-reverse-saw.png   vco-morph.png
+    lfo-sine.png      lfo-square.png    lfo-saw.png       lfo-triangle.png
+    lfo-morph.png     lfo-random.png
 
 Dependencies: numpy, Pillow (see .venv)
 """
@@ -53,6 +55,17 @@ def wave_sine(x):
     return 0.5 - 0.5 * math.cos(2.0 * math.pi * x)  # starts at 0, like the osc
 
 
+def wave_random(x):
+    """Sample & hold: one fixed level per period (firmware random sub-mode)."""
+    import random as _r
+    rng = _r.Random(1337)  # deterministic, same picture every run
+    period = int(x)
+    # per-period levels, precomputed lazily
+    if not hasattr(wave_random, "levels"):
+        wave_random.levels = [0.5 + 0.42 * (rng.random() * 2 - 1) for _ in range(8)]
+    return wave_random.levels[period % 8]
+
+
 def wave_square(x):
     return 0.0 if x < 0.5 else 1.0
 
@@ -92,6 +105,13 @@ def main():
     render(wave_triangle, os.path.join(OUT_DIR, "vco-triangle.png"))
     # morph: reverse saw + saw superimposed (the tri-morph endpoints)
     render(wave_reverse_saw, os.path.join(OUT_DIR, "vco-morph.png"), wave2=wave_saw)
+    # LFO: same shapes (its own integer core) + random (sample & hold)
+    render(wave_sine, os.path.join(OUT_DIR, "lfo-sine.png"))
+    render(wave_square, os.path.join(OUT_DIR, "lfo-square.png"))
+    render(wave_saw, os.path.join(OUT_DIR, "lfo-saw.png"))
+    render(wave_triangle, os.path.join(OUT_DIR, "lfo-triangle.png"))
+    render(wave_reverse_saw, os.path.join(OUT_DIR, "lfo-morph.png"), wave2=wave_saw)
+    render(wave_random, os.path.join(OUT_DIR, "lfo-random.png"), cycles=4.0)
 
 
 if __name__ == "__main__":

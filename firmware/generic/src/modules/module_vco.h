@@ -35,7 +35,7 @@ class module_vco
         // note/in1 raw (anAvg[0]/anRaw[1]), level=anAvg[3], octave=anAvg[4], fine=anAvg[2]
         int16_t process(uint8_t sub, uint16_t note, uint16_t in1, uint16_t level, uint16_t octave, uint16_t fine) ;
 
-        // --- primitives, kept public (the LFO/Env/Cal modes still call them)
+        // --- primitives, kept public (the Env/Cal modes still call them)
         // single oscillators (advance `phase`, 1088..3008 = +-4.7 V)
         float    sine(float step) ;
         uint16_t square(float step, uint16_t pw) ;

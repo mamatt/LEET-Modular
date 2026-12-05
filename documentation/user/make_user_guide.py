@@ -181,8 +181,39 @@ TEXT = {
         "vco_morph": ("Le sous-mode « tri morph » fait glisser la forme "
                       "entre le saw inversé et le saw normal (triangle au "
                       "milieu), piloté par IN 1."),
-        "s9": "9. Autres modes",
-        "others": ("Le module propose également : LFO, Enveloppe AD(S)R et "
+        "s9": "9. Mode LFO (basses fréquences)",
+        "lfo_desc": ("Le LFO est un oscillateur lent de modulation : sa "
+                     "fréquence suit le CV de l'entrée IN 0 (1 V par "
+                     "octave). Il propose 10 sous-modes : 4 formes de base, "
+                     "plus duty cycle, morphing, unisson de 3 oscillateurs, "
+                     "reset synchronisé, sortie clock et générateur aléatoire."),
+        "lfo_in0": ("IN 0 : CV de fréquence (1 V/octave). 0 V = ~5 s par "
+                    "cycle ; la plage monte à ~130 Hz avec IN 0 et le pot "
+                    "octave au maximum."),
+        "lfo_in1": ("IN 1 : CV de modulation. Rôle selon le sous-mode : "
+                    "FM de la fréquence (sine/square/saw/triangle), duty "
+                    "cycle, morphing, largeur de détune (3x), reset de "
+                    "phase (sync) ou lissage (random)."),
+        "lfo_rate": "Potard rose (haut-droite) : réglage fin de la fréquence.",
+        "lfo_octv": "Potard jaune (bas-gauche) : octave, +0 à +8 octaves.",
+        "lfo_levl": ("Potard bleu (bas-droite) : niveau de sortie 0 à 100 % "
+                     "(et largeur de pulse en mode clock)."),
+        "lfo_modes": ("Sous-modes : sine, square, saw, triangle, square "
+                      "duty, tri morph, 3x unison, sync, clock, random."),
+        "lfo_shapes": "Formes d'onde (sortie du module) :",
+        "wf_lfo_sine": "Sine",
+        "wf_lfo_square": "Carré",
+        "wf_lfo_saw": "Saw",
+        "wf_lfo_triangle": "Triangle",
+        "wf_lfo_morph": "Morph",
+        "wf_lfo_random": "Random",
+        "lfo_notes": ("« sync » : un front montant sur IN 1 remet la phase "
+                      "à zéro (wobble verrouillé au tempo). « clock » : "
+                      "sortie pulse à la fréquence du LFO, utilisable comme "
+                      "clock. « random » : valeur aléatoire tirée à chaque "
+                      "cycle, lissée par IN 1."),
+        "s10": "10. Autres modes",
+        "others": ("Le module propose également l'Enveloppe AD(S)R et la "
                    "Calibration. Parcourez-les avec l'encodeur. Leur "
                    "documentation détaillée est à venir."),
         "labels": [
@@ -321,8 +352,38 @@ TEXT = {
         "vco_morph": ("The « tri morph » sub-mode slides the shape between "
                       "reverse saw and saw (triangle in the middle), "
                       "driven by IN 1."),
-        "s9": "9. Other modes",
-        "others": ("The module also offers: LFO, AD(S)R Envelope and "
+        "s9": "9. LFO mode (low frequencies)",
+        "lfo_desc": ("The LFO is a slow modulation oscillator: its rate "
+                     "follows the CV on input IN 0 (1 V per octave). It "
+                     "offers 10 sub-modes: 4 base waveforms, plus duty "
+                     "cycle, morphing, 3-oscillator unison, synced reset, "
+                     "clock output and a random generator."),
+        "lfo_in0": ("IN 0: rate CV (1 V/octave). 0 V = ~5 s per cycle; the "
+                    "range goes up to ~130 Hz with IN 0 and the octave pot "
+                    "at maximum."),
+        "lfo_in1": ("IN 1: modulation CV. Role depends on the sub-mode: "
+                    "rate FM (sine/square/saw/triangle), duty cycle, "
+                    "morphing, detune width (3x), phase reset (sync) or "
+                    "smoothing (random)."),
+        "lfo_rate": "Pink pot (top-right): fine rate adjustment.",
+        "lfo_octv": "Yellow pot (bottom-left): octave, +0 to +8 octaves.",
+        "lfo_levl": ("Blue pot (bottom-right): output level 0 to 100 % "
+                     "(and pulse width in clock mode)."),
+        "lfo_modes": ("Sub-modes: sine, square, saw, triangle, square "
+                      "duty, tri morph, 3x unison, sync, clock, random."),
+        "lfo_shapes": "Waveforms (module output) :",
+        "wf_lfo_sine": "Sine",
+        "wf_lfo_square": "Square",
+        "wf_lfo_saw": "Saw",
+        "wf_lfo_triangle": "Triangle",
+        "wf_lfo_morph": "Morph",
+        "wf_lfo_random": "Random",
+        "lfo_notes": ("« sync »: a rising edge on IN 1 resets the phase to "
+                      "zero (tempo-locked wobble). « clock »: pulse output "
+                      "at the LFO rate, usable as a clock. « random »: a "
+                      "new random value each cycle, smoothed by IN 1."),
+        "s10": "10. Other modes",
+        "others": ("The module also offers the AD(S)R Envelope and "
                    "Calibration. Browse them with the encoder. Their "
                    "detailed documentation is coming soon."),
         "labels": [
@@ -808,8 +869,35 @@ def build_pdf(lang, marker_ids, out_path):
     pdf.set_y(y + img_w / 2 + 8)
     para(T["vco_morph"])
 
-    # ---- other modes
+    # ---- LFO (with waveform illustrations)
     h1(T["s9"])
+    para(T["lfo_desc"])
+    bullet(T["lfo_in0"])
+    bullet(T["lfo_in1"])
+    bullet(T["lfo_rate"])
+    bullet(T["lfo_octv"])
+    bullet(T["lfo_levl"])
+    para(T["lfo_modes"])
+    para(T["lfo_shapes"])
+    # row of 6 mini waveforms (2:1 images), caption under each
+    wf_names = ["sine", "square", "saw", "triangle", "morph", "random"]
+    wf_caps = [T["wf_lfo_sine"], T["wf_lfo_square"], T["wf_lfo_saw"],
+               T["wf_lfo_triangle"], T["wf_lfo_morph"], T["wf_lfo_random"]]
+    img_w = 29
+    gap = (pdf.epw - len(wf_names) * img_w) / (len(wf_names) - 1)
+    y = pdf.get_y()
+    for i, (name, cap) in enumerate(zip(wf_names, wf_caps)):
+        x = pdf.l_margin + i * (img_w + gap)
+        pdf.image(os.path.join(HERE, "waveforms", "lfo-%s.png" % name),
+                  x=x, y=y, w=img_w)
+        pdf.set_xy(x, y + img_w / 2 + 1.5)
+        pdf.set_font("helvetica", "", 9)
+        pdf.cell(img_w, 5, cap, align="C")
+    pdf.set_y(y + img_w / 2 + 8)
+    para(T["lfo_notes"])
+
+    # ---- other modes
+    h1(T["s10"])
     para(T["others"])
 
     pdf.output(out_path)

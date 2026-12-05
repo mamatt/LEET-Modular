@@ -101,8 +101,9 @@ et la LUT régénérée (0 V ≈ 65 Hz). Conséquences :
 - L'affichage `Freq : XXHz` (line 1 de l'écran) utilisait la formule
   compensée `phaseC × 44400 / (2×65536)` : elle a été corrigée en
   `phaseC × 44400 / 65536` (sinon il affichait 2× moins que la réalité).
-- **Les modes qui partagent le cœur VCO sont affectés** : LFO (fréquence
-  2× plus lente via `getPhase/512`), Calibration (les constantes durcies
+- **Les modes qui partagent le cœur VCO sont affectés** : LFO (le rate est
+  `getPhase/128` — la plage a été re-définie lors du rework du LFO, cf.
+  `modules/lfo.md`) et Calibration (les constantes durcies
   `phaseC = 450 / 1299` restent calées sur l'ancienne LUT — à corriger au
   passage du mode Cal, cf. Améliorations).
 
@@ -130,9 +131,11 @@ et la LUT régénérée (0 V ≈ 65 Hz). Conséquences :
 
 1. **Le VCO prête ses primitives aux autres modes** : `sine()`, `square()`,
    `triangle()`, `fold()`, `ad2phase()`, `getPhase()`, `phaseC`, `phaseTrig`
-   sont **publics** et utilisés par le **LFO** (LFO = VCO divisé par 512 +
-   fold), l'**Env** (triangle de dessin) et la **Calibration** (tones de
-   référence). Toute signature changée casse ces modes — les garder stables.
+   sont **publics** et utilisés par l'**Env** (triangle de dessin) et la
+   **Calibration** (tones de référence). Le **LFO** ne réutilise plus que
+   `getPhase()` pour son rate (ses formes sont un cœur entier propre, cf.
+   `modules/lfo.md`). Toute signature changée casse ces modes — les garder
+   stables.
 2. **L'AM n'est pas un VCA** : elle multiplie l'oscillateur lui-même
    (sortie 0..100 % de l'amplitude), pas un signal externe.
 3. **0 V sur IN 0 ≈ 24 Hz**, pas 65 Hz : `getPhase` applique un offset
@@ -164,7 +167,5 @@ et la LUT régénérée (0 V ≈ 65 Hz). Conséquences :
 - **Calibration** : constantes `phaseC = 450` (≈ 303 Hz) et `1299` (≈ 882 Hz,
   étiquetée « 440 Hz » à l'ancienne LUT) à recalibrer sur la nouvelle LUT
   (440 Hz ≈ 650).
-- **LFO** : à traiter comme module propre (fréquence divisée par 512, range
-  à re-définir après le fix d'octave).
 - **Unison sine 3x** : seul le carré/saw/triangle ont l'unison — le sine
   pourrait l'avoir aussi.

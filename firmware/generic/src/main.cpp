@@ -262,29 +262,14 @@ void OnTimer()
       break;
     
     // -------------------------- LFO ------------------------------------
-    case modeLFO: 
-       switch(Menu.subMode) {
-        case mode_LFO_sine:                                                    // LFO sine
-          cv2 = ((ADC.anRaw[1] << 2) * ADC.anAvg[3] >> 11);                    // 0-8192. pot2 (bottom right) sets level for CV2 that attenuates or amplifies amplitude
-          tmp = 2048 + ((int(vco.sine(vco.getPhase(ADC.anAvg[0],ADC.anAvg[4],ADC.anAvg[2]) / 512) - 2048) * cv2) >> 12); // get level from position
-          tmp = vco.fold(tmp);                                                     // fold if outside range
-          DACS.dac_out(tmp, tmp);                                                   // output level on DAC0 & DAC1
-          addScope(ADC.anRaw[1], tmp * 2 - 2048, 1);                           // store levels in scope buffer (amplifies oscillator output 2x)
-          break;
-
-        case mode_LFO_square:                                    // LFO  square
-          tmp = vco.square(vco.getPhase(ADC.anAvg[0],ADC.anAvg[4],ADC.anAvg[2]) / 512, ADC.anAvg[3] << 4); // get level from position
-          DACS.dac_out(tmp, tmp);                                     // output level on DAC0 & DAC1
-          addScope(ADC.anRaw[1], tmp * 2 - 2048, 1);             // store levels in scope buffer (amplifies oscillator output 2x)
-          break;
-
-        case mode_LFO_triangle:                                    // LFO triangle
-          tmp = vco.triangle(vco.getPhase(ADC.anAvg[0],ADC.anAvg[4],ADC.anAvg[2]) / 512, ADC.anAvg[3] << 4); // get level from position
-          DACS.dac_out(tmp, tmp);                                       // output level on DAC0 & DAC1
-          addScope(ADC.anRaw[1], tmp * 2 - 2048, 1);               // store levels in scope buffer (amplifies oscillator output 2x)
-          break;
-
-      } ; break ;
+    case modeLFO:
+      // 10 sub-modes, see module_lfo.h: sine/square/saw/triangle (+fm via IN 1),
+      // square duty, tri morph, 3x unison, sync, clock, random
+      // IN 0 = rate CV, IN 1 = per sub-mode, pots: Rate/Octv/Levl (level)
+      tmp = lfo.process(Menu.subMode, ADC.anAvg[0], ADC.anRaw[1], ADC.anAvg[3], ADC.anAvg[4], ADC.anAvg[2]) ;
+      DACS.dac_out(tmp, tmp);                                                   // output level on DAC0 & DAC1
+      addScope(ADC.anRaw[1], tmp * 2 - 2048, lfo.phaseTrig);                    // store levels in scope buffer (amplifies output 2x)
+      break;
 
     // -------------------------- VCF ------------------------------------
     case modeVCF:
