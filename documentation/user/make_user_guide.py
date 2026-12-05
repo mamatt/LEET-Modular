@@ -75,9 +75,9 @@ TEXT = {
                      "principaux (Main) et des sous-modes (Sub). Le mot "
                      "« Main » ou « Sub » à gauche du sous-mode indique la "
                      "sélection en cours."),
-        "memorized": ("Le mode courant (mode principal + sous-mode) est "
-                      "mémorisé : le module redémarre toujours dans le mode "
-                      "utilisé avant l'arrêt."),
+        "restart": ("Le mode courant (mode principal + sous-mode) retombe au "
+              "défaut à chaque redémarrage (la mémorisation du mode "
+              "sera réintroduite dans une prochaine version)."),
         "s3": "3. Entrées / sorties",
         "io_desc": ("Les 4 jacks acceptent/émettent des signaux CV ou audio "
                     "de -10 V à +10 V (0 V au milieu de la plage, référence "
@@ -103,11 +103,42 @@ TEXT = {
         "vca_smooth": ("Le gain est lissé (attaque de quelques millisecondes) "
                        ": les fronts de gate ne produisent pas de "
                        "claquements, même sur un signal continu."),
-        "s5": "5. Autres modes",
-        "others": ("Le module propose également : VCO (oscillateur), VCF "
-                   "(filtre), LFO, Enveloppe AD(S)R, Delay, Noise et "
-                   "Calibration. Parcourez-les avec l'encodeur. Leur "
-                   "documentation détaillée est à venir."),
+        "s5": "5. Mode VCF (filtre passe-bas résonant)",
+        "vcf_desc": ("Le VCF filtre le signal de l'entrée IN 0 : les fréquences "
+                     "au-dessus de la coupure sont atténuées, avec un pic de "
+                     "résonance réglable (effet « ring »)."),
+        "vcf_cutoff": ("Potard jaune (bas-gauche) : fréquence de coupure, "
+                       "~30 Hz à ~7,5 kHz (8 octaves)."),
+        "vcf_reso": ("Potard rose (haut-droite) : résonance. Plus elle est "
+                     "haute, plus le pic au-dessus de la coupure est marqué ; "
+                     "à fond, le filtre « ring » (stabilisé, il ne "
+                     "s'auto-oscille pas)."),
+        "vcf_wobble": ("Un wobble interne (0,1 à 2,5 Hz, plus marqué quand la "
+                       "résonance est haute) module légèrement la coupure : "
+                       "le filtre « vibre » naturellement."),
+        "vcf_sub2": ("Sous-mode « 2 poles » : filtre classique, lisse, sans "
+                     "distorsion."),
+        "vcf_sub4": ("Sous-mode « 4 poles moog » : deux filtres en cascade "
+                     "(pente plus raide) + une légère distorsion sur les "
+                     "attaques (son « Moog », grunt sur les carrés)."),
+        "vcf_subt": "Sous-mode « test » : passage brut (outil de développement).",
+        "s6": "6. Mode Delay (écho)",
+        "del_desc": ("Le Delay répète le signal de l'entrée IN 0 à intervalle "
+                     "régulier, avec des répétitions qui décroissent et "
+                     "s'assombissent progressivement (rendu doux, pas "
+                     "métallique)."),
+        "del_mix": ("Potard jaune (bas-gauche) : part de répétition (mix "
+                    "sec/mouillé) et intensité des répétitions."),
+        "del_len": ("Potard bleu (bas-droite) : durée de l'écho, ~10 ms à "
+                    "~90 ms (sens horaire = plus long)."),
+        "del_tip": ("Astuce : avec une résonance haute sur le VCF en amont et "
+                    "ce delay, on obtient des nappes et des « self-oscillations » "
+                    "lentes très musicales."),
+        "s7": "7. Autres modes",
+        "others": ("Le module propose également : VCO (oscillateur), LFO, "
+                   "Enveloppe AD(S)R, Noise et Calibration. Parcourez-les "
+                   "avec l'encodeur. Leur documentation détaillée est à "
+                   "venir."),
         "labels": [
             "Écran TFT 240x240",
             "Encodeur (rotatif + poussoir)",
@@ -143,9 +174,9 @@ TEXT = {
         "enc_push": ("Push: toggles between selecting main modes (Main) and "
                      "sub-modes (Sub). The word \"Main\" or \"Sub\" to the "
                      "left of the sub-mode shows the current selection."),
-        "memorized": ("The current mode (main + sub) is memorized: the "
-                      "module always restarts in the mode used before "
-                      "shutdown."),
+        "restart": ("The current mode (main + sub) falls back to the default "
+              "on every power-up (mode memorization will come back "
+              "in a later version)."),
         "s3": "3. Inputs / outputs",
         "io_desc": ("The 4 jacks accept/emit CV or audio signals from -10 V "
                     "to +10 V (0 V in the middle of the range, Eurorack "
@@ -169,11 +200,38 @@ TEXT = {
         "vca_smooth": ("The gain is smoothed (a few milliseconds attack): "
                        "gate edges produce no clicks, even on a continuous "
                        "signal."),
-        "s5": "5. Other modes",
-        "others": ("The module also offers: VCO (oscillator), VCF (filter), "
-                   "LFO, AD(S)R Envelope, Delay, Noise and Calibration. "
-                   "Browse them with the encoder. Their detailed "
-                   "documentation is coming soon."),
+        "s5": "5. VCF mode (resonant low-pass filter)",
+        "vcf_desc": ("The VCF filters the IN 0 signal: frequencies above the "
+                     "cutoff are attenuated, with an adjustable resonance "
+                     "peak (the « ring » effect)."),
+        "vcf_cutoff": ("Yellow pot (bottom-left): cutoff frequency, ~30 Hz to "
+                       "~7.5 kHz (8 octaves)."),
+        "vcf_reso": ("Pink pot (top-right): resonance. The higher it is, the "
+                     "sharper the peak above the cutoff; at maximum the "
+                     "filter « rings » (stable - it never self-oscillates)."),
+        "vcf_wobble": ("An internal wobble (0.1 to 2.5 Hz, more pronounced "
+                       "at high resonance) gently modulates the cutoff, so "
+                       "the filter « vibrates » naturally."),
+        "vcf_sub2": ("Sub-mode « 2 poles »: classic, smooth filter, no "
+                     "distortion."),
+        "vcf_sub4": ("Sub-mode « 4 poles moog »: two cascaded filters "
+                     "(steeper slope) + a slight distortion on the attacks "
+                     "(the « Moog » sound, grunt on square waves)."),
+        "vcf_subt": "Sub-mode « test »: raw passthrough (development tool).",
+        "s6": "6. Delay mode (echo)",
+        "del_desc": ("The Delay repeats the IN 0 signal at regular intervals; "
+                     "the repeats decay and progressively darken (soft, "
+                     "non-metallic character)."),
+        "del_mix": ("Yellow pot (bottom-left): repeat amount (dry/wet mix) "
+                    "and echo intensity."),
+        "del_len": ("Blue pot (bottom-right): echo time, ~10 ms to ~90 ms "
+                    "(clockwise = longer)."),
+        "del_tip": ("Tip: a high-resonance VCF upstream, followed by this "
+                    "delay, gives very musical slow self-oscillation pads."),
+        "s7": "7. Other modes",
+        "others": ("The module also offers: VCO (oscillator), LFO, AD(S)R "
+                   "Envelope, Noise and Calibration. Browse them with the "
+                   "encoder. Their detailed documentation is coming soon."),
         "labels": [
             "240x240 TFT screen",
             "Encoder (rotary + push)",
@@ -582,7 +640,7 @@ def build_pdf(lang, marker_ids, out_path):
     para(T["encoder_label"])
     bullet(T["enc_turn"])
     bullet(T["enc_push"])
-    para(T["memorized"])
+    para(T["restart"])
 
     # ---- I/O
     h1(T["s3"])
@@ -601,8 +659,25 @@ def build_pdf(lang, marker_ids, out_path):
     bullet(T["vca_yellow"])
     para(T["vca_smooth"])
 
-    # ---- other modes
+    # ---- VCF
     h1(T["s5"])
+    para(T["vcf_desc"])
+    bullet(T["vcf_cutoff"])
+    bullet(T["vcf_reso"])
+    bullet(T["vcf_wobble"])
+    para(T["vcf_sub2"])
+    para(T["vcf_sub4"])
+    para(T["vcf_subt"])
+
+    # ---- Delay
+    h1(T["s6"])
+    para(T["del_desc"])
+    bullet(T["del_mix"])
+    bullet(T["del_len"])
+    para(T["del_tip"])
+
+    # ---- other modes
+    h1(T["s7"])
     para(T["others"])
 
     pdf.output(out_path)
