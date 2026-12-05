@@ -90,9 +90,17 @@ bouton (encodeur) :
 - **Garde-fous** : capture `max ≤ min + 128` → rejet, retour à l'échelle
   d'origine (identité) ; le bouton est **détourné** dans ces sous-modes
   (pas de bascule Main/Sub du menu).
-- Affichage (ligne `y=160`, couleur du pot) : `raw:####` (valeur brute
-  courante) + état de capture (`low detent + button` / `high detent +
-  button` / `min:#### max:#### ok`). Au scope : ch0 = raw, ch1 = rescalé.
+- **Écran dédié** (`cal.drawCal`) : le scope est **désactivé** dans ces
+  sous-modes et la zone scope (y 86..165, effacée à chaque frame) est
+  reprise par un affichage de calibration, couleur du pot :
+  ```
+  UR - set min            (état : set min / set max / OK)
+  raw  2048  out  1543    (valeur brute courante + valeur rescalée)
+  [====|========]         (barre 0..4095 : plage min..max en couleur,
+                           marqueur blanc = position courante)
+  min  0123  max  4095    (valeurs capturées)
+  push at low detent      (instruction : low / high / restart)
+  ```
 
 #### Persistance (prévue, non implémentée)
 
@@ -120,9 +128,8 @@ n'est écrit en flash pour l'instant.
 - Ligne sous-menu : nom du sous-mode (13 entrées).
 - Étiquettes des pots : vides (le mode lit les pots directement).
 - Oscilloscope : dépend du sous-mode (sortie de référence, triangle,
-  pass-thru, ou raw/rescalé pour la pot cal).
-- Ligne `y=160` : **statut de calibration** uniquement dans les sous-modes
-  « pot cal XX ».
+  pass-thru). **Désactivé** dans les sous-modes « pot cal XX » : la zone
+  scope est reprise par l'écran de calibration dédié (cf. Comportement).
 
 ## Connaissances
 
@@ -136,8 +143,8 @@ n'est écrit en flash pour l'instant.
    (marge de sécurité autour du 0 V de note), mais elle reste après
    calibration.
 3. **`anPotRaw[3]`** (adc.h) : moyenne post inversion hardware, **pré
-   rescale** — c'est LA source de vérité pour la capture et pour le scope
-   de la pot cal. Ne pas la confondre avec `anAvg[2..4]` (post rescale).
+   rescale** — c'est LA source de vérité pour la capture et pour l'écran
+   de calibration (barre + `raw`). Ne pas la confondre avec `anAvg[2..4]` (post rescale).
 4. **Les tensions de référence ne sont pas "parfaites"** : elles supposent
    ±10 V exacts à 128/3968 ; la mesure réelle dépend du régulateur et de
    la charge (le module n'est pas un étalonné). C'est une vérification de
@@ -157,5 +164,6 @@ n'est écrit en flash pour l'instant.
   - capture min/max → dans le VCO, pot UR au minimum = note la plus basse
     atteinte, au maximum = +1 octave plus haut que l'échelle brute (l'échelle
     0..100 % est entière).
-  - scope en « pot cal UR » : ch1 (violet) = ligne qui suit ch0 (cyan) mais
-    pincée à 0/4095 aux extrémités.
+   - en « pot cal UR » : la barre montre la plage capturée en couleur et le
+     marqueur blanc suit le pot ; une fois calibré, `out` colle à 0/4095 aux
+     butées alors que `raw` reste la valeur brute.

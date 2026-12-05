@@ -44,28 +44,60 @@ void module_cal::potCalButton(uint8_t idx, uint16_t raw)
     }
 }
 
-void module_cal::drawStatus(display &Display, uint8_t idx, uint16_t raw)
+void module_cal::drawCal(display &Display, uint8_t idx, uint16_t raw)
 {
     if (idx > 2) return ;
     static const uint16_t pc[3] = {potUpperRightColor, potLowerRightColor,
                                    potLowerLeftColor} ;
+    static const char *nm[3] = {"UR", "LR", "LL"} ;
+    const uint16_t col = pc[idx] ;
+    const uint16_t track = RGBToWord(0x40, 0x40, 0x40) ;
+
+    // take over the whole scope area (erased first: the scope is not drawn
+    // in the pot cal sub-modes, but a previous trace may be on the screen)
+    Display.fillRectangle(0, 80, 240, 100, blackColor) ;
+    Display.drawRectangle(0, 86, 239, 79, whiteColor) ;
+
     char s[40] ;
-    // kept short (<= ~20 chars) so it never reaches the pot value at x>=194
+
+    // line 1: pot + state
     switch (potCal.state[idx]) {
-      case 0:
-        sprintf(s, "raw:%4d  LOW + push", raw) ;
-        break ;
-      case 1:
-        sprintf(s, "raw:%4d  HIGH + push", raw) ;
-        break ;
-      default:
-        sprintf(s, "min:%4d  max:%4d  OK",
-                potCal.min[idx], potCal.max[idx]) ;
-        break ;
+      case 0:  sprintf(s, "%s - set min", nm[idx]) ; break ;
+      case 1:  sprintf(s, "%s - set max", nm[idx]) ; break ;
+      default: sprintf(s, "%s - OK", nm[idx]) ; break ;
     }
-    // band between the scope frame (ends y=165) and the pot line (y=180)
-    Display.fillRectangle(0, 166, 240, 14, blackColor) ;
-    Display.putStr(s, 0, 166, pc[idx], blackColor) ;
+    Display.putStr(s, 4, 90, col, blackColor) ;
+
+    // line 2: current raw value and the rescaled value it produces
+    sprintf(s, "raw %4d  out %4d", raw, (int)potRescale(idx, raw)) ;
+    Display.putStr(s, 4, 104, whiteColor, blackColor) ;
+
+    // range bar (0..4095 -> x 10..230)
+    {
+      const uint16_t bx = 10, bw = 220, by = 118, bh = 8 ;
+      Display.fillRectangle(bx, by, bw, bh, track) ;
+      if (potCal.state[idx] == 2) {           // calibrated range
+        uint16_t x0 = bx + (uint32_t)potCal.min[idx] * bw / 4095 ;
+        uint16_t x1 = bx + (uint32_t)potCal.max[idx] * bw / 4095 ;
+        if (x1 > x0) Display.fillRectangle(x0, by, x1 - x0, bh, col) ;
+      } else if (potCal.state[idx] == 1) {    // min captured, waiting for max
+        uint16_t x0 = bx + (uint32_t)potCal.min[idx] * bw / 4095 ;
+        Display.fillRectangle(x0, by, 2, bh, col) ;
+      }
+      uint16_t xm = bx + (uint32_t)raw * bw / 4095 ; // current position
+      Display.fillRectangle(xm, by - 2, 2, bh + 4, whiteColor) ;
+    }
+
+    // line 3: captured min / max
+    sprintf(s, "min %4d  max %4d", potCal.min[idx], potCal.max[idx]) ;
+    Display.putStr(s, 4, 134, whiteColor, blackColor) ;
+
+    // line 4: what to do next
+    switch (potCal.state[idx]) {
+      case 0:  Display.putStr("push at low detent", 4, 150, col, blackColor) ; break ;
+      case 1:  Display.putStr("push at high detent", 4, 150, col, blackColor) ; break ;
+      default: Display.putStr("push to restart", 4, 150, col, blackColor) ; break ;
+    }
 }
 
 // ---------------------------------------------------------------------------

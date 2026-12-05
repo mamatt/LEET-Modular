@@ -460,6 +460,7 @@ int main() {
     // display coherent; a mid-frame ISR change is picked up next iteration.
     const uint8_t curMain = Menu.mainMode ;
     const uint8_t curSub  = Menu.subMode  ;
+    const bool calPot = (curMain == modeCalibrate && curSub >= mode_pot_cal_UR) ;
 
 
     if (curMain != oldMainMode) {
@@ -560,16 +561,10 @@ int main() {
         }
       }
 
-      // pot cal status line (raw value + capture state, the button captures)
-      if (curMain == modeCalibrate && curSub >= mode_pot_cal_UR) {
-        cal.drawStatus(Display, curSub - mode_pot_cal_UR,
-                       ADC.anPotRaw[curSub - mode_pot_cal_UR]) ;
-      }
-
     if (dispPos >= 240 ) {
 
-      // show scope
-      if (needScope == 1 ) {
+      // show scope (replaced by the dedicated cal screen in pot cal sub-modes)
+      if (needScope == 1 && !calPot) {
         //scope.showScope(Display) ;
         for (uint32_t i = 1; i < SCOPE_BUFFER_SIZE - 1; i++) {
           
@@ -586,6 +581,20 @@ int main() {
 
     } 
 
+      // pot cal: dedicated screen over the scope area (erased first, the
+      // scope is not drawn in those sub-modes)
+      static bool wasCalPot = false ;
+      if (wasCalPot && !calPot) {     // leaving pot cal: one-shot erase, the
+        Display.fillRectangle(0, 80, 240, 100, blackColor) ; // scope redraw does
+        Display.drawRectangle(0, 86, 239, 79, whiteColor) ;  // not clear the text
+      }
+      wasCalPot = calPot ;
+      if (calPot) {
+        cal.drawCal(Display, curSub - mode_pot_cal_UR,
+                    ADC.anPotRaw[curSub - mode_pot_cal_UR]) ;
+      }
+
+      if (!calPot) {   // pot cal: the dedicated screen takes the whole screen
       // generic pot / I/O readout
       // show AD values
       // --------------------------- Line 1 --------------------------------
@@ -605,33 +614,36 @@ int main() {
       // POT UR
       sprintf(str, "%d",ADC.anAvg[2]);
       Display.fillRectangle(130+64, 180, 40, 16, blackColor);
-      Display.putStr(str, 130+64, 180, potUpperRightColor, blackColor); 
-      
+      Display.putStr(str, 130+64, 180, potUpperRightColor, blackColor);
+
       // --------------------------- Line 2 --------------------------------
       // POT LL
       sprintf(str, "%d",ADC.anAvg[4]);
       Display.fillRectangle(64,200, 64, 16, blackColor);
       Display.putStr(str, 64 , 200, potLowerLeftColor, blackColor);
 
-      // POT LR 
+      // POT LR
       sprintf(str, "%d",ADC.anAvg[3]);
       Display.fillRectangle(130+64, 200, 88, 16, blackColor);
       Display.putStr(str, 130+64, 200, potLowerRightColor, blackColor);
 
       // --------------------------- Line 3 --------------------------------
-      // IN 1 
+      // IN 1
       sprintf(str, "In 0 : %d", ADC.anRaw[0]);
       //sprintf(str, "In 1 : %d V", (4095 - ADC.anAvg[0]) * 10 / 2048 - 10);
       Display.fillRectangle(64, 220, 64, 16, blackColor);
       Display.putStr(str, 0, 220, in1Color, blackColor);
-      
+
       // IN 2
       sprintf(str, "In 1 : %d", ADC.anRaw[1]);
       //sprintf(str, "In 2 : %d V", (4095 - ADC.anAvg[1]) * 10 / 2048 - 10);
       Display.fillRectangle(130+64, 220, 64, 16, blackColor);
       Display.putStr(str, 130 , 220, in2Color, blackColor);
-    
-       
+      } else {
+        // clear the readout area so a previous mode's values don't linger
+        Display.fillRectangle(0, 180, 240, 60, blackColor) ;
+      }
+
     }
   
 }

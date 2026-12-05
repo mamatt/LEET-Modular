@@ -53,8 +53,10 @@ class module_cal
         // 3rd = restart. raw = the pot value (post inversion, pre rescale).
         void potCalButton(uint8_t idx, uint16_t raw) ;
 
-        // Status line (y = 160), drawn by the main loop in a pot cal sub-mode.
-        void drawStatus(display &Display, uint8_t idx, uint16_t raw) ;
+        // Dedicated calibration screen: takes over the scope area
+        // (y 80..179, erased first), drawn by the main loop in a pot cal
+        // sub-mode (the scope is NOT drawn in those sub-modes).
+        void drawCal(display &Display, uint8_t idx, uint16_t raw) ;
 
         // --- audio path -------------------------------------------------------
         // Results of the last process() call (read by the audio loop).
