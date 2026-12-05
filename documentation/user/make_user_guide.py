@@ -116,6 +116,8 @@ TEXT = {
         "vcf_wobble": ("Un wobble interne (0,1 à 2,5 Hz, plus marqué quand la "
                        "résonance est haute) module légèrement la coupure : "
                        "le filtre « vibre » naturellement."),
+        "vcf_cv": ("Entrée IN 1 : module la fréquence de coupure "
+                   "(0 V = valeur du potard, ±5 V = ±4 octaves)."),
         "vcf_sub2": ("Sous-mode « 2 poles » : filtre classique, lisse, sans "
                      "distorsion."),
         "vcf_sub4": ("Sous-mode « 4 poles moog » : deux filtres en cascade "
@@ -131,6 +133,8 @@ TEXT = {
                     "sec/mouillé) et intensité des répétitions."),
         "del_len": ("Potard bleu (bas-droite) : durée de l'écho, ~10 ms à "
                     "~90 ms (sens horaire = plus long)."),
+        "del_cv": ("Entrée IN 1 : module la durée de l'écho "
+                   "(0 V = valeur du potard, ±5 V = ±~23 ms)."),
         "del_tip": ("Astuce : avec une résonance haute sur le VCF en amont et "
                     "ce delay, on obtient des nappes et des « self-oscillations » "
                     "lentes très musicales."),
@@ -212,6 +216,8 @@ TEXT = {
         "vcf_wobble": ("An internal wobble (0.1 to 2.5 Hz, more pronounced "
                        "at high resonance) gently modulates the cutoff, so "
                        "the filter « vibrates » naturally."),
+        "vcf_cv": ("IN 1 input: modulates the cutoff frequency "
+                   "(0 V = pot value, ±5 V = ±4 octaves)."),
         "vcf_sub2": ("Sub-mode « 2 poles »: classic, smooth filter, no "
                      "distortion."),
         "vcf_sub4": ("Sub-mode « 4 poles moog »: two cascaded filters "
@@ -226,6 +232,8 @@ TEXT = {
                     "and echo intensity."),
         "del_len": ("Blue pot (bottom-right): echo time, ~10 ms to ~90 ms "
                     "(clockwise = longer)."),
+        "del_cv": ("IN 1 input: modulates the echo time "
+                   "(0 V = pot value, ±5 V = ±~23 ms)."),
         "del_tip": ("Tip: a high-resonance VCF upstream, followed by this "
                     "delay, gives very musical slow self-oscillation pads."),
         "s7": "7. Other modes",
@@ -665,6 +673,7 @@ def build_pdf(lang, marker_ids, out_path):
     bullet(T["vcf_cutoff"])
     bullet(T["vcf_reso"])
     bullet(T["vcf_wobble"])
+    bullet(T["vcf_cv"])
     para(T["vcf_sub2"])
     para(T["vcf_sub4"])
     para(T["vcf_subt"])
@@ -674,6 +683,7 @@ def build_pdf(lang, marker_ids, out_path):
     para(T["del_desc"])
     bullet(T["del_mix"])
     bullet(T["del_len"])
+    bullet(T["del_cv"])
     para(T["del_tip"])
 
     # ---- other modes

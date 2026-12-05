@@ -16,6 +16,7 @@ réinjectée à intervalle régulier et en décroissance. Contrôle de la durée
 | Signal | Source | Rôle |
 |--------|--------|------|
 | Audio | **IN 0** (`anRaw[0]`, brut) | signal à répéter, 0 V = 2048 |
+| CV durée | **IN 1** (`anRaw[1]`, brut) | module la durée : 0 V = valeur du potard, ±5 V = ±~23 ms |
 | Mix | potard **Mix** (jaune LL, `anAvg[4]`) | part de répétition / feedback |
 | Leng | potard **Leng** (bleu LR, `anAvg[3]`) | durée de l'écho, ~10 ms → ~92 ms |
 | Sortie | **OUT 0 + OUT 1** | identiques (mono dupliqué) |
@@ -32,6 +33,11 @@ réinjectée à intervalle régulier et en décroissance. Contrôle de la durée
 - Le canal du potard Leng est **inversé en hardware** (`adc::updateAVG`, ch3) ;
   le code applique `(4095 − length)` pour que **sens horaire = écho plus long**,
   cohérent avec le potard Mix.
+- **CV** (`IN 1`) : la durée effectrice = durée du potard + `(CV − 2048)`,
+  offset borné à ±1023 (≈ ±23 ms). **0 V** = valeur du potard, **+5 V** =
+  écho plus long, **−5 V** = écho plus court. L'offset est ajouté au potard
+  avant la conversion en échantillons, borné pour garder `delayTime < 4096`
+  (laise du buffer).
 
 ### Mix sec/mouillé + feedback (le « bruyant » corrigé)
 

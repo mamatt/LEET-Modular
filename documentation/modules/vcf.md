@@ -25,6 +25,7 @@ code flottant gelait l'écran.
 | Signal | Source | Rôle |
 |--------|--------|------|
 | Audio | **IN 0** (`anRaw[0]`, brut) | signal à filtrer, 0 V = 2048 |
+| CV cutoff | **IN 1** (`anRaw[1]`, brut) | module le cutoff : 0 V = valeur du potard, ±5 V = ±4 octaves |
 | Cutoff | potard **Cutf** (`anAvg[4]`) | fréquence de coupure, 8 octaves |
 | Reso | potard **Reso** (`anAvg[3]`) | résonance (Q) + profondeur du wobble |
 | Sortie | **OUT 0 + OUT 1** | identiques (mono dupliqué) |
@@ -72,6 +73,9 @@ Q' = max(0.5, Q / 2)  par section         // 4 pôles (cascade)
 - **Wobble** : un LFO **0,1 → 2,5 Hz** (la fréquence croît avec Reso) module le
   cutoff. La profondeur dépend aussi de Reso (4 → 19 pas de table, soit
   ~±0,125 → ±0,6 octave). Résultat : Reso élevé = ring + wobble plus marqué.
+- **CV** (`IN 1`) : le cutoff effectif = `potard + (CV − 2048) >> 4`, borné à
+  0…4095. **0 V** = valeur du potard, **+5 V** = +4 octaves, **−5 V** = −4
+  octaves (1 V = 1 octave, `>> 4` car 4096 pas de potard = 8 octaves).
 
 ### Drive Moog (4 pôles seulement)
 
@@ -179,5 +183,6 @@ Le 4 pôles cascade la même section deux fois (deux jeux d'états `d1,d2` /
   max + signal fort) est trop agressif, ajouter un genou doux (soft-clip).
 - **Wobble** : valider à l'oreille la profondeur, et éventuellement une
   profondeur/CV dédiée.
-- **CV sur cutoff** : piloter le cutoff par une entrée CV (actuellement potard
-  uniquement) — pertinent pour un vrai VCF de synthy.
+- **CV sur cutoff** : fait (`IN 1`, ±5 V = ±4 octaves). À prévoir : un lissage
+  du CV (actuellement `anRaw[1]` brut, sensible au bruit du câble) et une
+  sensibilité réglable.

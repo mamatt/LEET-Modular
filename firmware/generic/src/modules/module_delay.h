@@ -19,7 +19,7 @@ class module_delay
 
         const char *subMenuText[1] = {"Delay"} ;
         const char *potsName[3] = {"    ","Mix ","Leng"} ;
-        uint16_t delay(uint16_t sample, uint16_t mix, uint16_t length);
+        uint16_t delay(uint16_t sample, uint16_t mix, uint16_t length, uint16_t cv);
 
     private:
         uint16_t anHistory[4096]; // delay line, centered 0..4095 (DC = 2048). 8192 bytes.
