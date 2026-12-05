@@ -12,14 +12,14 @@ Disposition (source : `hardware/pcb/3D-print/front-integrated2.stl`) :
 
 ```
 ┌────────────────────────────────────┐
-│            Écran TFT 240×240        │
+│            Écran TFT 240×240       │
 ├────────────────────────────────────┤
 │  (encodeur)              [● rose]  │   ← ligne 1 : encodeur à gauche,
 │                                    │     potard rose à droite (UR)
 │      [● jaune]          [● bleu]   │   ← ligne 2 : potard jaune (LL)
 │                                    │     et potard bleu (LR)
-│  (IN 0)      (IN 1)               │   ← 2 jacks d'entrée
-│  (OUT 0)     (OUT 1)              │   ← 2 jacks de sortie (tout en bas)
+│  (IN 0)      (IN 1)                │   ← 2 jacks d'entrée
+│  (OUT 0)     (OUT 1)               │   ← 2 jacks de sortie (tout en bas)
 └────────────────────────────────────┘
 ```
 
@@ -81,16 +81,17 @@ logiciellement sans toucher au hardware.
 |----|------|-----|
 | 1 | VCO — oscillateur (sin/carré/triangle, AM/FM/PWM) | à venir |
 | 2 | VCA — atténuateur piloté en tension | [modules/vca.md](modules/vca.md) |
-| 3 | VCF — filtre (2/4 pôles) | à venir |
+| 3 | VCF — filtre résonant (2/4 pôles) | [modules/vcf.md](modules/vcf.md) |
 | 4 | LFO | à venir |
 | 5 | Env — enveloppe AD(S)R | à venir |
-| 6 | Delay | à venir |
+| 6 | Delay — écho / répétition | [modules/delay.md](modules/delay.md) |
 | 7 | Noise | à venir |
 | 8 | Calibrate | à venir |
 
-Le mode courant (main + sub) est **persistant** : il est sauvegardé en flash
-interne après 1 s de stabilité du menu et restauré au redémarrage
-(`lib/config.cpp`, page flash `0x0801FC00`).
+> ⚠️ **Persistance en pause** : pendant la phase de rework mode par mode, la
+> persistance du mode courant (main + sub) est **désactivée** dans `main.cpp`
+> (le code `lib/config.*` reste en place pour la remise en service à la fin du
+> parcours). Le mode retombe au défaut à chaque redémarrage.
 
 ## Arborescence du code (rappel)
 
