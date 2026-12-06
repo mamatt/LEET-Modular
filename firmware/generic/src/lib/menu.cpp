@@ -58,18 +58,24 @@ void menu::drawPotsName(display &Display) {
 
     char str[16] ; // to handle pot value formating
     // --------------------------- Line 1 --------------------------------
-    // POT UR
-    sprintf(str, "%s : ",potsName[0]);
-    Display.putStr(str, 130, 180, potUpperRightColor, blackColor); 
-    
+    // POT UR (skip unused pots: blank name)
+    if (potsName[0][0] != ' ') {
+      sprintf(str, "%s : ",potsName[0]);
+      Display.putStr(str, 130, 180, potUpperRightColor, blackColor);
+    }
+
     // --------------------------- Line 3 --------------------------------
     // POT LL
-    sprintf(str, "%s : ",potsName[1]);
-    Display.putStr(str, 0 , 200, potLowerLeftColor, blackColor);
+    if (potsName[1][0] != ' ') {
+      sprintf(str, "%s : ",potsName[1]);
+      Display.putStr(str, 0 , 200, potLowerLeftColor, blackColor);
+    }
 
-    // POT LR 
-    sprintf(str, "%s : ",potsName[2]);
-    Display.putStr(str, 130, 200, potLowerRightColor, blackColor);
+    // POT LR
+    if (potsName[2][0] != ' ') {
+      sprintf(str, "%s : ",potsName[2]);
+      Display.putStr(str, 130, 200, potLowerRightColor, blackColor);
+    }
 
 }
 

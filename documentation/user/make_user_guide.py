@@ -67,8 +67,9 @@ TEXT = {
                         "sous-mode sélectionné, les noms des 3 potards "
                         "(haut-droite, bas-gauche, bas-droite) avec leurs "
                         "couleurs respectives (rose, jaune, bleu), un "
-                        "oscilloscope et les valeurs brutes des potards et "
-                        "des entrées."),
+                        "oscilloscope et, en bas, une barre de niveau pour "
+                        "chaque potard (dans sa couleur) et chaque entrée "
+                        "(vert)."),
         "scope_label": "Oscilloscope :",
         "scope_cyan": ("Ligne cyan : entrée IN 1 (le CV de modulation, en "
                        "temps réel)."),
@@ -76,9 +77,9 @@ TEXT = {
                          "pour la lisibilité)."),
         "scope_ex": ("Exemple d'écran (mode VCO, sous-mode square fm) : "
                      "logo du mode en haut, nom du sous-mode (avec "
-                     "l'indicateur Sub), oscilloscope au centre et "
-                     "lecture des pots (couleur du pot) et des "
-                     "entrées (vert)."),
+                     "l'indicateur Sub), oscilloscope au centre et, en "
+                     "bas, les barres de niveau des pots (couleur du "
+                     "pot) et des entrées (vert)."),
         "encoder_label": "Encodeur :",
         "enc_turn": "Rotation : précédent / suivant (mode principal ou sous-mode).",
         "enc_push": ("Appui : bascule entre la sélection des modes "
@@ -106,10 +107,9 @@ TEXT = {
                     "maximum. Brancher ici une enveloppe ou un gate pour "
                     "moduler le volume."),
         "vca_blue": "Potard bleu (bas-droite) : niveau global 0..100 %.",
-        "vca_pink": ("Potard rose (haut-droite) : offset (décalage) du point "
-                     "0 V de la sortie, à utiliser en trim (50 % = aucun "
-                     "décalage)."),
-        "vca_yellow": "Potard jaune (bas-gauche) : non utilisé en mode VCA.",
+        "vca_yellow": ("Potard jaune (bas-gauche) : offset (décalage) du point "
+                       "0 V de la sortie, à utiliser en trim (50 % = aucun "
+                       "décalage)."),
         "vca_smooth": ("Le gain est lissé (attaque de quelques millisecondes) "
                        ": les fronts de gate ne produisent pas de "
                        "claquements, même sur un signal continu."),
@@ -119,7 +119,7 @@ TEXT = {
                      "résonance réglable (effet « ring »)."),
         "vcf_cutoff": ("Potard jaune (bas-gauche) : fréquence de coupure, "
                        "~30 Hz à ~7,5 kHz (8 octaves)."),
-        "vcf_reso": ("Potard rose (haut-droite) : résonance. Plus elle est "
+        "vcf_reso": ("Potard bleu (bas-droite) : résonance. Plus elle est "
                      "haute, plus le pic au-dessus de la coupure est marqué ; "
                      "à fond, le filtre « ring » (stabilisé, il ne "
                      "s'auto-oscille pas)."),
@@ -159,7 +159,29 @@ TEXT = {
                     "donne des rafales de bruit."),
         "noi_in1": ("Entrée IN 1 : assombrit le bruit (0 V = blanc, "
                     "+5 V = bruit grave « vent »)."),
-        "s8": "8. Mode VCO (oscillateur)",
+        "s8": "8. Mode Env (enveloppe AD(S)R)",
+        "env_desc": ("Générateur d'enveloppe : un gate sur IN 0 (seuil "
+                     "~ +2,3 V) déclenche Attaque - Décroissance - Sustain "
+                     "- Release. Transitions linéaires, sortie 0 à +5 V."),
+        "env_in0": ("IN 0 : gate de déclenchement. Front montant au-dessus "
+                    "du seuil (~ +2,3 V) = nouvelle enveloppe ; front "
+                    "descendant = release. Brancher un trigger (gate 5 V)."),
+        "env_in1": ("IN 1 : gain de sortie sur OUT 1 : 0 V = muet, "
+                    "+2,5 V = 100 %, +5 V = 200 % (clamped à +10 V). "
+                    "OUT 0 sort l'enveloppe brute."),
+        "env_atck": "Potard rose (haut-droite) : attaque, 0 à ~185 ms.",
+        "env_dcy": "Potard jaune (bas-gauche) : décroissance, 0 à ~185 ms.",
+        "env_rel": "Potard bleu (bas-droite) : release, 0 à ~370 ms.",
+        "env_adsr": ("Sous-mode « ADSR » : tant que le gate reste haut, le "
+                     "niveau se maintient à ~50 % (2,3 V) ; au retour à "
+                     "0, la release ramène la sortie à 0 V."),
+        "env_adr": ("Sous-mode « ADR » : pas de sustain, la décroissance se "
+                    "poursuit jusqu'à 0 V (percussions)."),
+        "env_scope": ("L'écran dessine la forme de l'enveloppe (A rose, "
+                      "D jaune, S gris, R bleu) avec un carré de trig en "
+                      "haut à droite ; la courbe se réduit si elle "
+                      "déborde du cadre."),
+        "s9": "9. Mode VCO (oscillateur)",
         "vco_desc": ("Le VCO est l'oscillateur du module : sa hauteur suit "
                      "le CV de l'entrée IN 0 (1 V par octave). Il propose "
                      "12 sous-modes : 4 formes de base, modulables en "
@@ -186,7 +208,7 @@ TEXT = {
         "vco_morph": ("Le sous-mode « tri morph » fait glisser la forme "
                       "entre le saw inversé et le saw normal (triangle au "
                       "milieu), piloté par IN 1."),
-        "s9": "9. Mode LFO (basses fréquences)",
+        "s10": "10. Mode LFO (basses fréquences)",
         "lfo_desc": ("Le LFO est un oscillateur lent de modulation : sa "
                      "fréquence suit le CV de l'entrée IN 0 (1 V par "
                      "octave). Il propose 10 sous-modes : 4 formes de base, "
@@ -217,7 +239,7 @@ TEXT = {
                       "sortie pulse à la fréquence du LFO, utilisable comme "
                       "clock. « random » : valeur aléatoire tirée à chaque "
                       "cycle, lissée par IN 1."),
-        "s10": "10. Mode Calibration (mise en service)",
+        "s11": "11. Mode Calibration (mise en service)",
         "cal_desc": ("Le mode Calibration sert à la mise en service et au "
                      "diagnostic : tensions de référence, passages "
                      "bruts, tonalité de référence et calibration des "
@@ -253,10 +275,6 @@ TEXT = {
                     "(perdue à la prochaine mise sous tension) ; le "
                     "sauvegarde en flash sera ajoutée dans une prochaine "
                     "version."),
-        "s11": "11. Autres modes",
-        "others": ("Le module propose également l'Enveloppe AD(S)R. "
-                   "Parcourez-la avec l'encodeur. Sa documentation "
-                   "détaillée est à venir."),
         "labels": [
             "Écran TFT 240x240",
             "Encodeur (rotatif + poussoir)",
@@ -285,8 +303,8 @@ TEXT = {
                         "the selected sub-mode, the names of the 3 pots "
                         "(top-right, bottom-left, bottom-right) with their "
                         "respective colors (pink, yellow, blue), an "
-                        "oscilloscope and the raw values of the pots and "
-                        "inputs."),
+                        "oscilloscope and, at the bottom, a level bar for "
+                        "each pot (in its color) and each input (green)."),
         "scope_label": "Oscilloscope:",
         "scope_cyan": ("Cyan line: IN 1 input (the modulation CV, in real "
                        "time)."),
@@ -294,9 +312,9 @@ TEXT = {
                          "readability)."),
         "scope_ex": ("Screen example (VCO mode, square fm sub-mode): "
                      "mode logo on top, sub-mode name (with the Sub "
-                     "indicator), oscilloscope in the middle and the "
-                     "pot readout (colored by pot) and input readout "
-                     "(green)."),
+                     "indicator), oscilloscope in the middle and, at the "
+                     "bottom, the level bars of the pots (in the pot "
+                     "color) and the inputs (green)."),
         "encoder_label": "Encoder:",
         "enc_turn": "Turn: previous / next (main mode or sub-mode).",
         "enc_push": ("Push: toggles between selecting main modes (Main) and "
@@ -322,9 +340,9 @@ TEXT = {
                     "Connect an envelope or a gate here to modulate the "
                     "volume."),
         "vca_blue": "Blue pot (bottom-right): global level 0..100 %.",
-        "vca_pink": ("Pink pot (top-right): offset of the 0 V point of the "
-                     "output, to be used as a trim (50 % = no offset)."),
-        "vca_yellow": "Yellow pot (bottom-left): not used in VCA mode.",
+        "vca_yellow": ("Yellow pot (bottom-left): offset of the 0 V point "
+                       "of the output, to be used as a trim (50 % = no "
+                       "offset)."),
         "vca_smooth": ("The gain is smoothed (a few milliseconds attack): "
                        "gate edges produce no clicks, even on a continuous "
                        "signal."),
@@ -334,7 +352,8 @@ TEXT = {
                      "peak (the « ring » effect)."),
         "vcf_cutoff": ("Yellow pot (bottom-left): cutoff frequency, ~30 Hz to "
                        "~7.5 kHz (8 octaves)."),
-        "vcf_reso": ("Pink pot (top-right): resonance. The higher it is, the "
+        "vcf_reso": ("Blue pot (bottom-right): resonance. The higher it is, "
+                     "the "
                      "sharper the peak above the cutoff; at maximum the "
                      "filter « rings » (stable - it never self-oscillates)."),
         "vcf_wobble": ("An internal wobble (0.1 to 2.5 Hz, more pronounced "
@@ -371,7 +390,29 @@ TEXT = {
                     "gives bursts of noise."),
         "noi_in1": ("IN 1 input: darkens the noise (0 V = white, "
                     "+5 V = low « wind » noise)."),
-        "s8": "8. VCO mode (oscillator)",
+        "s8": "8. Env mode (AD(S)R envelope)",
+        "env_desc": ("Envelope generator: a gate on IN 0 (threshold "
+                     "~ +2.3 V) triggers Attack - Decay - Sustain - "
+                     "Release. Linear transitions, output 0 to +5 V."),
+        "env_in0": ("IN 0: gate/trigger input. Rising edge above the "
+                    "threshold (~ +2.3 V) = new envelope; falling edge "
+                    "= release. Connect a trigger (5 V gate)."),
+        "env_in1": ("IN 1: output gain on OUT 1: 0 V = muted, "
+                    "+2.5 V = 100 %, +5 V = 200 % (clamped at +10 V). "
+                    "OUT 0 carries the raw envelope."),
+        "env_atck": "Pink pot (top-right): attack, 0 to ~185 ms.",
+        "env_dcy": "Yellow pot (bottom-left): decay, 0 to ~185 ms.",
+        "env_rel": "Blue pot (bottom-right): release, 0 to ~370 ms.",
+        "env_adsr": ("ADSR sub-mode: while the gate stays high, the level "
+                     "holds at ~50 % (2.3 V); when it falls, the release "
+                     "brings the output back to 0 V."),
+        "env_adr": ("ADR sub-mode: no sustain, the decay runs all the way "
+                    "to 0 V (percussion)."),
+        "env_scope": ("The screen draws the envelope shape (A pink, D "
+                      "yellow, S grey, R blue) with a trig square in the "
+                      "top-right corner; the curve shrinks when it would "
+                      "overflow the frame."),
+        "s9": "9. VCO mode (oscillator)",
         "vco_desc": ("The VCO is the module's oscillator: its pitch follows "
                      "the IN 0 input CV (1 V per octave). It offers 12 "
                      "sub-modes: 4 base waveforms, amplitude- or "
@@ -398,7 +439,7 @@ TEXT = {
         "vco_morph": ("The « tri morph » sub-mode slides the shape between "
                       "reverse saw and saw (triangle in the middle), "
                       "driven by IN 1."),
-        "s9": "9. LFO mode (low frequencies)",
+        "s10": "10. LFO mode (low frequencies)",
         "lfo_desc": ("The LFO is a slow modulation oscillator: its rate "
                      "follows the CV on input IN 0 (1 V per octave). It "
                      "offers 10 sub-modes: 4 base waveforms, plus duty "
@@ -428,7 +469,7 @@ TEXT = {
                       "zero (tempo-locked wobble). « clock »: pulse output "
                       "at the LFO rate, usable as a clock. « random »: a "
                       "new random value each cycle, smoothed by IN 1."),
-        "s10": "10. Calibration mode (setup)",
+        "s11": "11. Calibration mode (setup)",
         "cal_desc": ("The Calibration mode is for setup and diagnostics: "
                      "reference voltages, pass-through, a reference tone "
                      "and pot calibration. It does not make musical sound."),
@@ -462,10 +503,6 @@ TEXT = {
         "cal_ram": ("The calibration is in volatile memory for now (lost "
                     "on the next power-up); saving it to flash will be "
                     "added in a later version."),
-        "s11": "11. Other modes",
-        "others": ("The module also offers the AD(S)R Envelope. Browse it "
-                   "with the encoder. Its detailed documentation is "
-                   "coming soon."),
         "labels": [
             "240x240 TFT screen",
             "Encoder (rotary + push)",
@@ -824,6 +861,14 @@ def build_pdf(lang, marker_ids, out_path):
         pdf.ln(4)
         pdf.multi_cell(0, 8, t)
 
+    def h1_module(t, est_mm):
+        # Module sections must not be split across two pages: if the section
+        # (estimated height) does not fit below the current position, start
+        # it on a fresh page.
+        if pdf.get_y() + est_mm > pdf.h - pdf.b_margin:
+            pdf.add_page()
+        h1(t)
+
     def para(t):
         pdf.set_x(pdf.l_margin)
         pdf.set_font("helvetica", "", 10.5)
@@ -852,19 +897,42 @@ def build_pdf(lang, marker_ids, out_path):
     ]
 
     def bullet(t):
-        x = pdf.l_margin + 8
+        # Hanging indent: the round bullet sits on the first line, wrapped
+        # lines align under the first text character (manual wrapping:
+        # fpdf2 has no indent()).
         pdf.set_font("helvetica", "", 10.5)
+        x_dot = pdf.l_margin + 8
+        x_txt = x_dot + 4.5 + 2.5
+        line_h = 5.5
+        max_w = pdf.w - pdf.r_margin - x_txt
+        lines, cur = [], ""
+        for w in t.split(" "):
+            trial = cur + " " + w if cur else w
+            if pdf.get_string_width(trial) <= max_w:
+                cur = trial
+            else:
+                if cur:
+                    lines.append(cur)
+                cur = w
+        if cur:
+            lines.append(cur)
+        rgb = None
         low = t.lower()
         for prefix, key in PICTO_PREFIX:
             if low.startswith(prefix):
                 rgb = PICTO[key]
+                break
+        for i, ln in enumerate(lines):
+            if pdf.get_y() + line_h > pdf.h - pdf.b_margin:
+                pdf.add_page()
+            if rgb is not None and i == 0:
                 pdf.set_fill_color(*rgb)
                 pdf.set_draw_color(*rgb)
-                pdf.rect(x, pdf.get_y() + 0.5, 4.5, 4.5, style="F")
-                x += 4.5 + 2.5
-                break
-        pdf.set_x(x)
-        pdf.multi_cell(0, 5.5, t)
+                pdf.ellipse(x_dot, pdf.get_y() + (line_h - 4.5) / 2,
+                            4.5, 4.5, style="F")
+            pdf.set_xy(x_txt, pdf.get_y())
+            pdf.cell(0, line_h, ln)
+            pdf.ln(line_h)   # cell() does not advance Y: do it explicitly
 
     # ---- title
     pdf.set_font("helvetica", "B", 24)
@@ -899,8 +967,9 @@ def build_pdf(lang, marker_ids, out_path):
             pdf.set_text_color(40, 40, 40)
             pdf.cell(0, 6, "  " + T["labels"][i], ln=True)
 
-    # ---- screen & navigation
-    h1(T["s2"])
+    # ---- screen & navigation (mockup image 100mm: keep the whole
+    # section together, start it on page 2 if it does not fit)
+    h1_module(T["s2"], 195)
     para(T["screen_desc"])
     para(T["encoder_label"])
     bullet(T["enc_turn"])
@@ -909,8 +978,9 @@ def build_pdf(lang, marker_ids, out_path):
     para(T["scope_label"])
     bullet(T["scope_cyan"])
     bullet(T["scope_violet"])
-    # scope screen example (240x240 mock, ~60mm wide)
-    img_w = 56
+    # scope screen example (720x720 mock rendered at 3x, printed large so
+    # the in-screen labels stay legible)
+    img_w = 100
     x0 = (pdf.w - pdf.l_margin - pdf.r_margin - img_w) / 2 + pdf.l_margin
     pdf.image(os.path.join(HERE, "waveforms", "screen-example.png"),
               x=x0, y=pdf.get_y() + 2, w=img_w)
@@ -927,17 +997,16 @@ def build_pdf(lang, marker_ids, out_path):
     para(T["io_warn"])
 
     # ---- VCA
-    h1(T["s4"])
+    h1_module(T["s4"], 80)
     para(T["vca_desc"])
     bullet(T["vca_in0"])
     bullet(T["vca_in1"])
     bullet(T["vca_blue"])
-    bullet(T["vca_pink"])
     bullet(T["vca_yellow"])
     para(T["vca_smooth"])
 
     # ---- VCF
-    h1(T["s5"])
+    h1_module(T["s5"], 120)
     para(T["vcf_desc"])
     bullet(T["vcf_cutoff"])
     bullet(T["vcf_reso"])
@@ -948,7 +1017,7 @@ def build_pdf(lang, marker_ids, out_path):
     para(T["vcf_subt"])
 
     # ---- Delay
-    h1(T["s6"])
+    h1_module(T["s6"], 80)
     para(T["del_desc"])
     bullet(T["del_mix"])
     bullet(T["del_len"])
@@ -956,14 +1025,26 @@ def build_pdf(lang, marker_ids, out_path):
     para(T["del_tip"])
 
     # ---- Noise
-    h1(T["s7"])
+    h1_module(T["s7"], 65)
     para(T["noi_desc"])
     bullet(T["noi_lvl"])
     bullet(T["noi_in0"])
     bullet(T["noi_in1"])
 
+    # ---- Env
+    h1_module(T["s8"], 120)
+    para(T["env_desc"])
+    bullet(T["env_in0"])
+    bullet(T["env_in1"])
+    bullet(T["env_atck"])
+    bullet(T["env_dcy"])
+    bullet(T["env_rel"])
+    para(T["env_adsr"])
+    para(T["env_adr"])
+    para(T["env_scope"])
+
     # ---- VCO (with waveform illustrations)
-    h1(T["s8"])
+    h1_module(T["s9"], 160)
     para(T["vco_desc"])
     bullet(T["vco_in0"])
     bullet(T["vco_in1"])
@@ -979,6 +1060,9 @@ def build_pdf(lang, marker_ids, out_path):
     img_w = 34
     gap = (pdf.epw - len(wf_names) * img_w) / (len(wf_names) - 1)
     y = pdf.get_y()
+    if y + img_w / 2 + 12 > pdf.h - pdf.b_margin:
+        pdf.add_page()
+        y = pdf.get_y()
     for i, (name, cap) in enumerate(zip(wf_names, wf_caps)):
         x = pdf.l_margin + i * (img_w + gap)
         pdf.image(os.path.join(HERE, "waveforms", "vco-%s.png" % name),
@@ -990,7 +1074,7 @@ def build_pdf(lang, marker_ids, out_path):
     para(T["vco_morph"])
 
     # ---- LFO (with waveform illustrations)
-    h1(T["s9"])
+    h1_module(T["s10"], 125)
     para(T["lfo_desc"])
     bullet(T["lfo_in0"])
     bullet(T["lfo_in1"])
@@ -1006,6 +1090,9 @@ def build_pdf(lang, marker_ids, out_path):
     img_w = 29
     gap = (pdf.epw - len(wf_names) * img_w) / (len(wf_names) - 1)
     y = pdf.get_y()
+    if y + img_w / 2 + 12 > pdf.h - pdf.b_margin:
+        pdf.add_page()
+        y = pdf.get_y()
     for i, (name, cap) in enumerate(zip(wf_names, wf_caps)):
         x = pdf.l_margin + i * (img_w + gap)
         pdf.image(os.path.join(HERE, "waveforms", "lfo-%s.png" % name),
@@ -1017,7 +1104,7 @@ def build_pdf(lang, marker_ids, out_path):
     para(T["lfo_notes"])
 
     # ---- calibration
-    h1(T["s10"])
+    h1_module(T["s11"], 125)
     para(T["cal_desc"])
     bullet(T["cal_refs"])
     bullet(T["cal_in"])
@@ -1030,9 +1117,6 @@ def build_pdf(lang, marker_ids, out_path):
     bullet(T["cal_ll"])
     para(T["cal_ram"])
 
-    # ---- other modes
-    h1(T["s11"])
-    para(T["others"])
 
     pdf.output(out_path)
 

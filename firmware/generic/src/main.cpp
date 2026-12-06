@@ -212,6 +212,22 @@ void addScope(uint16_t c0, uint16_t c1, uint8_t trig)
   }
 }
 
+// Small value bar for the generic pot / I/O readout (same style as the
+// pot cal bar: dark track, colored fill, white position marker).
+// val 0..4095. The 40x16 cell is cleared black first.
+void drawValueBar(display &Display, uint16_t x, uint16_t y,
+                  uint16_t val, uint16_t col)
+{
+  const uint16_t w = 36, h = 10 ;
+  const uint16_t track = RGBToWord(0x40, 0x40, 0x40) ;
+  Display.fillRectangle(x, y, 40, 16, blackColor) ;
+  Display.fillRectangle(x, y + 3, w, h, track) ;
+  uint16_t fw = (uint32_t)val * w / 4095 ;
+  if (fw > 0) Display.fillRectangle(x, y + 3, fw, h, col) ;
+  Display.fillRectangle(x + (uint32_t)val * w / 4095, y + 1, 2, h + 4,
+                        whiteColor) ;
+}
+
 void OnTimer() 
 {
   // this is the main loop running @44K
@@ -304,7 +320,7 @@ void OnTimer()
 
     // -------------------------- VCA ------------------------------------
     case modeVCA:                                                               // VCA (Voltage Controled Amplifier)
-      tmp = vca.process(ADC.anRaw[0],ADC.anRaw[1],ADC.anAvg[3],ADC.anAvg[2]) ;  // sample, env (raw: smoothed in VCA), amp, offset
+      tmp = vca.process(ADC.anRaw[0],ADC.anRaw[1],ADC.anAvg[3],ADC.anAvg[4]) ;  // sample, env (raw: smoothed in VCA), amp, offset
       DACS.dac_out(tmp, tmp);                                                   // output level on DAC0 & DAC1
       addScope(ADC.anRaw[0], tmp , 1);                                          // store levels in scope buffer
       break;
@@ -611,34 +627,27 @@ int main() {
         Display.fillRectangle(0, 180, 64, 16, blackColor);
       }
 
-      // POT UR
-      sprintf(str, "%d",ADC.anAvg[2]);
-      Display.fillRectangle(130+64, 180, 40, 16, blackColor);
-      Display.putStr(str, 130+64, 180, potUpperRightColor, blackColor);
+      // POT UR (only when the mode actually uses this pot)
+      if (Menu.potsName[0][0] != ' ')
+        drawValueBar(Display, 130+64, 180, ADC.anAvg[2], potUpperRightColor);
 
       // --------------------------- Line 2 --------------------------------
       // POT LL
-      sprintf(str, "%d",ADC.anAvg[4]);
-      Display.fillRectangle(64,200, 64, 16, blackColor);
-      Display.putStr(str, 64 , 200, potLowerLeftColor, blackColor);
+      if (Menu.potsName[1][0] != ' ')
+        drawValueBar(Display, 64, 200, ADC.anAvg[4], potLowerLeftColor);
 
       // POT LR
-      sprintf(str, "%d",ADC.anAvg[3]);
-      Display.fillRectangle(130+64, 200, 88, 16, blackColor);
-      Display.putStr(str, 130+64, 200, potLowerRightColor, blackColor);
+      if (Menu.potsName[2][0] != ' ')
+        drawValueBar(Display, 130+64, 200, ADC.anAvg[3], potLowerRightColor);
 
       // --------------------------- Line 3 --------------------------------
-      // IN 1
-      sprintf(str, "In 0 : %d", ADC.anRaw[0]);
-      //sprintf(str, "In 1 : %d V", (4095 - ADC.anAvg[0]) * 10 / 2048 - 10);
-      Display.fillRectangle(64, 220, 64, 16, blackColor);
-      Display.putStr(str, 0, 220, in1Color, blackColor);
+      // IN 0
+      Display.putStr("In 0 : ", 0, 220, in1Color, blackColor);
+      drawValueBar(Display, 64, 220, ADC.anRaw[0], in1Color);
 
-      // IN 2
-      sprintf(str, "In 1 : %d", ADC.anRaw[1]);
-      //sprintf(str, "In 2 : %d V", (4095 - ADC.anAvg[1]) * 10 / 2048 - 10);
-      Display.fillRectangle(130+64, 220, 64, 16, blackColor);
-      Display.putStr(str, 130 , 220, in2Color, blackColor);
+      // IN 1
+      Display.putStr("In 1 : ", 130, 220, in2Color, blackColor);
+      drawValueBar(Display, 130+64, 220, ADC.anRaw[1], in2Color);
       } else {
         // clear the readout area so a previous mode's values don't linger
         Display.fillRectangle(0, 180, 240, 60, blackColor) ;

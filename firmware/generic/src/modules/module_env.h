@@ -37,6 +37,7 @@ class module_env
         // them on a mode switch.
         uint16_t a, d, s, r;
         int16_t  xOffset;
+        uint8_t  sh;               // scaled sustain height (height >> 1)
         uint8_t  needRedraw = 1;   // set by reset() / at startup to force a first draw
 };
 #endif

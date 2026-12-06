@@ -84,6 +84,7 @@ void module_env::reset()
     // (the "erase previous envelope" step then draws nothing visible).
     a = d = s = r = 0;
     xOffset = 1;
+    sh = 0;
     needRedraw = 1;
 }
 
@@ -92,21 +93,18 @@ void module_env::draw(display &disp, uint16_t gate, uint16_t pot_a, uint16_t pot
 
     uint16_t yOffset = 160;
     uint16_t height = 64;
-    uint16_t sh = height >> 1;
     uint8_t radius = 4;
     uint8_t scale = 5; // scale for potentiometer value to pixels division = 2^scale
-    if (xOffset <= 0)
-        xOffset = 1;
-    if (gate > 2682) // show trig 3v3 trig level
+
+    // Trig indicator (3V3 trig level). Kept clear of the frame (top line y=86):
+    // y 88..97 stays inside, the A peak (top of the curve, y >= 96 at x <= 194)
+    // never reaches this x range, so no overlap.
+    if (gate > 2682)
     {
         if (xorGate == 0)
-            disp.fillRectangle(220, 80, 10, 10, RGBToWord(0xff, 0xff, 0x00));
+            disp.fillRectangle(220, 88, 10, 10, RGBToWord(0xff, 0xff, 0x00));
         else
-            disp.fillRectangle(220, 80, 10, 10, RGBToWord(0x00, 0xff, 0x00));
-        disp.putPixel(220, 80, blackColor);
-        disp.putPixel(220, 89, blackColor);
-        disp.putPixel(229, 80, blackColor);
-        disp.putPixel(229, 89, blackColor);
+            disp.fillRectangle(220, 88, 10, 10, RGBToWord(0x00, 0xff, 0x00));
     }
 
     // Redraw when a pot moved, or when forced (needRedraw, set by reset() right
@@ -115,19 +113,17 @@ void module_env::draw(display &disp, uint16_t gate, uint16_t pot_a, uint16_t pot
     if (needRedraw || pot_a >> scale != a || pot_d >> scale != d || pot_r >> scale != r)
     {
         needRedraw = 0;
-        // delete previous envelope (lines + circles)
-        disp.drawLine(xOffset, yOffset, xOffset + a, yOffset - height, blackColor); // A
-        disp.fillCircle(xOffset + a, yOffset - height, radius, blackColor);
-        if (a + d < 238 - xOffset)
+
+        // Delete previous envelope (lines + circles), using the cached
+        // geometry exactly as it was drawn (already centered / scaled).
         {
-            disp.drawLine(xOffset + a, yOffset - height, xOffset + a + d, yOffset - sh, blackColor); // D
-            disp.fillCircle(xOffset + a + d, yOffset - sh, radius, blackColor);
-        }
-        if (a + d + s < 238 - xOffset)
-            disp.drawLine(xOffset + a + d, yOffset - sh, xOffset + a + d + s, yOffset - sh, blackColor); // S
-        if (a + d + s + r < 238 - xOffset)
-        {
-            disp.drawLine(xOffset + a + d + s, yOffset - sh, xOffset + a + d + s + r, yOffset, blackColor); // R
+            uint16_t h = (uint16_t)sh;
+            disp.drawLine(xOffset, yOffset, xOffset + a, yOffset - height, blackColor); // A
+            disp.fillCircle(xOffset + a, yOffset - height, radius, blackColor);
+            disp.drawLine(xOffset + a, yOffset - height, xOffset + a + d, yOffset - h, blackColor); // D
+            disp.fillCircle(xOffset + a + d, yOffset - h, radius, blackColor);
+            disp.drawLine(xOffset + a + d, yOffset - h, xOffset + a + d + s, yOffset - h, blackColor); // S
+            disp.drawLine(xOffset + a + d + s, yOffset - h, xOffset + a + d + s + r, yOffset, blackColor); // R
             disp.fillCircle(xOffset + a + d + s + r, yOffset, radius, blackColor);
         }
 
@@ -138,27 +134,41 @@ void module_env::draw(display &disp, uint16_t gate, uint16_t pot_a, uint16_t pot
         else
             s = height >> 1;
         r = pot_r >> scale;
-        xOffset = (240 - a - d - s - r) >> 1;
-        if (xOffset <= 0)
+
+        // The envelope is centered when it fits in the 234 px available width
+        // (x 1..235: clear of the frame lines at x 0 / 239 AND of the
+        // radius-4 endpoint circles, which drawCircle() skips entirely if
+        // they cross the screen edge); otherwise it is uniformly scaled down
+        // (width and sustain height) so it always stays inside the frame
+        // instead of being cut off.
+        sh = height >> 1;
+        uint32_t tot = (uint32_t)a + d + s + r;
+        if (tot <= 234) {
+            xOffset = (int16_t)(1 + (234 - tot) / 2);
+        } else {
             xOffset = 1;
+            a = (uint16_t)((uint32_t)a * 234 / tot);
+            d = (uint16_t)((uint32_t)d * 234 / tot);
+            s = (uint16_t)((uint32_t)s * 234 / tot);
+            if (1u + a + d + s + r > 235)
+                r = (uint16_t)(234 - a - d - s);
+            sh = (uint8_t)((uint32_t)sh * 234 / tot);
+        }
+
+        uint16_t h = (uint16_t)sh;
 
         // draw new envelope
         disp.drawLine(xOffset, yOffset, xOffset + a, yOffset - height, aColor); // A
-        if (a + d < 238 - xOffset)
-            disp.drawLine(xOffset + a, yOffset - height, xOffset + a + d, yOffset - sh, dColor); // D
-        if (a + d + s < 238 - xOffset)
-            disp.drawLine(xOffset + a + d, yOffset - sh, xOffset + a + d + s, yOffset - sh, sColor); // S
-        if (a + d + s + r < 238 - xOffset)
-            disp.drawLine(xOffset + a + d + s, yOffset - sh, xOffset + a + d + s + r, yOffset, rColor); // R
+        disp.drawLine(xOffset + a, yOffset - height, xOffset + a + d, yOffset - h, dColor); // D
+        disp.drawLine(xOffset + a + d, yOffset - h, xOffset + a + d + s, yOffset - h, sColor); // S
+        disp.drawLine(xOffset + a + d + s, yOffset - h, xOffset + a + d + s + r, yOffset, rColor); // R
 
         disp.fillCircle(xOffset + a, yOffset - height, radius - 1, blackColor);
         disp.fillCircle(xOffset + a + d + s + r, yOffset, radius - 1, blackColor);
-        if (a + d < 238 - xOffset)
         {
-            disp.fillCircle(xOffset + a + d, yOffset - sh, radius - 1, blackColor);
-            disp.drawCircle(xOffset + a + d, yOffset - sh, radius, dColor);
+            disp.fillCircle(xOffset + a + d, yOffset - h, radius - 1, blackColor);
+            disp.drawCircle(xOffset + a + d, yOffset - h, radius, dColor);
         }
-        if (a + d + s + r < 238 - xOffset)
         {
             disp.drawCircle(xOffset + a, yOffset - height, radius, aColor);
             disp.drawCircle(xOffset + a + d + s + r, yOffset, radius, rColor);
@@ -181,5 +191,5 @@ void module_env::draw(display &disp, uint16_t gate, uint16_t pot_a, uint16_t pot
     }
 
     if (gate < 2682) // 3V3 trig level
-        disp.fillRectangle(220, 80, 10, 10, blackColor);
+        disp.fillRectangle(220, 88, 10, 10, blackColor);
 }
