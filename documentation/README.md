@@ -86,7 +86,8 @@ logiciellement sans toucher au hardware.
 | 5 | Env — enveloppe AD(S)R (gate + A/D/R linéaires, sustain fixe, OUT 1 = env × CV) | [modules/env.md](modules/env.md) |
 | 6 | Delay — écho / répétition | [modules/delay.md](modules/delay.md) |
 | 7 | Noise — générateur de bruit blanc (gate + assombrissement CV) | [modules/noise.md](modules/noise.md) |
-| 8 | Calibrate — mise en service (tensions de référence, tonalités, calibration potards) | [modules/calibration.md](modules/calibration.md) |
+| 8 | Phaser — all-pass balayé (8 stades, notch mobile, sweep LFO interne) | [modules/phaser.md](modules/phaser.md) |
+| 9 | Calibrate — mise en service (tensions de référence, tonalités, calibration potards) — **toujours dernier** (setup) | [modules/calibration.md](modules/calibration.md) |
 
 > ⚠️ **Persistance en pause** : pendant la phase de rework mode par mode, la
 > persistance du mode courant (main + sub) est **désactivée** dans `main.cpp`

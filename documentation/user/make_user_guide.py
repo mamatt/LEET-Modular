@@ -239,7 +239,25 @@ TEXT = {
                       "sortie pulse à la fréquence du LFO, utilisable comme "
                       "clock. « random » : valeur aléatoire tirée à chaque "
                       "cycle, lissée par IN 1."),
-        "s11": "11. Mode Calibration (mise en service)",
+        "s11": "11. Mode Phaser (all-pass balayé)",
+        "ph_desc": ("Le Phaser module la phase du signal de l'entrée IN 0 "
+                    "avec un réseau de 8 all-pass en cascade dont le "
+                    "balayage est fait par un LFO triangle interne. La "
+                    "somme sec/mouillé crée un creux (notch) qui se "
+                    "déplace dans le spectre : le « whoosh » caractéristique."),
+        "ph_in0": "IN 0 : signal audio à phaseriser.",
+        "ph_in1": ("IN 1 : CV de profondeur (additif au potard). Brancher "
+                   "un LFO module dessus pour un balayage automatique."),
+        "ph_rate": ("Potard rose (haut-droite) : vitesse du balayage, "
+                    "0 Hz à ~4 Hz."),
+        "ph_dpth": ("Potard jaune (bas-gauche) : profondeur du balayage. "
+                    "0 = notch statique ; à fond = balayage complet."),
+        "ph_mix": ("Potard bleu (bas-droite) : mix sec/mouillé "
+                   "(0 = signal sec, pas d'effet)."),
+        "ph_tip": ("Astuce : un VCO en amont + phaser à mi-profondeur "
+                   "donne des lead « talkers » ; avec le LFO du module sur "
+                   "IN 1, le phaser se balaye tout seul à la vitesse du LFO."),
+        "s12": "12. Mode Calibration (mise en service)",
         "cal_desc": ("Le mode Calibration sert à la mise en service et au "
                      "diagnostic : tensions de référence, passages "
                      "bruts, tonalité de référence et calibration des "
@@ -469,7 +487,24 @@ TEXT = {
                       "zero (tempo-locked wobble). « clock »: pulse output "
                       "at the LFO rate, usable as a clock. « random »: a "
                       "new random value each cycle, smoothed by IN 1."),
-        "s11": "11. Calibration mode (setup)",
+        "s11": "11. Phaser mode (swept all-pass)",
+        "ph_desc": ("The Phaser modulates the phase of the IN 0 signal with "
+                    "a network of 8 cascaded all-pass filters, swept by an "
+                    "internal triangle LFO. The dry/wet sum creates a notch "
+                    "that travels through the spectrum: the characteristic "
+                    "« whoosh »."),
+        "ph_in0": "IN 0: audio signal to phase.",
+        "ph_in1": ("IN 1: depth CV (added to the pot). Connect the module "
+                   "LFO here for an automatic sweep."),
+        "ph_rate": ("Pink pot (top-right): sweep rate, 0 Hz to ~4 Hz."),
+        "ph_dpth": ("Yellow pot (bottom-left): sweep depth. 0 = static "
+                    "notch; full = complete sweep."),
+        "ph_mix": ("Blue pot (bottom-right): dry/wet mix (0 = dry signal, "
+                   "no effect)."),
+        "ph_tip": ("Tip: a VCO upstream + phaser at mid depth gives "
+                   "« talking » leads; with the module LFO on IN 1 the "
+                   "phaser sweeps itself at the LFO rate."),
+        "s12": "12. Calibration mode (setup)",
         "cal_desc": ("The Calibration mode is for setup and diagnostics: "
                      "reference voltages, pass-through, a reference tone "
                      "and pot calibration. It does not make musical sound."),
@@ -1103,8 +1138,18 @@ def build_pdf(lang, marker_ids, out_path):
     pdf.set_y(y + img_w / 2 + 8)
     para(T["lfo_notes"])
 
+    # ---- Phaser
+    h1_module(T["s11"], 80)
+    para(T["ph_desc"])
+    bullet(T["ph_in0"])
+    bullet(T["ph_in1"])
+    bullet(T["ph_rate"])
+    bullet(T["ph_dpth"])
+    bullet(T["ph_mix"])
+    para(T["ph_tip"])
+
     # ---- calibration
-    h1_module(T["s11"], 125)
+    h1_module(T["s12"], 125)
     para(T["cal_desc"])
     bullet(T["cal_refs"])
     bullet(T["cal_in"])

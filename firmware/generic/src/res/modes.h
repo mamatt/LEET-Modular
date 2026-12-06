@@ -7,8 +7,9 @@
 #define modeEnv 5
 #define modeDelay 6
 #define modeNoise 7
-#define modeCalibrate 8
-#define maxMode 8
+#define modePhaser 8
+#define modeCalibrate 9   // always last: it is a setup mode
+#define maxMode 9
 
 //#define mode_quantize 0
 //#define mode_cvout 1

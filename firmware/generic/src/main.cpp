@@ -103,6 +103,7 @@
 #include "modules/module_vca.h"
 #include "modules/module_lfo.h"
 #include "modules/module_cal.h"
+#include "modules/module_phaser.h"
 
 #include "lib/menu.h"
 #include "lib/scope.h"
@@ -128,6 +129,7 @@ module_delay delay;
 module_vca vca ;
 module_lfo lfo ;
 module_cal cal ;
+module_phaser phaser ;
 
 scope ch0(chan0Color);
 scope ch1(chan1Color);
@@ -349,6 +351,13 @@ void OnTimer()
       addScope(ADC.anRaw[0], tmp * 2 - 2048, 1);                            // store levels in scope buffer (amplifies oscillator output 2x)
       break;
 
+    // -------------------------- Phaser ---------------------------------
+    case modePhaser:                                                        // Phaser (all-pass swept)
+      tmp = phaser.process(ADC.anRaw[0], ADC.anAvg[2], ADC.anAvg[4], ADC.anAvg[3], ADC.anRaw[1]); // in0, rate, depth, mix, cv
+      DACS.dac_out(tmp, tmp);                                               // output level on DAC0 & DAC1
+      addScope(ADC.anRaw[0], tmp * 2 - 2048, 1);                            // store levels in scope buffer (amplifies oscillator output 2x)
+      break;
+
     // -------------------------- Calibration ----------------------------
     case modeCalibrate:                                     // see module_cal.h for the sub-modes
       {
@@ -535,6 +544,15 @@ int main() {
             Menu.subMenuTxt   = delay.subMenuText ;
             Menu.subMenuMax   = delaySubMenuMax ;
             Menu.potsName     = delay.potsName  ;
+            break ;
+          case modePhaser:
+            needScope    = 1 ;
+            Menu.logoImage    = phaserImage ;
+            Menu.imgSize      = sizeof(phaserImage) ;
+            Menu.subModeColor = phaserColor ;
+            Menu.subMenuTxt   = phaser.subMenuText ;
+            Menu.subMenuMax   = phaserSubMenuMax ;
+            Menu.potsName     = phaser.potsName  ;
             break ;
           case modeNoise:
             needScope    = 1 ;

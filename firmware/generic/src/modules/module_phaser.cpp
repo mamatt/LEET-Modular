@@ -1,0 +1,77 @@
+
+#include "module_phaser.h"
+#include "res/colors.h"
+
+/*  Phaser - 8 first-order all-pass stages in series, swept by an internal
+    triangle LFO. Pure fixed point (no soft-float, no int64, no division)
+    in the spirit of the Delay module.
+
+    I/O mapping (see case modePhaser in main.cpp):
+      in0   = IN 0 (anRaw[0])    : input signal
+      rate  = "Rate" pot (anAvg[2]) : sweep speed 0 Hz .. ~4 Hz
+      depth = "Dpth" pot (anAvg[4]) : sweep width
+      mix   = "Mix " pot (anAvg[3]) : dry/wet
+      in1   = IN 1 (anRaw[1])    : extra depth (0 V = none, +5 V = full)
+
+    NUMERICS:
+      - all-pass stage (Q12 coefficient A, 0..4095 = 0..~1.0):
+            y = (A*(x - y[n-1]) + 4096*x[n-1]) >> 12
+        pole at z = -A/4096, |pole| < 1 -> always stable.
+      - 8 stages sharing the same coefficient; the summed dry+wet creates
+        the moving notch (classic phaser). A in 0.125..0.875 keeps the pole
+        <= 0.875 so transients decay in a few samples.
+      - the sweep is a triangle from a Q16 phase (step from the Rate pot);
+        it modulates A around PHASER_BASE by +/- (depth * PHASER_SWEEP_MAX).
+        depth 0 -> A constant -> static notch (bypass with Mix = 0).
+      - working centered on 0 (int32) so the DC offset never accumulates;
+        the convex dry/wet mix keeps the output in 0..4095.
+*/
+
+#define PHASER_STAGES    8
+#define PHASER_BASE     2048   // Q12 = 0.5  -> mid-band notch
+#define PHASER_SWEEP_MAX 1536  // Q12 = 0.375 -> A in 0.125..0.875
+
+uint16_t module_phaser::process(uint16_t in0, uint16_t rate, uint16_t depth, uint16_t mix, uint16_t in1)
+{
+    // ---- internal sweep LFO (triangle 0..4095) ----
+    uint32_t stepQ16 = ((uint32_t)rate * 6) >> 12;   // 0..6 -> 0..~4 Hz
+    ph += stepQ16;
+    uint16_t p = ph >> 16;
+    uint16_t tri12 = (p < 32768) ? (p >> 3) : ((65535 - p) >> 3);
+
+    // ---- depth: pot + IN 1 CV (added, clamped 0..4095) ----
+    // the CV is one-pole smoothed (tau = 256 samples ~ 5.8 ms, same as the
+    // VCA): an unconnected IN 1 jack floats and its audio-rate jitter would
+    // otherwise modulate the sweep at audio rate (audible hiss).
+    int32_t cvT = (int32_t)in1 - 2048;
+    int32_t dlt = cvT - cvSm;
+    cvSm += (dlt >> 8) + (dlt > 0) - (dlt < 0);
+    int32_t d = (int32_t)depth + cvSm;
+    if (d < 0)    d = 0;
+    if (d > 4095) d = 4095;
+
+    // ---- swept all-pass coefficient A (Q12) ----
+    int32_t sweep = ((int32_t)d * PHASER_SWEEP_MAX) >> 12;                    // 0..1536
+    int32_t A = PHASER_BASE + ((((int32_t)tri12 - 2048) * sweep) >> 11);      // BASE +/- sweep
+    if (A < 0)    A = 0;
+    if (A > 4095) A = 4095;
+
+    // ---- 8 all-pass stages (centered int32, DC = 0) ----
+    int32_t sig = (int32_t)in0 - 2048;
+    int32_t dry = sig;
+    for (int i = 0; i < PHASER_STAGES; i++)
+    {
+        int32_t xp = xp_[i];
+        int32_t yp = yp_[i];
+        int32_t yn = ((int32_t)A * (sig - yp) + 4096 * xp) >> 12;
+        xp_[i] = sig;
+        yp_[i] = yn;
+        sig = yn;
+    }
+
+    // ---- convex dry/wet mix (bounded 0..4095 by construction) ----
+    int32_t out = ((dry * ((int32_t)4096 - mix) + sig * (int32_t)mix) >> 12) + 2048;
+    if (out < 0)    out = 0;
+    if (out > 4095) out = 4095;
+    return (uint16_t)out;
+}
