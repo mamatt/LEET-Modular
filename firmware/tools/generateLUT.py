@@ -9,7 +9,10 @@ periodLength = 65536
 
 
 def ad_2_xStep(ad):
-    return (2*periodLength*(55 * pow(2, (ad-128)/192-39/4))/samplingFrequency)
+    # xStep = phase units per sample for one period of `periodLength` units:
+    # f = FS * xStep / periodLength  (NO factor 2 - the old one made the VCO
+    # sound one octave above the LUT's note)
+    return (periodLength*(55 * pow(2, (ad-128)/192-39/4))/samplingFrequency)
 
 
 def midi_2_freq(midi):
