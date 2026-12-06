@@ -98,7 +98,7 @@ TEXT = {
         "io_warn": ("Attention : branchez des signaux Eurorack standards "
                     "(-10/+10 V). Ne surchargez pas les entrées au-delà de "
                     "cette plage."),
-        "s4": "4. Mode VCA (atténuateur piloté en tension)",
+        "s4":  "4. Mode Calibration (mise en service)",
         "vca_desc": ("Le VCA multiplie le signal de l'entrée IN 0 par un "
                      "gain piloté par le CV de l'entrée IN 1. Le gain est "
                      "compris entre 0 et 1 (aucune amplification)."),
@@ -113,7 +113,7 @@ TEXT = {
         "vca_smooth": ("Le gain est lissé (attaque de quelques millisecondes) "
                        ": les fronts de gate ne produisent pas de "
                        "claquements, même sur un signal continu."),
-        "s5": "5. Mode VCF (filtre passe-bas résonant)",
+        "s5":  "5. Mode VCA (atténuateur piloté en tension)",
         "vcf_desc": ("Le VCF filtre le signal de l'entrée IN 0 : les fréquences "
                      "au-dessus de la coupure sont atténuées, avec un pic de "
                      "résonance réglable (effet « ring »)."),
@@ -134,7 +134,7 @@ TEXT = {
                      "(pente plus raide) + une légère distorsion sur les "
                      "attaques (son « Moog », grunt sur les carrés)."),
         "vcf_subt": "Sous-mode « test » : passage brut (outil de développement).",
-        "s6": "6. Mode Delay (écho)",
+        "s6":  "6. Mode VCF (filtre passe-bas résonant)",
         "del_desc": ("Le Delay répète le signal de l'entrée IN 0 à intervalle "
                      "régulier, avec des répétitions qui décroissent et "
                      "s'assombissent progressivement (rendu doux, pas "
@@ -148,7 +148,7 @@ TEXT = {
         "del_tip": ("Astuce : avec une résonance haute sur le VCF en amont et "
                     "ce delay, on obtient des nappes et des « self-oscillations » "
                     "lentes très musicales."),
-        "s7": "7. Mode Noise (bruit blanc)",
+        "s7":  "7. Mode Delay (écho)",
         "noi_desc": ("Le générateur produit un bruit blanc. Son niveau est "
                      "réglé par le potard jaune, et il peut être "
                      "ouvert/fermé par une commande CV (porte)."),
@@ -159,7 +159,7 @@ TEXT = {
                     "donne des rafales de bruit."),
         "noi_in1": ("Entrée IN 1 : assombrit le bruit (0 V = blanc, "
                     "+5 V = bruit grave « vent »)."),
-        "s8": "8. Mode Env (enveloppe AD(S)R)",
+        "s8":  "8. Mode Noise (bruit blanc)",
         "env_desc": ("Générateur d'enveloppe : un gate sur IN 0 (seuil "
                      "~ +2,3 V) déclenche Attaque - Décroissance - Sustain "
                      "- Release. Transitions linéaires, sortie 0 à +5 V."),
@@ -181,7 +181,7 @@ TEXT = {
                       "D jaune, S gris, R bleu) avec un carré de trig en "
                       "haut à droite ; la courbe se réduit si elle "
                       "déborde du cadre."),
-        "s9": "9. Mode VCO (oscillateur)",
+        "s9":  "9. Mode Env (enveloppe AD(S)R)",
         "vco_desc": ("Le VCO est l'oscillateur du module : sa hauteur suit "
                      "le CV de l'entrée IN 0 (1 V par octave). Il propose "
                      "12 sous-modes : 4 formes de base, modulables en "
@@ -208,7 +208,7 @@ TEXT = {
         "vco_morph": ("Le sous-mode « tri morph » fait glisser la forme "
                       "entre le saw inversé et le saw normal (triangle au "
                       "milieu), piloté par IN 1."),
-        "s10": "10. Mode LFO (basses fréquences)",
+        "s10": "10. Mode VCO (oscillateur)",
         "lfo_desc": ("Le LFO est un oscillateur lent de modulation : sa "
                      "fréquence suit le CV de l'entrée IN 0 (1 V par "
                      "octave). Il propose 10 sous-modes : 4 formes de base, "
@@ -239,7 +239,7 @@ TEXT = {
                       "sortie pulse à la fréquence du LFO, utilisable comme "
                       "clock. « random » : valeur aléatoire tirée à chaque "
                       "cycle, lissée par IN 1."),
-        "s11": "11. Mode Phaser (all-pass balayé)",
+        "s11": "11. Mode LFO (basses fréquences)",
         "ph_desc": ("Le Phaser module la phase du signal de l'entrée IN 0 "
                     "avec un réseau de 8 all-pass en cascade dont le "
                     "balayage est fait par un LFO triangle interne. La "
@@ -257,7 +257,26 @@ TEXT = {
         "ph_tip": ("Astuce : un VCO en amont + phaser à mi-profondeur "
                    "donne des lead « talkers » ; avec le LFO du module sur "
                    "IN 1, le phaser se balaye tout seul à la vitesse du LFO."),
-        "s12": "12. Mode Calibration (mise en service)",
+        "s12": "12. Mode Phaser (all-pass balayé)",
+        "ch_desc": ("Le Chorus épaissit le signal de l'entrée IN 0 avec 4 "
+                    "voix légèrement décalées, pilotées par un LFO sinus "
+                    "interne, dans le style du Juno-106. Les deux sorties "
+                    "forment une stéréo : la largeur « respire » au rythme "
+                    "du balayage."),
+        "ch_in0": "IN 0 : signal audio à choruser.",
+        "ch_in1": ("IN 1 : CV de width (profondeur du balayage). Brancher "
+                   "un LFO module dessus pour une largeur qui « danse »."),
+        "ch_rate": ("Potard rose (haut-droite) : vitesse du balayage, "
+                    "0 Hz à ~6 Hz."),
+        "ch_time": ("Potard jaune (bas-gauche) : délai de base, ~5 ms à "
+                    "~30 ms (sens horaire = plus large)."),
+        "ch_mix": ("Potard bleu (bas-droite) : mix sec/mouillé "
+                   "(0 = signal sec, pas d'effet)."),
+        "ch_tip": ("Astuce : brancher les deux sorties (OUT 0 + OUT 1) en "
+                   "stéréo. À width = 0 les deux sorties sont identiques "
+                   "(mono exact). Un VCO ou une nappe en amont, Time vers "
+                   "20 ms, donne un son « gros » vintage."),
+        "s13": "13. Mode Chorus (épaississement stéréo)",
         "cal_desc": ("Le mode Calibration sert à la mise en service et au "
                      "diagnostic : tensions de référence, passages "
                      "bruts, tonalité de référence et calibration des "
@@ -349,7 +368,7 @@ TEXT = {
         "io_out": "OUT 0 / OUT 1: outputs, identical (duplicated mono signal).",
         "io_warn": ("Warning: connect standard Eurorack signals (-10/+10 V). "
                     "Do not exceed this range on the inputs."),
-        "s4": "4. VCA mode (voltage-controlled attenuator)",
+        "s4":  "4. Calibration mode (setup)",
         "vca_desc": ("The VCA multiplies the IN 0 signal by a gain "
                      "controlled by the CV on IN 1. The gain is between 0 "
                      "and 1 (no amplification)."),
@@ -364,7 +383,7 @@ TEXT = {
         "vca_smooth": ("The gain is smoothed (a few milliseconds attack): "
                        "gate edges produce no clicks, even on a continuous "
                        "signal."),
-        "s5": "5. VCF mode (resonant low-pass filter)",
+        "s5":  "5. VCA mode (voltage-controlled attenuator)",
         "vcf_desc": ("The VCF filters the IN 0 signal: frequencies above the "
                      "cutoff are attenuated, with an adjustable resonance "
                      "peak (the « ring » effect)."),
@@ -385,7 +404,7 @@ TEXT = {
                      "(steeper slope) + a slight distortion on the attacks "
                      "(the « Moog » sound, grunt on square waves)."),
         "vcf_subt": "Sub-mode « test »: raw passthrough (development tool).",
-        "s6": "6. Delay mode (echo)",
+        "s6":  "6. VCF mode (resonant low-pass filter)",
         "del_desc": ("The Delay repeats the IN 0 signal at regular intervals; "
                      "the repeats decay and progressively darken (soft, "
                      "non-metallic character)."),
@@ -397,7 +416,7 @@ TEXT = {
                    "(0 V = pot value, ±5 V = ±~23 ms)."),
         "del_tip": ("Tip: a high-resonance VCF upstream, followed by this "
                     "delay, gives very musical slow self-oscillation pads."),
-        "s7": "7. Noise mode (white noise)",
+        "s7":  "7. Delay mode (echo)",
         "noi_desc": ("The generator produces white noise. Its level is set "
                      "by the yellow pot, and it can be opened/closed with a "
                      "CV control (gate)."),
@@ -408,7 +427,7 @@ TEXT = {
                     "gives bursts of noise."),
         "noi_in1": ("IN 1 input: darkens the noise (0 V = white, "
                     "+5 V = low « wind » noise)."),
-        "s8": "8. Env mode (AD(S)R envelope)",
+        "s8":  "8. Noise mode (white noise)",
         "env_desc": ("Envelope generator: a gate on IN 0 (threshold "
                      "~ +2.3 V) triggers Attack - Decay - Sustain - "
                      "Release. Linear transitions, output 0 to +5 V."),
@@ -430,7 +449,7 @@ TEXT = {
                       "yellow, S grey, R blue) with a trig square in the "
                       "top-right corner; the curve shrinks when it would "
                       "overflow the frame."),
-        "s9": "9. VCO mode (oscillator)",
+        "s9":  "9. Env mode (AD(S)R envelope)",
         "vco_desc": ("The VCO is the module's oscillator: its pitch follows "
                      "the IN 0 input CV (1 V per octave). It offers 12 "
                      "sub-modes: 4 base waveforms, amplitude- or "
@@ -457,7 +476,7 @@ TEXT = {
         "vco_morph": ("The « tri morph » sub-mode slides the shape between "
                       "reverse saw and saw (triangle in the middle), "
                       "driven by IN 1."),
-        "s10": "10. LFO mode (low frequencies)",
+        "s10": "10. VCO mode (oscillator)",
         "lfo_desc": ("The LFO is a slow modulation oscillator: its rate "
                      "follows the CV on input IN 0 (1 V per octave). It "
                      "offers 10 sub-modes: 4 base waveforms, plus duty "
@@ -487,7 +506,7 @@ TEXT = {
                       "zero (tempo-locked wobble). « clock »: pulse output "
                       "at the LFO rate, usable as a clock. « random »: a "
                       "new random value each cycle, smoothed by IN 1."),
-        "s11": "11. Phaser mode (swept all-pass)",
+        "s11": "11. LFO mode (low frequencies)",
         "ph_desc": ("The Phaser modulates the phase of the IN 0 signal with "
                     "a network of 8 cascaded all-pass filters, swept by an "
                     "internal triangle LFO. The dry/wet sum creates a notch "
@@ -504,7 +523,25 @@ TEXT = {
         "ph_tip": ("Tip: a VCO upstream + phaser at mid depth gives "
                    "« talking » leads; with the module LFO on IN 1 the "
                    "phaser sweeps itself at the LFO rate."),
-        "s12": "12. Calibration mode (setup)",
+        "s12": "12. Phaser mode (swept all-pass)",
+        "ch_desc": ("The Chorus thickens the IN 0 signal with 4 slightly "
+                    "delayed voices, driven by an internal sine LFO, in "
+                    "the style of the Juno-106. The two outputs form a "
+                    "stereo pair: the width « breathes » at the sweep "
+                    "rate."),
+        "ch_in0": "IN 0: audio signal to chorus.",
+        "ch_in1": ("IN 1: width CV (sweep depth). Connect the module LFO "
+                   "here for a width that « dances »."),
+        "ch_rate": ("Pink pot (top-right): sweep rate, 0 Hz to ~6 Hz."),
+        "ch_time": ("Yellow pot (bottom-left): base delay, ~5 ms to ~30 ms "
+                    "(clockwise = wider)."),
+        "ch_mix": ("Blue pot (bottom-right): dry/wet mix (0 = dry signal, "
+                   "no effect)."),
+        "ch_tip": ("Tip: use both outputs (OUT 0 + OUT 1) in stereo. At "
+                   "width = 0 the two outputs are identical (exact mono). "
+                   "A VCO or pad upstream, Time near 20 ms, gives a thick "
+                   "vintage sound."),
+        "s13": "13. Chorus mode (stereo thickening)",
         "cal_desc": ("The Calibration mode is for setup and diagnostics: "
                      "reference voltages, pass-through, a reference tone "
                      "and pot calibration. It does not make musical sound."),
@@ -910,6 +947,13 @@ def build_pdf(lang, marker_ids, out_path):
         pdf.multi_cell(0, 5.5, t)
         pdf.ln(1)
 
+    def logo(name, w=75):
+        # full mode logo (icon + name, 240x60, 4:1) in the mode color,
+        # left-aligned under the section title
+        pdf.set_x(pdf.l_margin)
+        pdf.image(os.path.join(HERE, "logos", name), w=w)
+        pdf.ln(w / 4.0 + 3)
+
     # pictogram colors (firmware theme, src/res/colors.h)
     PICTO = {
         "pink":   (255, 51, 153),
@@ -1031,8 +1075,24 @@ def build_pdf(lang, marker_ids, out_path):
     bullet(T["io_out"])
     para(T["io_warn"])
 
+    # ---- Calibration (setup: first thing to do, even if last in the menu)
+    h1_module(T["s4"], 147)
+    logo("cal.png")
+    para(T["cal_desc"])
+    bullet(T["cal_refs"])
+    bullet(T["cal_in"])
+    bullet(T["cal_thru"])
+    bullet(T["cal_tone"])
+    bullet(T["cal_manual"])
+    para(T["cal_procedure"])
+    bullet(T["cal_ur"])
+    bullet(T["cal_lr"])
+    bullet(T["cal_ll"])
+    para(T["cal_ram"])
+
     # ---- VCA
-    h1_module(T["s4"], 80)
+    h1_module(T["s5"], 102)
+    logo("vca.png")
     para(T["vca_desc"])
     bullet(T["vca_in0"])
     bullet(T["vca_in1"])
@@ -1041,7 +1101,8 @@ def build_pdf(lang, marker_ids, out_path):
     para(T["vca_smooth"])
 
     # ---- VCF
-    h1_module(T["s5"], 120)
+    h1_module(T["s6"], 142)
+    logo("vcf.png")
     para(T["vcf_desc"])
     bullet(T["vcf_cutoff"])
     bullet(T["vcf_reso"])
@@ -1052,7 +1113,8 @@ def build_pdf(lang, marker_ids, out_path):
     para(T["vcf_subt"])
 
     # ---- Delay
-    h1_module(T["s6"], 80)
+    h1_module(T["s7"], 102)
+    logo("dly.png")
     para(T["del_desc"])
     bullet(T["del_mix"])
     bullet(T["del_len"])
@@ -1060,14 +1122,16 @@ def build_pdf(lang, marker_ids, out_path):
     para(T["del_tip"])
 
     # ---- Noise
-    h1_module(T["s7"], 65)
+    h1_module(T["s8"], 87)
+    logo("rnd.png")
     para(T["noi_desc"])
     bullet(T["noi_lvl"])
     bullet(T["noi_in0"])
     bullet(T["noi_in1"])
 
     # ---- Env
-    h1_module(T["s8"], 120)
+    h1_module(T["s9"], 142)
+    logo("env.png")
     para(T["env_desc"])
     bullet(T["env_in0"])
     bullet(T["env_in1"])
@@ -1079,7 +1143,8 @@ def build_pdf(lang, marker_ids, out_path):
     para(T["env_scope"])
 
     # ---- VCO (with waveform illustrations)
-    h1_module(T["s9"], 160)
+    h1_module(T["s10"], 182)
+    logo("vco.png")
     para(T["vco_desc"])
     bullet(T["vco_in0"])
     bullet(T["vco_in1"])
@@ -1109,7 +1174,8 @@ def build_pdf(lang, marker_ids, out_path):
     para(T["vco_morph"])
 
     # ---- LFO (with waveform illustrations)
-    h1_module(T["s10"], 125)
+    h1_module(T["s11"], 147)
+    logo("lfo.png")
     para(T["lfo_desc"])
     bullet(T["lfo_in0"])
     bullet(T["lfo_in1"])
@@ -1139,7 +1205,8 @@ def build_pdf(lang, marker_ids, out_path):
     para(T["lfo_notes"])
 
     # ---- Phaser
-    h1_module(T["s11"], 80)
+    h1_module(T["s12"], 102)
+    logo("phs.png")
     para(T["ph_desc"])
     bullet(T["ph_in0"])
     bullet(T["ph_in1"])
@@ -1148,19 +1215,17 @@ def build_pdf(lang, marker_ids, out_path):
     bullet(T["ph_mix"])
     para(T["ph_tip"])
 
-    # ---- calibration
-    h1_module(T["s12"], 125)
-    para(T["cal_desc"])
-    bullet(T["cal_refs"])
-    bullet(T["cal_in"])
-    bullet(T["cal_thru"])
-    bullet(T["cal_tone"])
-    bullet(T["cal_manual"])
-    para(T["cal_procedure"])
-    bullet(T["cal_ur"])
-    bullet(T["cal_lr"])
-    bullet(T["cal_ll"])
-    para(T["cal_ram"])
+    # ---- Chorus
+    h1_module(T["s13"], 112)
+    logo("ch.png")
+    para(T["ch_desc"])
+    bullet(T["ch_in0"])
+    bullet(T["ch_in1"])
+    bullet(T["ch_rate"])
+    bullet(T["ch_time"])
+    bullet(T["ch_mix"])
+    para(T["ch_tip"])
+
 
 
     pdf.output(out_path)

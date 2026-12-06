@@ -104,6 +104,7 @@
 #include "modules/module_lfo.h"
 #include "modules/module_cal.h"
 #include "modules/module_phaser.h"
+#include "modules/module_chorus.h"
 
 #include "lib/menu.h"
 #include "lib/scope.h"
@@ -130,6 +131,7 @@ module_vca vca ;
 module_lfo lfo ;
 module_cal cal ;
 module_phaser phaser ;
+module_chorus chorus ;
 
 scope ch0(chan0Color);
 scope ch1(chan1Color);
@@ -358,6 +360,13 @@ void OnTimer()
       addScope(ADC.anRaw[0], tmp * 2 - 2048, 1);                            // store levels in scope buffer (amplifies oscillator output 2x)
       break;
 
+    // -------------------------- Chorus ---------------------------------
+    case modeChorus:                                                        // Chorus (stereo, 4 detuned voices, sine swept)
+      tmp = chorus.process(ADC.anRaw[0], ADC.anAvg[2], ADC.anAvg[4], ADC.anAvg[3], ADC.anRaw[1]); // in0, rate, time, mix, cv
+      DACS.dac_out(tmp, chorus.outR);                                       // stereo: OUT0 = L, OUT1 = R
+      addScope(ADC.anRaw[0], tmp * 2 - 2048, 1);                            // store levels in scope buffer (amplifies oscillator output 2x)
+      break;
+
     // -------------------------- Calibration ----------------------------
     case modeCalibrate:                                     // see module_cal.h for the sub-modes
       {
@@ -553,6 +562,15 @@ int main() {
             Menu.subMenuTxt   = phaser.subMenuText ;
             Menu.subMenuMax   = phaserSubMenuMax ;
             Menu.potsName     = phaser.potsName  ;
+            break ;
+          case modeChorus:
+            needScope    = 1 ;
+            Menu.logoImage    = chorusImage ;
+            Menu.imgSize      = sizeof(chorusImage) ;
+            Menu.subModeColor = chorusColor ;
+            Menu.subMenuTxt   = chorus.subMenuText ;
+            Menu.subMenuMax   = chorusSubMenuMax ;
+            Menu.potsName     = chorus.potsName  ;
             break ;
           case modeNoise:
             needScope    = 1 ;

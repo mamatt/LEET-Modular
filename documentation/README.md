@@ -77,17 +77,21 @@ logiciellement sans toucher au hardware.
 
 `modeVCO`..`modeCalibrate` (`res/modes.h`) :
 
-| ID | Mode | Doc |
-|----|------|-----|
-| 1 | VCO — oscillateur (sin/carré/saw/triangle, AM/FM/pw/morph/3x) | [modules/vco.md](modules/vco.md) |
-| 2 | VCA — atténuateur piloté en tension | [modules/vca.md](modules/vca.md) |
-| 3 | VCF — filtre résonant (2/4 pôles) | [modules/vcf.md](modules/vcf.md) |
-| 4 | LFO — basses fréquences (10 sous-modes : sine/square/saw/triangle FM, duty, morph, 3x, sync, clock, random) | [modules/lfo.md](modules/lfo.md) |
-| 5 | Env — enveloppe AD(S)R (gate + A/D/R linéaires, sustain fixe, OUT 1 = env × CV) | [modules/env.md](modules/env.md) |
-| 6 | Delay — écho / répétition | [modules/delay.md](modules/delay.md) |
-| 7 | Noise — générateur de bruit blanc (gate + assombrissement CV) | [modules/noise.md](modules/noise.md) |
-| 8 | Phaser — all-pass balayé (8 stades, notch mobile, sweep LFO interne) | [modules/phaser.md](modules/phaser.md) |
-| 9 | Calibrate — mise en service (tensions de référence, tonalités, calibration potards) — **toujours dernier** (setup) | [modules/calibration.md](modules/calibration.md) |
+> **Cal en tête** : c'est le mode à faire **en premier** à la mise en service
+> (calibration des potards), même s'il est **toujours dernier** dans le menu.
+
+| Logo | ID | Mode | Doc |
+|------|----|------|-----|
+| ![](../firmware/tools/in-cal.png) | 10 | Calibrate — mise en service (tensions de référence, tonalités, calibration potards) — **toujours dernier** dans le menu (setup) | [modules/calibration.md](modules/calibration.md) |
+| ![](../firmware/tools/in-vco.png) | 1 | VCO — oscillateur (sin/carré/saw/triangle, AM/FM/pw/morph/3x) | [modules/vco.md](modules/vco.md) |
+| ![](../firmware/tools/in-vca.png) | 2 | VCA — atténuateur piloté en tension | [modules/vca.md](modules/vca.md) |
+| ![](../firmware/tools/in-vcf.png) | 3 | VCF — filtre résonant (2/4 pôles) | [modules/vcf.md](modules/vcf.md) |
+| ![](../firmware/tools/in-lfo.png) | 4 | LFO — basses fréquences (10 sous-modes : sine/square/saw/triangle FM, duty, morph, 3x, sync, clock, random) | [modules/lfo.md](modules/lfo.md) |
+| ![](../firmware/tools/in-env.png) | 5 | Env — enveloppe AD(S)R (gate + A/D/R linéaires, sustain fixe, OUT 1 = env × CV) | [modules/env.md](modules/env.md) |
+| ![](../firmware/tools/in-dly.png) | 6 | Delay — écho / répétition | [modules/delay.md](modules/delay.md) |
+| ![](../firmware/tools/in-rnd.png) | 7 | Noise — générateur de bruit blanc (gate + assombrissement CV) | [modules/noise.md](modules/noise.md) |
+| ![](../firmware/tools/in-phs.png) | 8 | Phaser — all-pass balayé (8 stades, notch mobile, sweep LFO interne) | [modules/phaser.md](modules/phaser.md) |
+| ![](../firmware/tools/in-ch.png) | 9 | Chorus — 4 voix stéréo sur DDL partagée (LFO sinus, L/R antiphase) | [modules/chorus.md](modules/chorus.md) |
 
 > ⚠️ **Persistance en pause** : pendant la phase de rework mode par mode, la
 > persistance du mode courant (main + sub) est **désactivée** dans `main.cpp`
