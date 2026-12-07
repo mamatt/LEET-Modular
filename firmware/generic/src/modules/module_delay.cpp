@@ -11,41 +11,56 @@ extern "C"
     cv     = CV input 1 (anRaw[1], 2048 = 0V) : modulates the delay time
              (0 V = pot value, +5 V = +~23 ms, -5 V = -~23 ms)
 
-    Fixed-point feedback delay line:
+    Fixed-point feedback delay line (v3):
       - 4096-sample circular buffer, centered on 2048, full 12-bit headroom.
       - The Length pot sets the delay time (~10 ms .. ~92 ms).
-      - A first-order lowpass in the feedback loop darkens each echo, killing
-        the harsh bright ring of the old version.
-      - The feedback gain (= the wet mix) is capped below 1.0 so the echoes
-        always decay. The old version drove the feedback to 1.0 at full Mix,
-        which sustained a self-oscillation ("bruyant").
-      - Every stage is a convex combination, so the output is bounded to
-        0..4095 by construction: no clip, no overflow, no int64, no division,
-        no soft-float.
+      - A first-order lowpass in the feedback loop darkens each echo.
+      - The DRY signal is always at unity (out = x + wet*echo): turning the
+        Mix pot adds echoes WITHOUT attenuating the input. (v1 used a convex
+        dry/wet mix where the dry collapsed to 14.5 % at full Mix; v2 kept
+        the dry at unity but normalized the wet with (1-fb), which made the
+        discrete echo fade out as the Mix grew - "delay not visible" - while
+        a feedback loop is inherently a comb filter: its level varies with
+        the delay time by design, like a 303.)
+      - Feedback fb = min(Mix, 0.854) stays below 1: the tail always decays
+        (no self-oscillation).
+      - Wet = min(Mix, 0.5): capped at half so that with a +-5 V input the
+        output can never overflow (max = x + 0.5*echo <= 2048). With a hotter
+        input at high Mix the line saturates 303-style (musical) and the
+        output clips gently at +-2048.
+      - No int64, no division: fb*echo and wet*echo are bounded by
+        3500*2048 each.
 */
 
 #define DELAY_LP_COEF   1600   // per-echo lowpass: lpCoef/4096 = (1-alpha), -3dB ~ 3.6 kHz
-#define DELAY_MIX_CAP   3500   // max wet/feedback = 0.854 (< 1 -> always decays)
+#define DELAY_FB_CAP    3500   // max feedback = 0.854 (< 1 -> always decays)
+#define DELAY_WET_CAP   2048   // max wet = 0.5 (keeps +-5 V input overflow-free)
 #define DELAY_MIN_SAMP  450    // shortest delay  ~10 ms
 #define DELAY_MAX_SAMP  4095   // longest delay   ~92 ms
 
 uint16_t module_delay::delay(uint16_t sample, uint16_t mix, uint16_t length, uint16_t cv)
 {
-    // Length pot -> delay time in samples.
-    // Channel 3 is inverted in the ADC, so a higher knob position gives a LOWER
-    // anAvg[3]; map (4095-length) so turning the knob clockwise lengthens the
-    // delay, consistent with the Mix pot.
-    uint32_t lp = 4095 - length ;
-
     // CV 1 modulates the delay time: 0 V -> pot value,
-    // +5 V -> +~23 ms, -5 V -> -~23 ms (clamped so delayTime stays < 4096).
-    int32_t cvOff = (int32_t)cv - 2048 ;
-    if (cvOff >  1023) cvOff =  1023 ;
-    if (cvOff < -1023) cvOff = -1023 ;
-    lp += (uint32_t)cvOff ;
+    // +5 V -> +~23 ms, -5 V -> -~23 ms (clamped to +-1023).
+    // The raw CV is one-pole smoothed (tau = 256 samples ~ 5.8 ms, same as
+    // the VCA): an unconnected IN 1 jack floats and its audio-rate jitter
+    // would otherwise wobble the delay time at audio rate (audible hiss).
+    int32_t cvT = (int32_t)cv - 2048 ;
+    if (cvT >  1023) cvT =  1023 ;
+    if (cvT < -1023) cvT = -1023 ;
+    int32_t dlt  = cvT - cvSm ;
+    cvSm += (dlt >> 8) + (dlt > 0) - (dlt < 0) ;
+
+    // Length pot + CV offset -> Q12 position.
+    // The Leng channel is inverted in the ADC, so (4095-length) makes
+    // clockwise = longer. Clamped in SIGNED arithmetic (v1 added cvSm as
+    // uint32, so a negative CV wrapped to a huge value and the delay
+    // snapped to maximum).
+    int32_t lp = (int32_t)(4095 - length) + cvSm ;
+    if (lp < 0)    lp = 0 ;
     if (lp > 4095) lp = 4095 ;
 
-    uint32_t delayTime = DELAY_MIN_SAMP + ((lp * (DELAY_MAX_SAMP - DELAY_MIN_SAMP)) >> 12) ;
+    uint32_t delayTime = DELAY_MIN_SAMP + (((uint32_t)lp * (DELAY_MAX_SAMP - DELAY_MIN_SAMP)) >> 12) ;
 
     // Read the delayed sample (delayTime behind the write head), centered signed.
     uint32_t readPos = (anPos + 4096 - delayTime) & 4095 ;
@@ -53,16 +68,36 @@ uint16_t module_delay::delay(uint16_t sample, uint16_t mix, uint16_t length, uin
 
     // First-order lowpass on the echo path (darkens the tail).
     lpState += ((oldc - lpState) * DELAY_LP_COEF) >> 12 ;
-    int32_t  oldF    = lpState + 2048 ;
-    if (oldF < 0)    oldF = 0 ;
-    if (oldF > 4095) oldF = 4095 ;
+    int32_t  oldF    = lpState ;
+    if (oldF >  2048) oldF =  2048 ;
+    if (oldF < -2048) oldF = -2048 ;
 
-    // Capped wet/dry mix (convex combo -> bounded 0..4095, no clip).
-    uint32_t wetG = mix ; if (wetG > DELAY_MIX_CAP) wetG = DELAY_MIX_CAP ;
-    uint32_t dryG = 4095 - wetG ;
-    uint32_t tmp  = (oldF * wetG + (uint32_t)sample * dryG) >> 12 ;
+    int32_t w = (int32_t)sample - 2048 ;
 
-    anHistory[anPos] = (uint16_t)tmp ;
+    // Feedback gain (capped below 1 so the tail always decays).
+    int32_t fb = mix ;
+    if (fb > DELAY_FB_CAP) fb = DELAY_FB_CAP ;
+
+    // Line write: x + fb*echo (classic feedback delay). The stored level
+    // builds up in the loop and saturates at +-2047 at high Mix with hot
+    // inputs - that IS the 303/606 sound (musical squash), and with normal
+    // +-5 V levels the line stays below the clip until Mix ~75 %.
+    int32_t wline = w + (fb * oldF >> 12) ;
+    if (wline >  2047) wline =  2047 ;
+    if (wline < -2047) wline = -2047 ;
+
+    // Wet = min(Mix, 0.5): the echo never outweighs half the headroom, so a
+    // +-5 V input can never overflow the output; hotter inputs at high Mix
+    // hit the safety clip below (gentle, at the board's +-10 V limit).
+    int32_t wet = mix ;
+    if (wet > DELAY_WET_CAP) wet = DELAY_WET_CAP ;
+
+    // out = x + wet*echo (DRY ALWAYS AT UNITY), safety-clipped at +-2048.
+    int32_t o = w + (wet * oldF >> 12) ;
+    if (o >  2048) o =  2048 ;
+    if (o < -2048) o = -2048 ;
+
+    anHistory[anPos] = (uint16_t)(wline + 2048) ;
     anPos            = (anPos + 1) & 4095 ;
-    return (uint16_t)tmp ;
+    return (uint16_t)(o + 2048) ;
 }

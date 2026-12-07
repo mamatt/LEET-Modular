@@ -34,26 +34,44 @@ réinjectée à intervalle régulier et en décroissance. Contrôle de la durée
   le code applique `(4095 − length)` pour que **sens horaire = écho plus long**,
   cohérent avec le potard Mix.
 - **CV** (`IN 1`) : la durée effectrice = durée du potard + `(CV − 2048)`,
-  offset borné à ±1023 (≈ ±23 ms). **0 V** = valeur du potard, **+5 V** =
-  écho plus long, **−5 V** = écho plus court. L'offset est ajouté au potard
-  avant la conversion en échantillons, borné pour garder `delayTime < 4096`
-  (laise du buffer).
+  offset borné à ±1023 (≈ ±23 ms) puis **lissé one-pole** (tau = 256
+  échantillons ≈ 5,8 ms : un jack IN 1 non branché flotte et son jitter
+  audio-rate ferait otherwise vaciller la durée à la fréquence audio →
+  sifflement). **0 V** = valeur du potard, **+5 V** = écho plus long,
+  **−5 V** = écho plus court. L'offset est ajouté au potard en **arithmétique
+  signée** puis borné 0..4095 (la v1 ajoutait le CV en `uint32` : un CV
+  négatif « wrapait » sur une valeur énorme et la durée sautait au maximum).
 
-### Mix sec/mouillé + feedback (le « bruyant » corrigé)
+### Mix sec/mouillé + feedback (v3 : sec à l'unité, écho croissant)
 
 ```
-wetG = min(mix, 3500)          // feedback plafonné à 0.854
-dryG = 4095 - wetG
-sortie = (echoFiltre × wetG + sample × dryG) >> 12
+fb    = min(mix, 3500)                   // feedback plafonné à 0.854
+wline = clamp(w + (fb × echoFiltre >> 12), ±2047)   // x + fb·echo (303)
+wet   = min(mix, 2048)                   // wet plafonné à 0.5
+sortie = clamp(w + (wet × echoFiltre >> 12), ±2048)
+buffer[writeHead] = wline + 2048
 ```
 
-- **Feedback plafonné à 0,854** (< 1) : les répétitions **décroissent toujours**.
-  L'ancienne version posait `feedback = mix` (jusqu'à 1,0) → à Mix plein le
-  delay s'**auto-oscillait** et clippait à pleine échelle (c'est ce qui faisait
-  « bruyant »). Le plafonnement élimine l'oscillation soutenue.
-- Le cœur est une **combinaison convexe** (poids qui somment à 1) → la sortie
-  est bornée 0..4095 **par construction** : aucun clip, aucun débordement,
-  pas de `int64` ni de division dans le chemin audio.
+- **Sec à l'unité** : `sortie = x + wet·echo`. Le signal d'entrée est
+  **toujours** présent à son niveau d'origine — le potard Mix n'ajoute que
+  des répétitions. (La v1 faisait un mix sec/mouillé convexe : à fond de Mix
+  le sec n'était plus qu'à 14,5 % → « le niveau descend énormément ». La v2
+  gardait le sec à l'unité mais normalisait le wet par `(1−fb)` : plus on
+  montait le Mix, **moins** l'écho discret était audible — « le delay ne
+  semble pas bien visible ».)
+- **Écho = Mix, croissant** : le 1er écho vaut ≈ `wet` de l'entrée
+  (−16 dB à Mix 12,5 % → −6 dB à Mix ≥ 50 %) et la traîne dure plus
+  longtemps quand le Mix monte (feedback plus fort) : comportement
+  classique 303/606.
+- **Feedback plafonné à 0,854** (< 1) : la traîne **décroît toujours**
+  (pas d'auto-oscillation).
+- **Wet plafonné à 0,5** : avec une entrée ±5 V, la sortie ne peut pas
+  déborder (max = x + 0,5·écho ≤ ±2048). Avec une entrée plus chaude à Mix
+  élevé, la **ligne sature à la 303** (écrasement musical, `wline` clampé)
+  et la sortie clippe doucement à ±2048 (±10 V physiques).
+- Note : le delay à feedback est un **peigne résonant** : le niveau d'une
+  note soutenue varie avec la longueur (le phase du peigne change) — c'est
+  le comportement d'un 303, pas un bug.
 
 ### Lowpass dans la boucle (chaud, pas agressif)
 
@@ -74,29 +92,37 @@ lpState += (echo − lpState) × 1600 >> 12       // c = 0.391
 signal    : 12 bits (2048 = 0 V), buffer centré
 coeffs    : point fixe (>> 12)
 LP        : one-pole, c = 1600/4096 = 0.391
-feedback  : plafonné 3500/4095 = 0.854
+feedback  : plafonné 3500/4096 = 0.854
+wet       : min(Mix, 2048) = 0.5
 ```
 
-- **Aucune division, aucun soft-float** (assemblage `mul`/`mulh` uniquement).
-- Budget CPU : ~54 instructions → ~2 % du budget ISR.
-- **Marges** (sim bit-exact, balayage mix × length, carré 440 Hz pleine échelle) :
-  max `|sortie − 2048|` = 2012 < 2048 → **aucun clip**.
+- **Aucune division, aucun soft-float, aucun `int64`** : les produits
+  `fb·echo ≤ 3500·2048` et `wet·echo ≤ 2048·2048` tiennent en int32.
+- **Marges** (sim bit-exact, balayage mix × length) :
+  - signal typique ±5 V (amp 1024) : **aucun clip** à Mix ≤ 50 % ; à Mix
+    plein ~1,4 % d'échantillons clip (crêtes seulement) — acceptable.
+  - signal plus chaud (±7,5 V, amp 1536) : clip à Mix élevé (sortie bornée
+    à ±2048 = ±10 V physiques) → baisser le niveau d'entrée.
 - Init du buffer à **2048** (DC) au démarrage → pas de « ploc » au power-on
   (l'ancienne ligne à zéro jouait une transitoire ~90 ms au démarrage).
 
 ## Formule complète (1 échantillon)
 
 ```
-Leng'    = 4095 - length                            // compensation inversion
-delayT   = 450 + (Leng' × (4095 - 450)) >> 12       // 10..92 ms
-read     = (writeHead - delayT) & 4095
-echoC    = buffer[read] - 2048                       // centré signé
-lpState += ((echoC - lpState) × 1600) >> 12          // lowpass
-echoF    = clamp(lpState + 2048, 0, 4095)
-wetG     = min(mix, 3500)
-dryG     = 4095 - wetG
-sortie   = (echoF × wetG + sample × dryG) >> 12
-buffer[writeHead] = sortie ;  writeHead = (writeHead+1) & 4095
+cvT      = clamp(cv - 2048, −1023, 1023)            // CV durée, borné
+cvSm    += lissage one-pole (tau = 256 echantillons)
+Leng'    = clamp(4095 − length + cvSm, 0, 4095)     // ARITHMETIQUE SIGNEE
+delayT   = 450 + (Leng' × (4095 − 450)) >> 12       // 10..92 ms
+read     = (writeHead − delayT) & 4095
+echoC    = buffer[read] − 2048                       // centré signé
+lpState += ((echoC − lpState) × 1600) >> 12          // lowpass
+echoF    = clamp(lpState, −2048, 2048)
+w        = sample − 2048
+fb       = min(mix, 3500)                          // feedback ≤ 0.854
+wline    = clamp(w + (fb × echoF >> 12), ±2047)    // x + fb·echo (303)
+wet      = min(mix, 2048)                          // wet ≤ 0.5
+sortie   = clamp(w + (wet × echoF >> 12), ±2048)   // x + wet·echo
+buffer[writeHead] = wline + 2048 ;  writeHead = (writeHead+1) & 4095
 ```
 
 ## Repérage écran
@@ -111,10 +137,17 @@ buffer[writeHead] = sortie ;  writeHead = (writeHead+1) & 4095
 
 ## Connaissances
 
-1. **Le « bruyant » = deux causes** : (a) feedback non plafonné → auto-
+1. **Le « bruyant » = trois causes** : (a) feedback non plafonné → auto-
    oscillation + clip à Mix plein ; (b) pas de lowpass dans la boucle → échos
-   brillants. Les deux sont corrigés (plafond 0.854 + LP ~3,6 kHz). Le cœur
-   convexe garantit qu'on ne clippe plus.
+   brillants ; (c) **v1 : le wet mix ÉTAIT le feedback** → boucle quasi à
+   l'unité, dont le gain en régime permanent dépend de la **phase** de la
+   boucle (= longueur de delay × fréquence) : le niveau oscillait de −10 dB à
+   0 dB quand on tournait le Leng (« inexploitable » à certaines longueurs),
+   et le sec n'était plus qu'à 14,5 % à fond de Mix (« niveau qui descend »).
+   La v2 a découplé wet/feedback (sec à l'unité), mais son wet normalisé
+   `(1−fb)·2.5` rendait l'écho **invisible** à Mix élevé (« le delay ne
+   semble pas bien visible ») : la v3 remet un wet croissant = min(Mix, 0.5)
+   et une écriture de ligne `x + fb·echo` (saturation 303 si entrée chaude).
 
 2. **Le potard Leng est le canal ch3 (inversé hardware)** : le code compense
    avec `(4095 − length)`. Si le sens du Leng semble inversé sur un PCB,
@@ -125,9 +158,14 @@ buffer[writeHead] = sortie ;  writeHead = (writeHead+1) & 4095
    → deux buffers de 8 Ko, dont un jamais utilisé. Consolidé en un seul membre
    (RAM totale 65 % → 40 %).
 
-4. **Mix = feedback ET mix** : un seul potard contrôle à la fois la part de
-   répétition et le feedback (classique « echo + feedback coupled »). Pour un
-   feedback indépendant il faudra casser ce couplage (voir améliorations).
+4. **Mix = feedback ET wet (v3)** : un seul potard contrôle à la fois le
+   feedback de la boucle (plafonné 0,854) et le wet (plafonné 0,5). Les deux
+   plafonds jouent des rôles différents : le feedback plafonné garde la boucle
+   stable (décroissance garantie), le wet plafonné garantit qu'une entrée
+   ±5 V ne peut jamais faire déborder la sortie. À Mix élevé et entrée
+   chaude, c'est la **ligne** qui sature en premier (écrasement 303, musical)
+   plutôt que la sortie. Pour un feedback indépendant il faudra casser ce
+   couplage (voir améliorations).
 
 5. **Longueur max limitée par la RAM** : 4096 échantillons = ~92 ms. Le buffer
    est le plus gros bloc de RAM ; l'étendre coûte 2 Ko par 4096 échantillons.
@@ -136,10 +174,16 @@ buffer[writeHead] = sortie ;  writeHead = (writeHead+1) & 4095
 
 - **Durée** : IN 0 = impulsion / carré court, Leng à 0 puis à 100 % →
   l'interval d'écho doit passer de ~10 ms à ~92 ms.
+- **Mix ne casse pas le sec** : à fond de Mix, le signal d'origine doit être
+  toujours audible à son niveau (la v1 le ramenait à 14,5 %).
+- **Écho visible et croissant** : impulsion / note courte, Mix de 0 à 100 % →
+  le 1er écho doit **grossir** régulièrement (la v2 le faisait s'estomper).
 - **Décroissance** : impulsion, Mix ~75 % → les échos doivent **s'éteindre**
   (pas de répétition indéfinie).
 - **Anti-bruit** : Mix à fond → le delay doit rester **stable** (pas de
   « grésillement » / auto-oscillation), les échos assombri par le LP.
+- **CV négatif** : IN 1 = −5 V → la durée raccourcit (la v1 sautait à la
+  durée max, wrap uint32).
 - **Power-on** : au démarrage, pas de « ploc » transitoire (buffer init à DC).
 
 ## Améliorations à prévoir (suite)
@@ -150,7 +194,5 @@ buffer[writeHead] = sortie ;  writeHead = (writeHead+1) & 4095
   pour un potard de feedback dédié (nécessite un 4ᵉ potard ou un CV).
 - **Ping-pong stéréo** : alternance des échos sur OUT 0 / OUT 1 (nécessite un
   second buffer ou un flag de parité + 2 lueurs de phase).
-- **CV sur duration** : piloter la durée par une entrée CV (ping / time-stretch
-  sur gate).
 - **Modulation / tape-echo** : wobble de la durée (chirp) pour un rendu
   « cassette ».

@@ -25,5 +25,6 @@ class module_delay
         uint16_t anHistory[4096]; // delay line, centered 0..4095 (DC = 2048). 8192 bytes.
         uint16_t anPos;           // write head, 0..4095 (power-of-2 wrap)
         int32_t  lpState;         // echo-path lowpass state, signed centered (DC = 0)
+        int32_t  cvSm;            // smoothed IN 1 time CV (kills jack noise)
 };
 #endif
