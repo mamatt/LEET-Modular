@@ -102,14 +102,16 @@ bouton (encodeur) :
   push at low detent      (instruction : low / high / restart)
   ```
 
-#### Persistance (prévue, non implémentée)
+#### Persistance (MT.1.0.0)
 
-L'état `module_cal::potCal` (min/max × 3 pots) est **en RAM** : perdu au
-prochain redémarrage. La page config flash (`lib/config.h`, dernier 512 o) a
-sa **layout v2 réservée** : `[magic][mainSub][version][potcal min×3][potcal
-max×3][checksum]` (2 mots de plus que v1, `CFG_VERSION` à passer à 2,
-checksum étendu). Le `TODO (v2)` dans `config::load/save` pointe là — rien
-n'est écrit en flash pour l'instant.
+L'état `module_cal::potCal` (min/max × 3 pots) est **persisté en flash**
+avec le reste de la configuration (mode + sous-mode) : sauvegarde manuelle
+par appui long ≥ 5 s sur l'encodeur, restauration au boot
+(voir « Configuration persistante (flash) » dans le README des docs).
+Seul le `state` (étape de capture) n'est **pas** persisté : l'UI de
+calibration repart toujours à « set min ». Layout flash v2
+(`lib/config.h`) : 7 mots, 2 mots de plus que v1 (potcal min/max packés 2 ×
+uint16 par mot), `CFG_VERSION = 2`, checksum étendu aux 6 mots.
 
 ## Numérique
 
