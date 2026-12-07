@@ -59,7 +59,8 @@
 #define defaultMain modeVCA
 #define defaultSub  mode_VCA
 
-#define version "0.9.0"
+#define version "MT.1.0.0"
+#define hw_version "1.0" // rev1 PCB (pcb_version 1)
 //=====================================================================================================
 // End Config Section
 //=====================================================================================================
@@ -108,6 +109,7 @@
 
 #include "lib/menu.h"
 #include "lib/scope.h"
+#include "lib/config.h"
 
 extern "C" { 
   #include "gd32vf103.h" 
@@ -151,6 +153,13 @@ scope ch1old(blackColor);
 volatile int dispPos = 0; // counter for scope column (update screen when dispPos == 240)
 uint8_t scopeTrig = 0;    // flag to init scope sampling
 uint8_t cvOut = CVOut ;   // use dac0 as cv for vco?
+
+// manual save (encoder long press): the ISR sets saveRequested, the main loop
+// runs the whole sequence (fade, flash write, fade, message). uiLocked masks
+// the encoder for the duration of the sequence.
+config cfg ;
+volatile uint8_t saveRequested = 0 ;
+volatile uint8_t uiLocked      = 0 ;
 
 
 
@@ -424,9 +433,12 @@ void OnTimer()
 
   // TODO: check if it can't be moved to the main loop to keep audio loop from jitters
   char encoderValue = Encoder.get() ;
+  if (uiLocked)
+    encoderValue = 0 ;    // masked during the save sequence (see main loop)
   switch  (encoderValue) {
     case cw : Menu.prev() ; break ;
     case cc : Menu.next() ; break ;
+    case 'L' : saveRequested = 1 ; break ;  // 5 s long press -> manual save
     case 'S':
       // in a "pot cal" sub-mode the button captures the pot detent instead
       // of switching the menu (main <-> sub select)
@@ -450,6 +462,35 @@ int main() {
   Menu.mainMode = defaultMain ;      // main mode VCO / VCA / VCF / ....
   Menu.subMode  = defaultSub ;       // sub mode : sine_am / triangle_fm / etc ....
 
+  // restore the manual-saved config (main+sub mode, pot calibration).
+  // A long encoder press saves; see the save sequence in the main loop.
+  cfg.load() ;
+  if (cfg.valid && cfg.mainMode >= modeVCO && cfg.mainMode <= maxMode) {
+    // reject an out-of-range subMode (e.g. firmware changed the sub-modes
+    // since the save) -> fall back to the first sub-mode of that mode
+    uint8_t subMax = 0 ;
+    switch (cfg.mainMode) {
+      case modeVCO       : subMax = vcoSubMenuMax     ; break ;
+      case modeVCA       : subMax = vcaSubMenuMax     ; break ;
+      case modeVCF       : subMax = vcfSubMenuMax     ; break ;
+      case modeLFO       : subMax = lfoSubMenuMax     ; break ;
+      case modeEnv       : subMax = envSubMenuMax     ; break ;
+      case modeDelay     : subMax = delaySubMenuMax   ; break ;
+      case modePhaser    : subMax = phaserSubMenuMax  ; break ;
+      case modeChorus    : subMax = chorusSubMenuMax  ; break ;
+      case modeNoise     : subMax = noiseSubMenuMax   ; break ;
+      case modeCalibrate : subMax = calSubMenuMax     ; break ;
+    }
+    if (subMax && cfg.subMode >= subMax) cfg.subMode = 0 ;
+    Menu.mainMode = cfg.mainMode ;
+    Menu.subMode  = cfg.subMode  ;
+    for (uint8_t i = 0; i < 3; i++) {
+      cal.potCal.min[i] = cfg.potMin[i] ;
+      cal.potCal.max[i] = cfg.potMax[i] ;
+    }
+    // potCal.state stays 0 (take min): the capture UI always starts fresh
+  }
+
 
   SPI.begin();
   stk.begin(1000);
@@ -462,11 +503,13 @@ int main() {
   
   Display.begin(&SPI);
 
-  // Welome screen
-  sprintf(str,version) ;
+  // Welcome screen
   Display.showImg(img_1337, sizeof(img_1337), 0, 50, 240, 86, welcomeUpperColor);
   Display.showImg(img_modular, sizeof(img_modular), 0, 150, 240, 32, welcomeLowerColor);
-  Display.putStr(str,80,220,welcomeUpperColor,blackColor);
+  sprintf(str, "FW: %s", version);
+  Display.putStr(str,72,204,welcomeUpperColor,blackColor);
+  sprintf(str, "HW: %s", hw_version);
+  Display.putStr(str,92,220,welcomeUpperColor,blackColor);
   stk.delay(2000);
 
   //clean screen
@@ -490,6 +533,51 @@ int main() {
     const uint8_t curMain = Menu.mainMode ;
     const uint8_t curSub  = Menu.subMode  ;
     const bool calPot = (curMain == modeCalibrate && curSub >= mode_pot_cal_UR) ;
+
+    // ---------------- manual save (encoder long press, see OnTimer) --------
+    // Runs here, in the main loop: the flash page erase stalls the CPU for
+    // tens of ms (no code fetch), so the audio is faded to 0V first (the DAC
+    // holds the last sample = silence) and faded back after. uiLocked freezes
+    // the screen AND the encoder (see the OnTimer switch) for the whole
+    // sequence, "CONFIG SAVED" is shown for 2 s, then the scope band is
+    // cleared and the normal redraw takes over.
+    if (saveRequested) {
+      saveRequested = 0 ;
+      uiLocked = 1 ;
+      DACS.fadeTargetQ15 = 0 ;                    // fade out the audio
+      while (DACS.fadeQ15 != 0) { }               // ~6 ms, the audio ISR steps it
+      cfg.save(Menu.mainMode, Menu.subMode,
+               cal.potCal.min, cal.potCal.max) ;  // SLOW: flash erase + program
+      DACS.fadeTargetQ15 = 32768 ;                // fade in (unity)
+      while (DACS.fadeQ15 != 32768) { }
+      Display.fillRectangle(0, 108, 240, 24, blackColor) ;
+      Display.putStr("CONFIG SAVED", 72, 112, whiteColor, blackColor) ;
+      stk.delay(2000) ;                           // the audio ISR keeps running
+      // full redraw (not just clearing the message band): the band covers
+      // the scope frame (drawn once by drawSkel) and the scope / cal area,
+      // which the per-frame update only repaints as a 1 px trace line - a
+      // plain black fill would leave the frame broken and a dead stripe
+      Menu.drawSkel(Display) ;                    // clears screen, logo, frame
+      Menu.drawPotsName(Display) ;                // pot labels
+      Menu.drawSubmode(Display) ;                 // submenu band + text
+      if (curMain == modeEnv)
+        env.reset() ;                             // force a full envelope redraw
+      uiLocked = 0 ;
+    }
+
+    // long-press feedback: the 4 px bar under the submenu label appears after
+    // 1 s of hold (a quick menu click never shows it) and fills over the next
+    // 4 s; the save sequence above starts when it's full (5 s). It is drawn
+    // every frame so it tracks the hold; y=76..80 is inside the black submenu
+    // band (60..80), below the 16 px text, clear of the scope (y>=96)
+    uint8_t holdPct = 0 ;
+    if (uiLocked)
+      holdPct = 100 ;
+    else if (Encoder.held())
+      holdPct = Encoder.holdPct() ;
+    Display.fillRectangle(0, 76, 240, 4, blackColor) ;
+    if (holdPct)
+      Display.fillRectangle(0, 76, (uint16_t)holdPct * 240u / 100u, 4, whiteColor) ;
 
 
     if (curMain != oldMainMode) {
