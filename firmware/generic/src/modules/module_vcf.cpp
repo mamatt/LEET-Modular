@@ -62,11 +62,6 @@ static const int32_t vcfInv2Q4[256] = {   // 4-pole : Q/2 = 0.5 .. 4
 #include "vcf_inv2q4.inc"
 };
 
-// r = sqrt(1 - u), u = i/512, Q23 (512 entries)
-static const int32_t vcfSqrtTab[512] = {
-#include "vcf_sqrt.inc"
-};
-
 // wobble depth in cutoff steps (4 .. 19), indexed by reso
 static const int8_t  vcfWobDepth[256] = {
 #include "vcf_wobdepth.inc"
@@ -93,8 +88,15 @@ static inline void vcfCoeffs(uint8_t idx, int32_t inv2Q,
 {
     // u = sin(w0)/(2Q), Q23  (0 <= u < 1)
     int32_t u = (int32_t)(((int64_t)vcfSinW0[idx] * inv2Q) >> 23);
-    // r = sqrt(1 - u), Q23  (u>>14 = u*512, in range 0..511)
-    int32_t r = vcfSqrtTab[u >> 14];
+    // Pole radius r = 1 - sin(w0)/(2Q) = 1 - u (RBJ-style, peak gain ~= Q).
+    // The OLD code used r = sqrt(1 - u) which is only ~= 1 - u/2 for small u:
+    // it doubled the effective Q (~24 dB peak instead of the documented 18 dB,
+    // audibly noisier / more saturated) AND - worse - u was quantised to
+    // u>>14, which rounds to 0 at low cutoffs so r became EXACTLY 1.0: the poles
+    // sat on the unit circle and the filter self-oscillated (measured 2400x /
+    // 68 dB peak, clipped "flat" scope). Using u at full Q23 precision keeps
+    // r strictly inside the unit circle at every cutoff.
+    int32_t r = VCF_S23 - u;
     *a1 = (int32_t)(((int64_t)r * (vcfCosW0[idx] << 1)) >> 23);   // 2 r cos
     *a2 = (int32_t)(((int64_t)r * r) >> 23);                      // r^2
     *b0 = (VCF_S23 - *a1 + *a2) >> 2;                             // (1+a1+a2)/4
@@ -123,6 +125,20 @@ static inline int32_t vcfIn15(uint16_t sample)
     return ((int32_t)sample - 2048) << 3;
 }
 
+// IN 1 CV -> cutoff. One-pole smoothed (tau = 256 samples ~ 5.8 ms, same as
+// the VCA): an unconnected IN 1 jack floats and its audio-rate jitter would
+// otherwise wobble the cutoff at audio rate (audible hiss).
+static inline uint16_t vcfCutoff(module_vcf *m, uint16_t cutoff, uint16_t cv)
+{
+    int32_t cvT = ((int32_t)cv - 2048) >> 4;                    // +-4 octaves
+    int32_t dlt = cvT - m->cvSm;
+    m->cvSm += (dlt >> 8) + (dlt > 0) - (dlt < 0);
+    int32_t cf = (int32_t)cutoff + m->cvSm;
+    if (cf < 0)    cf = 0;
+    if (cf > 4095) cf = 4095;
+    return (uint16_t)cf;
+}
+
 // Q15-ish filter out -> 12-bit DAC. Nominal full scale = +-2048 in (y>>2).
 static inline uint16_t vcfOut12(int32_t y)
 {
@@ -139,8 +155,9 @@ static inline void vcfTrig(module_vcf *m, uint16_t sample)
 }
 
 // ================= 2-pole : classic resonant low-pass (no drive) ============
-uint16_t module_vcf::r2pole1(uint16_t sample, uint16_t cutoff, uint16_t resonance)
+uint16_t module_vcf::r2pole1(uint16_t sample, uint16_t cutoff, uint16_t resonance, uint16_t cv)
 {
+    cutoff = vcfCutoff(this, cutoff, cv);
     int32_t in15 = vcfIn15(sample);
     int32_t xq   = in15 >> 1;                                  // 1 headroom bit
 
@@ -159,8 +176,9 @@ uint16_t module_vcf::r2pole1(uint16_t sample, uint16_t cutoff, uint16_t resonanc
 }
 
 // ================= 4-pole moog : two cascaded biquads + slope drive =========
-uint16_t module_vcf::r4pole1(uint16_t sample, uint16_t cutoff, uint16_t resonance)
+uint16_t module_vcf::r4pole1(uint16_t sample, uint16_t cutoff, uint16_t resonance, uint16_t cv)
 {
+    cutoff = vcfCutoff(this, cutoff, cv);
     int32_t in15 = vcfIn15(sample);
     uint8_t res8 = (uint8_t)(resonance >> 4);
 
@@ -187,9 +205,9 @@ uint16_t module_vcf::r4pole1(uint16_t sample, uint16_t cutoff, uint16_t resonanc
 }
 
 // ================= test : raw passthrough (filter development) ==============
-uint16_t module_vcf::test(uint16_t sample, uint16_t cutoff, uint16_t resonance)
+uint16_t module_vcf::test(uint16_t sample, uint16_t cutoff, uint16_t resonance, uint16_t cv)
 {
-    (void)cutoff; (void)resonance;
+    (void)cutoff; (void)resonance; (void)cv;
     vcfTrig(this, sample);
     return sample;
 }

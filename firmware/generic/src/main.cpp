@@ -293,34 +293,29 @@ void OnTimer()
 
     // -------------------------- VCF ------------------------------------
     case modeVCF:
-       // CV 1 (IN 1) modulates the cutoff: 0 V = pot value, ±5 V = ±4 octaves
-       {
-         int32_t cf = (int32_t)ADC.anAvg[4] + (((int32_t)ADC.anRaw[1] - 2048) >> 4);
-         if (cf < 0)    cf = 0;
-         if (cf > 4095) cf = 4095;
-         uint16_t cvCut = (uint16_t)cf;
+       // CV 1 (IN 1) modulates the cutoff (smoothed in the VCF module)
        switch(Menu.subMode) {
         case mode_4_pole_moog:                                              // VCF (Voltage Controled Filter)
-          tmp = vcf.r4pole1(ADC.anRaw[0], cvCut, ADC.anAvg[3]); // sample, cutoff, resonance
+          tmp = vcf.r4pole1(ADC.anRaw[0], ADC.anAvg[4], ADC.anAvg[3], ADC.anRaw[1]); // sample, cutoff, resonance, cv
           DACS.dac_out(tmp, tmp);                                      // output level on DAC0 & DAC1
           addScope(ADC.anRaw[0], tmp, vcf.phaseTrig);                  // store levels in scope buffer
           break;
 
         case mode_2_pole:                                           // VCF (Voltage Controled Filter)
-          tmp = vcf.r2pole1(ADC.anRaw[0], cvCut, ADC.anAvg[3]); // sample, cutoff, resonance
+          tmp = vcf.r2pole1(ADC.anRaw[0], ADC.anAvg[4], ADC.anAvg[3], ADC.anRaw[1]); // sample, cutoff, resonance, cv
           DACS.dac_out(tmp, tmp);                                      // output level on DAC0 & DAC1
           addScope(ADC.anRaw[0], tmp, vcf.phaseTrig);                  // store levels in scope buffer
           break;
 
 
         case mode_test:                                             // VCF (Voltage Controled Filter)
-          tmp = vcf.test(ADC.anRaw[0], cvCut, ADC.anAvg[3]); // sample, cutoff, resonance
+          tmp = vcf.test(ADC.anRaw[0], ADC.anAvg[4], ADC.anAvg[3], ADC.anRaw[1]); // sample, cutoff, resonance, cv
           DACS.dac_out(tmp, tmp);                                   // output level on DAC0 & DAC1
           addScope(ADC.anRaw[0], tmp, vcf.phaseTrig);               // store levels in scope buffer
           break;
 
        }
-      } ; break ;
+      break;
 
     // -------------------------- VCA ------------------------------------
     case modeVCA:                                                               // VCA (Voltage Controled Amplifier)

@@ -19,9 +19,11 @@ class module_vcf
         const char *potsName[3] = {"    ","Cutf","Reso" };
         uint8_t phaseTrig;
         int16_t filterOut;
-        uint16_t r2pole1(uint16_t sample, uint16_t cutoff, uint16_t resonance);
-        uint16_t r4pole1(uint16_t sample, uint16_t cutoff, uint16_t resonance);
-        uint16_t test(uint16_t sample, uint16_t cutoff, uint16_t resonance);
+        // cutoff = Cutf pot, cv = IN 1 (anRaw[1]): modulates the cutoff
+        // (0 V = pot value, +-5 V = +-4 octaves), one-pole smoothed inside.
+        uint16_t r2pole1(uint16_t sample, uint16_t cutoff, uint16_t resonance, uint16_t cv);
+        uint16_t r4pole1(uint16_t sample, uint16_t cutoff, uint16_t resonance, uint16_t cv);
+        uint16_t test(uint16_t sample, uint16_t cutoff, uint16_t resonance, uint16_t cv);
 
         // Fixed-point biquad state. Everything is integer - the GD32VF103
         // has no FPU and soft-float at 44.4 kHz starves the screen loop.
@@ -34,5 +36,6 @@ class module_vcf
         VcfState st2;            // "2 poles"
         VcfState st4;            // "4 poles moog"
         int16_t oldOut;          // for phaseTrig edge detection
+        int32_t cvSm;            // smoothed IN 1 cutoff CV (kills jack noise)
 };
 #endif
