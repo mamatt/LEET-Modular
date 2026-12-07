@@ -23,22 +23,27 @@ void dac::dac_out(uint16_t d0, uint16_t d1)
   d0 = (uint16_t)(2048 + ((int32_t)(d0 - 2048) * (int32_t)fadeQ15 >> 15)) ;
   d1 = (uint16_t)(2048 + ((int32_t)(d1 - 2048) * (int32_t)fadeQ15 >> 15)) ;
 
+  // latch the sample; TIMER6 TRGO converts it at the next audio-rate tick
+  // (one sample of pipeline latency, hardware-synchronized, both channels
+  // converted at exactly the same instant)
   dac_data_set(DAC0, DAC_ALIGN_12B_R, 4095 - d0); // inverted due to inverting op amp
   dac_data_set(DAC1, DAC_ALIGN_12B_R, 4095 - d1); // inverted due to inverting op amp
-  dac_software_trigger_enable(DAC0);
-  dac_software_trigger_enable(DAC1);
 }
 
 void dac::init(void)
 {
+  // Triggered by TIMER6 TRGO (the audio-rate timer): each trigger converts
+  // the current data register, exactly once per audio sample. dac_out() just
+  // latches the new sample; no software trigger is needed (and software
+  // triggering from the ISR added jitter to the sample timing).
   dac_deinit();
-  dac_trigger_source_config(DAC0, DAC_TRIGGER_SOFTWARE);
+  dac_trigger_source_config(DAC0, DAC_TRIGGER_T6_TRGO);
   dac_trigger_enable(DAC0);
   dac_wave_mode_config(DAC0, DAC_WAVE_DISABLE);
   dac_output_buffer_enable(DAC0);
   dac_enable(DAC0);
 
-  dac_trigger_source_config(DAC1, DAC_TRIGGER_SOFTWARE);
+  dac_trigger_source_config(DAC1, DAC_TRIGGER_T6_TRGO);
   dac_trigger_enable(DAC1);
   dac_wave_mode_config(DAC1, DAC_WAVE_DISABLE);
   dac_output_buffer_enable(DAC1);

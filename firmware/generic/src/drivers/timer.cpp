@@ -27,7 +27,11 @@ void timer::begin()
     timer_initpara.prescaler = 2430; // 108MHz /2431 => 44.4 kHz
     timer_initpara.alignedmode = TIMER_COUNTER_EDGE;
     timer_initpara.counterdirection = TIMER_COUNTER_UP;
-    timer_initpara.period = 1; // divide by one
+    timer_initpara.period = 1;
+    /* TRGO = update event, so the DACs can be hardware-triggered by TIMER6
+       (exactly one trigger per audio sample, zero software jitter) */
+    TIMER_CTL1(TIMER6) = (TIMER_CTL1(TIMER6) & ~(uint32_t)TIMER_CTL1_MMC)
+                       | (uint32_t)TIMER_TRI_OUT_SRC_UPDATE;// divide by one
     timer_initpara.clockdivision = TIMER_CKDIV_DIV1;
     timer_init(TIMER6, &timer_initpara);
     timer_interrupt_enable(TIMER6, TIMER_INT_UP);
