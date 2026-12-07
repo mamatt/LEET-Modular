@@ -502,6 +502,8 @@ int main() {
             Menu.subMenuTxt   = vco.subMenuText ;
             Menu.subMenuMax   = vcoSubMenuMax ;
             Menu.potsName     = vco.potsName  ;
+            Menu.in0Name       = "Note" ;      // IN 0 = pitch CV
+            Menu.in1Name       = "CV"   ;      // IN 1 = modulation CV
             break ;
           case modeVCA:
             needScope    = 1 ; 
@@ -511,6 +513,8 @@ int main() {
             Menu.subMenuTxt   = vca.subMenuText ;
             Menu.subMenuMax   = vcaSubMenuMax ;
             Menu.potsName     = vca.potsName  ;
+            Menu.in0Name       = "Audio" ;     // IN 0 = signal
+            Menu.in1Name       = "CV"    ;     // IN 1 = gain control CV
             break ;
           case modeVCF:
             needScope    = 1 ; 
@@ -520,6 +524,8 @@ int main() {
             Menu.subMenuTxt   = vcf.subMenuText ;
             Menu.subMenuMax   = vcfSubMenuMax ;
             Menu.potsName     = vcf.potsName  ;
+            Menu.in0Name       = "Audio" ;     // IN 0 = signal
+            Menu.in1Name       = "CV"    ;     // IN 1 = cutoff CV
             break ;
           case modeLFO:
             needScope    = 1 ;
@@ -529,6 +535,8 @@ int main() {
             Menu.subMenuTxt   = lfo.subMenuText ;
             Menu.subMenuMax   = lfoSubMenuMax ;
             Menu.potsName     = lfo.potsName  ;
+            Menu.in0Name       = "Rate" ;      // IN 0 = rate CV
+            Menu.in1Name       = "CV"   ;      // IN 1 = per sub-mode CV
             break ;
           case modeEnv:
             needScope    = 0 ; 
@@ -538,6 +546,8 @@ int main() {
             Menu.subMenuTxt   = env.subMenuText ;
             Menu.subMenuMax   = envSubMenuMax ;
             Menu.potsName     = env.potsName  ;
+            Menu.in0Name       = "Gate" ;      // IN 0 = trigger gate
+            Menu.in1Name       = "CV"   ;      // IN 1 = output gain
             env.reset() ;   // screen is about to be cleared -> force a full envelope redraw
             break ;
           case modeDelay:
@@ -548,6 +558,8 @@ int main() {
             Menu.subMenuTxt   = delay.subMenuText ;
             Menu.subMenuMax   = delaySubMenuMax ;
             Menu.potsName     = delay.potsName  ;
+            Menu.in0Name       = "Audio" ;     // IN 0 = signal
+            Menu.in1Name       = "CV"    ;     // IN 1 = delay time CV
             break ;
           case modePhaser:
             needScope    = 1 ;
@@ -557,6 +569,8 @@ int main() {
             Menu.subMenuTxt   = phaser.subMenuText ;
             Menu.subMenuMax   = phaserSubMenuMax ;
             Menu.potsName     = phaser.potsName  ;
+            Menu.in0Name       = "Audio" ;     // IN 0 = signal
+            Menu.in1Name       = "CV"    ;     // IN 1 = depth CV
             break ;
           case modeChorus:
             needScope    = 1 ;
@@ -566,6 +580,8 @@ int main() {
             Menu.subMenuTxt   = chorus.subMenuText ;
             Menu.subMenuMax   = chorusSubMenuMax ;
             Menu.potsName     = chorus.potsName  ;
+            Menu.in0Name       = "Audio" ;     // IN 0 = signal
+            Menu.in1Name       = "CV"    ;     // IN 1 = width CV
             break ;
           case modeNoise:
             needScope    = 1 ;
@@ -575,6 +591,8 @@ int main() {
             Menu.subMenuTxt   = noise.subMenuText ;
             Menu.subMenuMax   = noiseSubMenuMax ;
             Menu.potsName     = noise.potsName  ;
+            Menu.in0Name       = "Gate" ;      // IN 0 = amplitude gate
+            Menu.in1Name       = "CV"   ;      // IN 1 = darken CV
             break ;
           case modeCalibrate:
             needScope    = 1 ;
@@ -584,6 +602,8 @@ int main() {
             Menu.subMenuTxt   = cal.subMenuText ;
             Menu.subMenuMax   = calSubMenuMax ;
             Menu.potsName     = cal.potsName  ;
+            // in0Name/in1Name stay the default "IN 0"/"IN 1" (cal uses both
+            // jacks as pass-thru reference, not as a fixed semantic)
             break ;
         }
 
@@ -672,12 +692,13 @@ int main() {
         drawValueBar(Display, 130+64, 200, ADC.anAvg[3], potLowerRightColor);
 
       // --------------------------- Line 3 --------------------------------
-      // IN 0
-      Display.putStr("In 0 : ", 0, 220, in1Color, blackColor);
+      // IN 0 / IN 1, semantic label per mode (Menu.in0Name / Menu.in1Name):
+      // Audio/CV (VCF, VCA, Delay, Phaser, Chorus), Note/CV (VCO), Rate/CV (LFO),
+      // Gate/CV (Noise, Env), IN 0/IN 1 (Cal).
+      Display.putStr(Menu.in0Name, 0, 220, in1Color, blackColor);
       drawValueBar(Display, 64, 220, ADC.anRaw[0], in1Color);
 
-      // IN 1
-      Display.putStr("In 1 : ", 130, 220, in2Color, blackColor);
+      Display.putStr(Menu.in1Name, 130, 220, in2Color, blackColor);
       drawValueBar(Display, 130+64, 220, ADC.anRaw[1], in2Color);
       } else {
         // clear the readout area so a previous mode's values don't linger

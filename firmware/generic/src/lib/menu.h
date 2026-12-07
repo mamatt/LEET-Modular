@@ -19,6 +19,8 @@ class menu {
         uint16_t subModeColor ;
         const char ** subMenuTxt ;
         const char ** potsName ;
+        const char * in0Name = "IN 0" ;   // jack IN 0 label (per mode: Audio/Note/Gate...)
+        const char * in1Name = "IN 1" ;   // jack IN 1 label (always a control CV)
         const uint8_t * logoImage ;
         uint16_t imgSize = 0  ;
 

@@ -93,7 +93,9 @@ TEXT = {
         "io_desc": ("Les 4 jacks acceptent/émettent des signaux CV ou audio "
                     "de -10 V à +10 V (0 V au milieu de la plage, référence "
                     "Eurorack)."),
-        "io_in": "IN 0 / IN 1 : entrées (signal et/ou CV de contrôle).",
+        "io_in": ("IN 0 / IN 1 : les deux entrées. IN 0 porte le signal "
+                  "(Audio, Note, Rate ou Gate selon le mode) ; IN 1 porte "
+                  "toujours un CV de contrôle."),
         "io_out": "OUT 0 / OUT 1 : sorties, identiques (signal mono dupliqué).",
         "io_warn": ("Attention : branchez des signaux Eurorack standards "
                     "(-10/+10 V). Ne surchargez pas les entrées au-delà de "
@@ -102,8 +104,8 @@ TEXT = {
         "vca_desc": ("Le VCA multiplie le signal de l'entrée IN 0 par un "
                      "gain piloté par le CV de l'entrée IN 1. Le gain est "
                      "compris entre 0 et 1 (aucune amplification)."),
-        "vca_in0": "IN 0 : signal à atténuer (oscillateur, filtre, ligne de synthèse).",
-        "vca_in1": ("IN 1 : contrôle du gain. 0 V = muet, +5 V = gain "
+        "vca_in0": "Audio (IN 0) : signal à atténuer (oscillateur, filtre, ligne de synthèse).",
+        "vca_in1": ("CV (IN 1) : contrôle du gain. 0 V = muet, +5 V = gain "
                     "maximum. Brancher ici une enveloppe ou un gate pour "
                     "moduler le volume."),
         "vca_blue": "Potard bleu (bas-droite) : niveau global 0..100 %.",
@@ -126,7 +128,7 @@ TEXT = {
         "vcf_wobble": ("Un wobble interne (0,1 à 2,5 Hz, plus marqué quand la "
                        "résonance est haute) module légèrement la coupure : "
                        "le filtre « vibre » naturellement."),
-        "vcf_cv": ("Entrée IN 1 : module la fréquence de coupure "
+        "vcf_cv": ("CV (IN 1) : module la fréquence de coupure "
                    "(0 V = valeur du potard, ±5 V = ±4 octaves)."),
         "vcf_sub2": ("Sous-mode « 2 poles » : filtre classique, lisse, sans "
                      "distorsion."),
@@ -143,7 +145,7 @@ TEXT = {
                     "sec/mouillé) et intensité des répétitions."),
         "del_len": ("Potard bleu (bas-droite) : durée de l'écho, ~10 ms à "
                     "~90 ms (sens horaire = plus long)."),
-        "del_cv": ("Entrée IN 1 : module la durée de l'écho "
+        "del_cv": ("CV (IN 1) : module la durée de l'écho "
                    "(0 V = valeur du potard, ±5 V = ±~23 ms)."),
         "del_tip": ("Astuce : avec une résonance haute sur le VCF en amont et "
                     "ce delay, on obtient des nappes et des « self-oscillations » "
@@ -154,19 +156,19 @@ TEXT = {
                      "ouvert/fermé par une commande CV (porte)."),
         "noi_lvl": ("Potard jaune (bas-gauche) : niveau du bruit "
                     "(sens horaire = plus fort)."),
-        "noi_in0": ("Entrée IN 0 : amplitude du bruit. -5 V = muet, "
-                    "0 V = moitié, +5 V = max. Un gate carré sur IN 0 "
-                    "donne des rafales de bruit."),
-        "noi_in1": ("Entrée IN 1 : assombrit le bruit (0 V = blanc, "
+        "noi_in0": ("Gate (IN 0) : amplitude du bruit. -5 V = muet, "
+                    "0 V = moitié, +5 V = max. Un gate carré sur cette "
+                    "entrée donne des rafales de bruit."),
+        "noi_in1": ("CV (IN 1) : assombrit le bruit (0 V = blanc, "
                     "+5 V = bruit grave « vent »)."),
         "s8":  "8. Mode Noise (bruit blanc)",
         "env_desc": ("Générateur d'enveloppe : un gate sur IN 0 (seuil "
                      "~ +2,3 V) déclenche Attaque - Décroissance - Sustain "
                      "- Release. Transitions linéaires, sortie 0 à +5 V."),
-        "env_in0": ("IN 0 : gate de déclenchement. Front montant au-dessus "
+        "env_in0": ("Gate (IN 0) : gate de déclenchement. Front montant au-dessus "
                     "du seuil (~ +2,3 V) = nouvelle enveloppe ; front "
                     "descendant = release. Brancher un trigger (gate 5 V)."),
-        "env_in1": ("IN 1 : gain de sortie sur OUT 1 : 0 V = muet, "
+        "env_in1": ("CV (IN 1) : gain de sortie sur OUT 1 : 0 V = muet, "
                     "+2,5 V = 100 %, +5 V = 200 % (clamped à +10 V). "
                     "OUT 0 sort l'enveloppe brute."),
         "env_atck": "Potard rose (haut-droite) : attaque, 0 à ~185 ms.",
@@ -187,9 +189,9 @@ TEXT = {
                      "12 sous-modes : 4 formes de base, modulables en "
                      "amplitude ou en fréquence, plus des variantes "
                      "(duty cycle, morphing, unisson de 3 oscillateurs)."),
-        "vco_in0": ("IN 0 : CV de hauteur (1 V/octave). 0 V = ~24 Hz, "
+        "vco_in0": ("Note (IN 0) : CV de hauteur (1 V/octave). 0 V = ~24 Hz, "
                     "+2 V = ~65 Hz ; la plage monte jusqu'à ~17 kHz."),
-        "vco_in1": ("IN 1 : CV de modulation. Rôle selon le sous-mode : "
+        "vco_in1": ("CV (IN 1) : CV de modulation. Rôle selon le sous-mode : "
                     "amplitude (AM), fréquence (FM), duty cycle "
                     "(square pw), morphing (tri morph) ou largeur de "
                     "détune (3x)."),
@@ -214,10 +216,10 @@ TEXT = {
                      "octave). Il propose 10 sous-modes : 4 formes de base, "
                      "plus duty cycle, morphing, unisson de 3 oscillateurs, "
                      "reset synchronisé, sortie clock et générateur aléatoire."),
-        "lfo_in0": ("IN 0 : CV de fréquence (1 V/octave). 0 V = ~5 s par "
+        "lfo_in0": ("Rate (IN 0) : CV de fréquence (1 V/octave). 0 V = ~5 s par "
                     "cycle ; la plage monte à ~130 Hz avec IN 0 et le pot "
                     "octave au maximum."),
-        "lfo_in1": ("IN 1 : CV de modulation. Rôle selon le sous-mode : "
+        "lfo_in1": ("CV (IN 1) : CV de modulation. Rôle selon le sous-mode : "
                     "FM de la fréquence (sine/square/saw/triangle), duty "
                     "cycle, morphing, largeur de détune (3x), reset de "
                     "phase (sync) ou lissage (random)."),
@@ -245,8 +247,8 @@ TEXT = {
                     "balayage est fait par un LFO triangle interne. La "
                     "somme sec/mouillé crée un creux (notch) qui se "
                     "déplace dans le spectre : le « whoosh » caractéristique."),
-        "ph_in0": "IN 0 : signal audio à phaseriser.",
-        "ph_in1": ("IN 1 : CV de profondeur (additif au potard). Brancher "
+        "ph_in0": "Audio (IN 0) : signal audio à phaseriser.",
+        "ph_in1": ("CV (IN 1) : CV de profondeur (additif au potard). Brancher "
                    "un LFO module dessus pour un balayage automatique."),
         "ph_rate": ("Potard rose (haut-droite) : vitesse du balayage, "
                     "0 Hz à ~4 Hz."),
@@ -263,8 +265,8 @@ TEXT = {
                     "interne, dans le style du Juno-106. Les deux sorties "
                     "forment une stéréo : la largeur « respire » au rythme "
                     "du balayage."),
-        "ch_in0": "IN 0 : signal audio à choruser.",
-        "ch_in1": ("IN 1 : CV de width (profondeur du balayage). Brancher "
+        "ch_in0": "Audio (IN 0) : signal audio à choruser.",
+        "ch_in1": ("CV (IN 1) : CV de width (profondeur du balayage). Brancher "
                    "un LFO module dessus pour une largeur qui « danse »."),
         "ch_rate": ("Potard rose (haut-droite) : vitesse du balayage, "
                     "0 Hz à ~6 Hz."),
@@ -277,6 +279,31 @@ TEXT = {
                    "(mono exact). Un VCO ou une nappe en amont, Time vers "
                    "20 ms, donne un son « gros » vintage."),
         "s13": "13. Mode Chorus (épaississement stéréo)",
+        "s14": "14. Ordre de câblage et patches types",
+        "pt_intro": ("Ordre classique de la chaîne audio : source (VCO ou "
+                     "bruit) -> filtre (VCF) -> gain (VCA) -> effets de "
+                     "temps (Delay) -> modulation (Phaser ou Chorus). Le "
+                     "Chorus sort en stéréo (OUT 0 = gauche, OUT 1 = "
+                     "droite) : le placer en fin de chaîne."),
+        "pt_chain": ("Chaîne principale, jack IN 0 (audio) de chaque "
+                     "module : VCO -> VCF -> VCA -> Delay -> Phaser ou "
+                     "Chorus."),
+        "pt_pad": ("Patch type 1, « pad » (style Juno) : VCO (triangle 3x) "
+                   "-> VCF (résonance moyenne, cutoff médium) -> VCA -> "
+                   "Delay (mix ~30 %, ~40 ms) -> Chorus (stéréo). "
+                   "Modulation : le LFO du module sur CV IN 1 du VCF "
+                   "(wobble) ; le gate du VCO sur IN 0 de l'Env, la "
+                   "sortie de l'Env (OUT 0) sur CV IN 1 du VCA (gain) et "
+                   "du VCF (cutoff)."),
+        "pt_bass": ("Patch type 2, « basse acide » : VCO (saw) -> VCF "
+                    "(résonance élevée) -> VCA, sans délai. L'enveloppe "
+                    "(gate sur IN 0 de l'Env) pilote CV IN 1 du VCF "
+                    "(cutoff) et du VCA (gain) : le « grondeur » vient "
+                    "du 4 pôles du VCF."),
+        "pt_cv": ("Rappel CV : IN 1 de chaque module est toujours le CV "
+                  "de modulation (profondeur, cutoff, mix, largeur...), "
+                  "le plus souvent piloté par le LFO ou l'enveloppe du "
+                  "module."),
         "cal_desc": ("Le mode Calibration sert à la mise en service et au "
                      "diagnostic : tensions de référence, passages "
                      "bruts, tonalité de référence et calibration des "
@@ -364,7 +391,9 @@ TEXT = {
         "io_desc": ("The 4 jacks accept/emit CV or audio signals from -10 V "
                     "to +10 V (0 V in the middle of the range, Eurorack "
                     "standard)."),
-        "io_in": "IN 0 / IN 1: inputs (signal and/or control CV).",
+        "io_in": ("IN 0 / IN 1: the two inputs. IN 0 carries the signal "
+                  "(Audio, Note, Rate or Gate depending on the mode); IN 1 "
+                  "always carries a control CV."),
         "io_out": "OUT 0 / OUT 1: outputs, identical (duplicated mono signal).",
         "io_warn": ("Warning: connect standard Eurorack signals (-10/+10 V). "
                     "Do not exceed this range on the inputs."),
@@ -372,8 +401,8 @@ TEXT = {
         "vca_desc": ("The VCA multiplies the IN 0 signal by a gain "
                      "controlled by the CV on IN 1. The gain is between 0 "
                      "and 1 (no amplification)."),
-        "vca_in0": "IN 0: signal to attenuate (oscillator, filter, synth chain).",
-        "vca_in1": ("IN 1: gain control. 0 V = silent, +5 V = maximum gain. "
+        "vca_in0": "Audio (IN 0): signal to attenuate (oscillator, filter, synth chain).",
+        "vca_in1": ("CV (IN 1): gain control. 0 V = silent, +5 V = maximum gain. "
                     "Connect an envelope or a gate here to modulate the "
                     "volume."),
         "vca_blue": "Blue pot (bottom-right): global level 0..100 %.",
@@ -396,7 +425,7 @@ TEXT = {
         "vcf_wobble": ("An internal wobble (0.1 to 2.5 Hz, more pronounced "
                        "at high resonance) gently modulates the cutoff, so "
                        "the filter « vibrates » naturally."),
-        "vcf_cv": ("IN 1 input: modulates the cutoff frequency "
+        "vcf_cv": ("CV (IN 1): modulates the cutoff frequency "
                    "(0 V = pot value, ±5 V = ±4 octaves)."),
         "vcf_sub2": ("Sub-mode « 2 poles »: classic, smooth filter, no "
                      "distortion."),
@@ -412,7 +441,7 @@ TEXT = {
                     "and echo intensity."),
         "del_len": ("Blue pot (bottom-right): echo time, ~10 ms to ~90 ms "
                     "(clockwise = longer)."),
-        "del_cv": ("IN 1 input: modulates the echo time "
+        "del_cv": ("CV (IN 1): modulates the echo time "
                    "(0 V = pot value, ±5 V = ±~23 ms)."),
         "del_tip": ("Tip: a high-resonance VCF upstream, followed by this "
                     "delay, gives very musical slow self-oscillation pads."),
@@ -422,19 +451,19 @@ TEXT = {
                      "CV control (gate)."),
         "noi_lvl": ("Yellow pot (bottom-left): noise level "
                     "(clockwise = louder)."),
-        "noi_in0": ("IN 0 input: noise amplitude. -5 V = silent, "
-                    "0 V = half, +5 V = max. A square gate on IN 0 "
-                    "gives bursts of noise."),
-        "noi_in1": ("IN 1 input: darkens the noise (0 V = white, "
+        "noi_in0": ("Gate (IN 0): noise amplitude. -5 V = silent, "
+                    "0 V = half, +5 V = max. A square gate on this "
+                    "input gives bursts of noise."),
+        "noi_in1": ("CV (IN 1): darkens the noise (0 V = white, "
                     "+5 V = low « wind » noise)."),
         "s8":  "8. Noise mode (white noise)",
         "env_desc": ("Envelope generator: a gate on IN 0 (threshold "
                      "~ +2.3 V) triggers Attack - Decay - Sustain - "
                      "Release. Linear transitions, output 0 to +5 V."),
-        "env_in0": ("IN 0: gate/trigger input. Rising edge above the "
+        "env_in0": ("Gate (IN 0): gate/trigger input. Rising edge above the "
                     "threshold (~ +2.3 V) = new envelope; falling edge "
                     "= release. Connect a trigger (5 V gate)."),
-        "env_in1": ("IN 1: output gain on OUT 1: 0 V = muted, "
+        "env_in1": ("CV (IN 1): output gain on OUT 1: 0 V = muted, "
                     "+2.5 V = 100 %, +5 V = 200 % (clamped at +10 V). "
                     "OUT 0 carries the raw envelope."),
         "env_atck": "Pink pot (top-right): attack, 0 to ~185 ms.",
@@ -455,9 +484,9 @@ TEXT = {
                      "sub-modes: 4 base waveforms, amplitude- or "
                      "frequency-modulable, plus variants (duty cycle, "
                      "morphing, 3-oscillator unison)."),
-        "vco_in0": ("IN 0: pitch CV (1 V/octave). 0 V = ~24 Hz, "
+        "vco_in0": ("Note (IN 0): pitch CV (1 V/octave). 0 V = ~24 Hz, "
                     "+2 V = ~65 Hz; the range goes up to ~17 kHz."),
-        "vco_in1": ("IN 1: modulation CV. Role depends on the sub-mode: "
+        "vco_in1": ("CV (IN 1): modulation CV. Role depends on the sub-mode: "
                     "amplitude (AM), frequency (FM), duty cycle "
                     "(square pw), morphing (tri morph) or detune width "
                     "(3x)."),
@@ -482,10 +511,10 @@ TEXT = {
                      "offers 10 sub-modes: 4 base waveforms, plus duty "
                      "cycle, morphing, 3-oscillator unison, synced reset, "
                      "clock output and a random generator."),
-        "lfo_in0": ("IN 0: rate CV (1 V/octave). 0 V = ~5 s per cycle; the "
-                    "range goes up to ~130 Hz with IN 0 and the octave pot "
-                    "at maximum."),
-        "lfo_in1": ("IN 1: modulation CV. Role depends on the sub-mode: "
+        "lfo_in0": ("Rate (IN 0): rate CV (1 V/octave). 0 V = ~5 s per cycle; "
+                    "the range goes up to ~130 Hz with this input and the "
+                    "octave pot at maximum."),
+        "lfo_in1": ("CV (IN 1): modulation CV. Role depends on the sub-mode: "
                     "rate FM (sine/square/saw/triangle), duty cycle, "
                     "morphing, detune width (3x), phase reset (sync) or "
                     "smoothing (random)."),
@@ -512,8 +541,8 @@ TEXT = {
                     "internal triangle LFO. The dry/wet sum creates a notch "
                     "that travels through the spectrum: the characteristic "
                     "« whoosh »."),
-        "ph_in0": "IN 0: audio signal to phase.",
-        "ph_in1": ("IN 1: depth CV (added to the pot). Connect the module "
+        "ph_in0": "Audio (IN 0): audio signal to phase.",
+        "ph_in1": ("CV (IN 1): depth CV (added to the pot). Connect the module "
                    "LFO here for an automatic sweep."),
         "ph_rate": ("Pink pot (top-right): sweep rate, 0 Hz to ~4 Hz."),
         "ph_dpth": ("Yellow pot (bottom-left): sweep depth. 0 = static "
@@ -529,8 +558,8 @@ TEXT = {
                     "the style of the Juno-106. The two outputs form a "
                     "stereo pair: the width « breathes » at the sweep "
                     "rate."),
-        "ch_in0": "IN 0: audio signal to chorus.",
-        "ch_in1": ("IN 1: width CV (sweep depth). Connect the module LFO "
+        "ch_in0": "Audio (IN 0): audio signal to chorus.",
+        "ch_in1": ("CV (IN 1): width CV (sweep depth). Connect the module LFO "
                    "here for a width that « dances »."),
         "ch_rate": ("Pink pot (top-right): sweep rate, 0 Hz to ~6 Hz."),
         "ch_time": ("Yellow pot (bottom-left): base delay, ~5 ms to ~30 ms "
@@ -542,6 +571,29 @@ TEXT = {
                    "A VCO or pad upstream, Time near 20 ms, gives a thick "
                    "vintage sound."),
         "s13": "13. Chorus mode (stereo thickening)",
+        "s14": "14. Patching order and example patches",
+        "pt_intro": ("Classical order of the audio chain: source (VCO or "
+                     "noise) -> filter (VCF) -> gain (VCA) -> time "
+                     "effects (Delay) -> modulation (Phaser or Chorus). "
+                     "The Chorus outputs stereo (OUT 0 = left, OUT 1 = "
+                     "right): put it at the end of the chain."),
+        "pt_chain": ("Main chain, jack IN 0 (audio) of each module: VCO "
+                     "-> VCF -> VCA -> Delay -> Phaser or Chorus."),
+        "pt_pad": ("Example patch 1, « pad » (Juno style): VCO (triangle "
+                   "3x) -> VCF (mid resonance, mid cutoff) -> VCA -> "
+                   "Delay (mix ~30 %, ~40 ms) -> Chorus (stereo). "
+                   "Modulation: the module LFO on the VCF CV IN 1 "
+                   "(wobble); the VCO gate on the Env IN 0, the Env "
+                   "output (OUT 0) on the VCA CV IN 1 (gain) and the "
+                   "VCF CV IN 1 (cutoff)."),
+        "pt_bass": ("Example patch 2, « acid bass »: VCO (saw) -> VCF "
+                    "(high resonance) -> VCA, no delay. The envelope "
+                    "(gate on the Env IN 0) drives the VCF CV IN 1 "
+                    "(cutoff) and the VCA CV IN 1 (gain): the « growl » "
+                    "comes from the 4-pole VCF."),
+        "pt_cv": ("CV reminder: IN 1 of every module is always the "
+                  "modulation CV (depth, cutoff, mix, width...), "
+                  "usually driven by the module LFO or envelope."),
         "cal_desc": ("The Calibration mode is for setup and diagnostics: "
                      "reference voltages, pass-through, a reference tone "
                      "and pot calibration. It does not make musical sound."),
@@ -1226,7 +1278,13 @@ def build_pdf(lang, marker_ids, out_path):
     bullet(T["ch_mix"])
     para(T["ch_tip"])
 
-
+    # ---- Patching order / example patches
+    h1_module(T["s14"], 120)
+    para(T["pt_intro"])
+    para(T["pt_chain"])
+    para(T["pt_pad"])
+    para(T["pt_bass"])
+    para(T["pt_cv"])
 
     pdf.output(out_path)
 
