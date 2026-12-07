@@ -29,39 +29,38 @@ class module_vco
         const char *potsName[3] = {"Note","Octv","Levl"} ;
 
         uint8_t phaseTrig;
-        float phaseC = 0;       // phase step within one period (0-65535), 12.07..24715
+        uint32_t phaseC = 0;    // phase step per sample, Q16 (period = 2^32), 790874..1619709185
 
         // --- main entry point: sub = one of the mode_* ids above -----------
         // note/in1 raw (anAvg[0]/anRaw[1]), level=anAvg[3], octave=anAvg[4], fine=anAvg[2]
         int16_t process(uint8_t sub, uint16_t note, uint16_t in1, uint16_t level, uint16_t octave, uint16_t fine) ;
 
-        // --- primitives, kept public (the Env and Cal modes still call them)
+        // --- primitives, kept public (the Cal mode still calls them)
         // single oscillators (advance `phase`, 1088..3008 = +-4.7 V)
-        float    sine(float step) ;
-        uint16_t square(float step, uint16_t pw) ;
+        uint16_t sine(uint32_t step) ;
+        uint16_t square(uint32_t step, uint16_t pw) ;
         // saw<->triangle morph (same signature as the pre-rework triangle):
         // 0 = reverse saw, 32768 = triangle, 65535 = saw
-        uint16_t triangle(float step, uint16_t shape) ;
+        uint16_t triangle(uint32_t step, uint16_t shape) ;
 
-        // note CV -> phase step per sample (LUT log scale)
-        float ad2phase(uint16_t in) ;
-        float getPhase(int cv, int octave, int note) ;
+        // note CV -> phase step per sample, Q16 (LUT log scale)
+        uint32_t ad2phase(uint16_t in) ;
+        uint32_t getPhase(int cv, int octave, int note) ;
 
         // fold (legacy, used by LFO)
         int16_t fold(int16_t tmp) ;
 
     private:
-        float phase, phase1, phase2, phase3;
-        float oldPhase;
+        uint32_t phase, phase1, phase2, phase3;   // Q16, period = 2^32
+        uint32_t oldPhase;
 
         // 3 oscillators (advance phase1/2/3, equal weights)
-        uint16_t square3x(float step, uint16_t dist) ;
-        uint16_t stack3x(float step, uint16_t dist, uint16_t shape) ;
+        uint16_t square3x(uint32_t step, uint16_t dist) ;
+        uint16_t stack3x(uint32_t step, uint16_t dist, uint16_t shape) ;
 
-        // morphology ramp for a phase in [0, 65536)
-        uint16_t morphRamp(float ph, uint16_t shape) ;
+        // morphology ramp for a Q16 phase
+        uint16_t morphRamp(uint32_t ph, uint16_t shape) ;
 
-        float sin(float x) ;
         uint16_t deadzone(uint16_t tmp) ;
 };
 #endif

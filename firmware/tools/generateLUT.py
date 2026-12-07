@@ -60,7 +60,8 @@ for x in range(adStart, adEnd + 1):
 #print()
 #print("const uint16_t qfreq["+str(len(q_lut)) + "] = {" + ', '.join(str(int(x)) for x in q_lut) + "};")
 
-print("const float freq["+str(len(lut)) + "] = {" + ', '.join(str(x) for x in lut) + "};")
+# Q16 fixed-point phase step (x65536) for the fixed-point VCO core
+print("const uint32_t freq["+str(len(lut)) + "] = {" + ', '.join(str(int(round(x * 65536))) for x in lut) + "};")
 #print()
 #print("const float qfreq["+str(len(q_lut)) + "] = {" + ', '.join(str(x) for x in q_lut) + "};")
 

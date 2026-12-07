@@ -132,13 +132,13 @@ void module_cal::process(uint8_t sub, uint16_t in0, uint16_t in1,
         break ;
 
       case mode_in1_to_out1:            // connect OUT 0 -> IN 0 and match the triangles
-        vco.phaseC = 450 ;
+        vco.phaseC = 450u * 65536u ;     // Q16 step (~306 Hz)
         out0 = out1 = (uint16_t)vco.triangle(vco.phaseC, potLR << 4) ;
         s0 = in0 * 2 - 2048 ; s1 = out0 * 2 - 2048 ; trig = vco.phaseTrig ;
         break ;
 
       case mode_in2_to_out1:            // connect OUT 0 -> IN 1 and match the triangles
-        vco.phaseC = 450 ;
+        vco.phaseC = 450u * 65536u ;     // Q16 step (~306 Hz)
         out0 = out1 = (uint16_t)vco.triangle(vco.phaseC, potLR << 4) ;
         s0 = in1 * 2 - 2048 ; s1 = out0 * 2 - 2048 ; trig = vco.phaseTrig ;
         break ;
@@ -149,7 +149,7 @@ void module_cal::process(uint8_t sub, uint16_t in0, uint16_t in1,
         break ;
 
       case mode_square_A4:              // reference tone, measure frequency accuracy
-        vco.phaseC = 650 ;              // 440 Hz (A4): 440 * 65536 / 44400 = 649.5
+        vco.phaseC = 650u * 65536u ;    // 440 Hz (A4): 440 * 2^32 / 44400 = 649.5 * 65536
         out0 = out1 = (uint16_t)vco.square(vco.phaseC, 32768) ;
         s0 = in0 ; s1 = out0 ; trig = vco.phaseTrig ;
         break ;

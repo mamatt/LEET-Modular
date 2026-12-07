@@ -25,10 +25,9 @@ extern module_vco vco;   // for getPhase() (note CV -> log LUT step)
       random                   : slew of the sample & hold
 
     NUMERICS:
-      - the rate comes from the VCO note LUT (vco.getPhase, one float read
-        per sample) divided by 128. It is converted to a Q16 step
-        (step x 512) and accumulated in a uint32 Q16 phase that wraps at
-        2^32 = one period. No float in the accumulation.
+      - the rate comes from the VCO note LUT (vco.getPhase, a Q16 step read)
+        divided by 128 (>> 7), accumulated in a uint32 Q16 phase that wraps
+        at 2^32 = one period. No float anywhere.
         Range: 0 V ~ 0.2 Hz .. ~50 Hz at +8 oct pot .. ~260 Hz max.
       - waveforms are derived from the 16-bit phase: sine via the shared
         256-entry Q15 table (sintab.inc) + 8-bit interpolation, saw /
@@ -57,9 +56,9 @@ int16_t module_lfo::sine16(uint32_t phaseQ16)
 
 int16_t module_lfo::process(uint8_t sub, uint16_t note, uint16_t in1, uint16_t level, uint16_t octave, uint16_t fine)
 {
-    // rate: VCO note LUT / 128 -> Q16 step (x512). 0 V ~ 0.2 Hz (5 s/period),
-    // +8 oct pot ~ 50 Hz, max ~ 260 Hz (audio-rate FM territory)
-    uint32_t stepQ16 = (uint32_t)(vco.getPhase(note, octave, fine) * 512.0f);
+    // rate: VCO note LUT / 128 (the LUT is now a Q16 step, so >> 7).
+    // 0 V ~ 0.2 Hz (5 s/period), +8 oct pot ~ 50 Hz, max ~ 260 Hz (audio-rate FM territory)
+    uint32_t stepQ16 = vco.getPhase(note, octave, fine) >> 7;
 
     // FM on the 4 base shapes: +-100 % of the rate, 0 V = no FM, depth x Levl
     if (sub <= mode_lfo_triangle)

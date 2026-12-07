@@ -7,7 +7,7 @@
 
 extern "C" {
     #include "gd32vf103.h"
-    extern "C" const float freq[2113];
+    extern const uint32_t freq[2113];
 }
 
 /*  VCO - 12 sub-modes, 4 shapes x {am, fm} + shape-specific (pw / morph / 3x).
@@ -26,14 +26,17 @@ extern "C" {
       tri morph                : shape, reverse saw (0 %) -> triangle (50 %) -> saw (100 %)
       *_3x                     : detune width of the 3-oscillator unison
 
-    NUMERICS (a fixed-point rewrite is deferred, so the core is still float,
-    as before the rework):
-      - phase accumulators are float, one period = 65536 units, wrapped both
-        ways (a negative step, e.g. detune > step at very low notes, runs the
-        oscillator in reverse instead of drifting).
-      - the freq[2113] LUT gives the phase step for CV -3 V .. +8 V. It was
-        regenerated WITHOUT the old factor 2 that made the VCO sound one
-        octave above the LUT's note (0 V = ~65 Hz now).
+    NUMERICS (fixed-point rewrite, no float in the audio path):
+      - phase accumulators are Q16, one period = 2^32 (65536 units x 65536).
+        The freq[2113] LUT gives the Q16 phase step for CV -3 V .. +8 V
+        (regenerated WITHOUT the old factor 2 that made the VCO sound one
+        octave above the LUT's note; 0 V = ~65 Hz).
+      - sine uses the 256-entry Q15 table shared with the LFO (sintab.inc)
+        with 8-bit linear interpolation, replacing the float A&S polynomial.
+      - the float phase accumulator is gone: it ran on soft-float (no FPU)
+        and its non-uniform rounding added per-sample phase jitter, heard as
+        a broadband hiss inside the VCF passband. Integer accumulation is
+        exact, so the output is now bit-clean for a given CV.
       - all outputs are bounded to 1088..3008 (+-4.7 V) by construction:
         AM is a convex combo, FM only scales the step, the 3x stacks average
         three equal-weighted oscillators (the old triangle3x weighted the
@@ -41,53 +44,60 @@ extern "C" {
       - getPhase clamps its sum to 0..65535 before the LUT: extreme low CV
         used to wrap through uint16_t and land on the HIGH frequency clamp.
 
-    The sine/square/triangle/fold primitives are also used by the LFO, Env and
+    The sine/square/triangle/fold primitives are also used by the LFO and
     Calibration modes, so they stay public with their pre-rework signatures.
 */
 
-// ================= single oscillators =======================================
+// 256-entry sine (Q15) - shared with the LFO
+static const int16_t vcoSinTab[256] = {
+#include "sintab.inc"
+};
 
-// sine - polynomial (Abramowitz & Stegun), 1088..3008
-float module_vco::sine(float step)
+// Q15 sine from a Q16 phase (table + 8-bit linear interpolation)
+static int16_t sine16(uint32_t phaseQ16)
 {
-    if (step > 0.0f)
-    {
-        phase += step;
-        if (phase >= 65536.0f)
-            phase -= 65536.0f;
-        if (phase > 32768 && oldPhase < 32768)
-            phaseTrig = 1;
-        else
-            phaseTrig = 0;
-        oldPhase = phase;
-    }
-    return (sin(phase));
+    uint16_t p = phaseQ16 >> 16;
+    uint16_t idx  = p >> 8;
+    uint16_t frac = p & 0xFF;
+    int32_t a = vcoSinTab[idx];
+    int32_t b = vcoSinTab[(idx + 1) & 0xFF];
+    return (int16_t)(a + (((b - a) * (int32_t)frac) >> 8));
 }
 
-// square - pw (16 bit) controls pulse width / duty cycle, 1088/3008
-uint16_t module_vco::square(float step, uint16_t pw)
+// ================= single oscillators =======================================
+
+// sine - Q15 table, 1088..3008
+uint16_t module_vco::sine(uint32_t step)
 {
     phase += step;
-    if (phase >= 65536.0f)
-        phase -= 65536.0f;
-    if (phase > 32768 && oldPhase < 32768)
+    if ((phase >> 16) > 32768u && (oldPhase >> 16) < 32768u)
         phaseTrig = 1;
     else
         phaseTrig = 0;
     oldPhase = phase;
-    if (phase > (float)pw)
+    return (uint16_t)(2048 + (((int32_t)sine16(phase) * 960) >> 15));
+}
+
+// square - pw (16 bit) controls pulse width / duty cycle, 1088/3008
+uint16_t module_vco::square(uint32_t step, uint16_t pw)
+{
+    phase += step;
+    if ((phase >> 16) > 32768u && (oldPhase >> 16) < 32768u)
+        phaseTrig = 1;
+    else
+        phaseTrig = 0;
+    oldPhase = phase;
+    if ((phase >> 16) > (uint32_t)pw)
         return (1088); // -4.7V
     else
         return (3008); // +4.7V
 }
 
 // saw<->triangle morph - shape (16 bit): 0 = reverse saw, 32768 = triangle, 65535 = saw
-uint16_t module_vco::triangle(float step, uint16_t shape)
+uint16_t module_vco::triangle(uint32_t step, uint16_t shape)
 {
     phase += step;
-    if (phase >= 65536.0f)
-        phase -= 65536.0f;
-    if (phase > 32768 && oldPhase < 32768)
+    if ((phase >> 16) > 32768u && (oldPhase >> 16) < 32768u)
         phaseTrig = 1;
     else
         phaseTrig = 0;
@@ -98,42 +108,34 @@ uint16_t module_vco::triangle(float step, uint16_t shape)
 // ================= 3-oscillator unison stacks ===============================
 
 // 3 squares: center, -dist, +dist, equal weights, +-320 around 2048
-uint16_t module_vco::square3x(float step, uint16_t dist)
+uint16_t module_vco::square3x(uint32_t step, uint16_t dist)
 {
+    uint32_t d = (uint32_t)dist * 65536u;
     phase2 += step;
-    if (phase2 >= 65536.0f) phase2 -= 65536.0f;
-    if (phase2 > 32768 && oldPhase < 32768) phaseTrig = 1;
+    if ((phase2 >> 16) > 32768u && (oldPhase >> 16) < 32768u) phaseTrig = 1;
     else phaseTrig = 0;
     oldPhase = phase2;
 
-    phase1 += step - (float)dist;
-    if (phase1 >= 65536.0f) phase1 -= 65536.0f;
-    else if (phase1 < 0.0f) phase1 += 65536.0f;   // detune > step at low notes: reverse
+    phase1 += (uint32_t)((int32_t)step - (int32_t)d);   // detune > step: runs in reverse
+    phase3 += step + d;
 
-    phase3 += step + (float)dist;
-    if (phase3 >= 65536.0f) phase3 -= 65536.0f;
-
-    int16_t s1 = (phase1 > 32768.0f) ? -320 : 320;
-    int16_t s2 = (phase2 > 32768.0f) ? -320 : 320;
-    int16_t s3 = (phase3 > 32768.0f) ? -320 : 320;
+    int16_t s1 = ((phase1 >> 16) > 32768u) ? -320 : 320;
+    int16_t s2 = ((phase2 >> 16) > 32768u) ? -320 : 320;
+    int16_t s3 = ((phase3 >> 16) > 32768u) ? -320 : 320;
     return (uint16_t)(2048 + s1 + s2 + s3);
 }
 
 // 3 morph ramps (saw or triangle), equal weights
-uint16_t module_vco::stack3x(float step, uint16_t dist, uint16_t shape)
+uint16_t module_vco::stack3x(uint32_t step, uint16_t dist, uint16_t shape)
 {
+    uint32_t d = (uint32_t)dist * 65536u;
     phase2 += step;
-    if (phase2 >= 65536.0f) phase2 -= 65536.0f;
-    if (phase2 > 32768 && oldPhase < 32768) phaseTrig = 1;
+    if ((phase2 >> 16) > 32768u && (oldPhase >> 16) < 32768u) phaseTrig = 1;
     else phaseTrig = 0;
     oldPhase = phase2;
 
-    phase1 += step - (float)dist;
-    if (phase1 >= 65536.0f) phase1 -= 65536.0f;
-    else if (phase1 < 0.0f) phase1 += 65536.0f;
-
-    phase3 += step + (float)dist;
-    if (phase3 >= 65536.0f) phase3 -= 65536.0f;
+    phase1 += (uint32_t)((int32_t)step - (int32_t)d);   // detune > step: runs in reverse
+    phase3 += step + d;
 
     // morphRamp only (not triangle(), which would advance the main `phase`)
     uint32_t sum = (uint32_t)morphRamp(phase1, shape)
@@ -144,41 +146,16 @@ uint16_t module_vco::stack3x(float step, uint16_t dist, uint16_t shape)
 
 // ================= morphology ramp ==========================================
 
-// ramp value for a phase in [0, 65536):
+// ramp value for a Q16 phase:
 // shape 0 = reverse saw (falling), 32768 = triangle, 65535 = saw (rising)
-uint16_t module_vco::morphRamp(float ph, uint16_t shape)
+uint16_t module_vco::morphRamp(uint32_t ph, uint16_t shape)
 {
-    if (shape == 0 || ph < (65535.0f - (float)shape))
-        return (uint16_t)(3007 - (ph * 1920.0f) / (65535.0f - (float)shape));
+    uint16_t p = (uint16_t)(ph >> 16);   // 0..65535
+    if (shape == 0 || (uint32_t)p < (65535u - (uint32_t)shape))
+        return (uint16_t)(3007 - (((uint32_t)p * 1920u) / (65535u - (uint32_t)shape)));
     else
-        return (uint16_t)(3007 - ((65535.0f - ph) * 1920.0f) / (float)shape);
+        return (uint16_t)(3007 - (((uint32_t)(65535u - p) * 1920u) / (uint32_t)shape));
 }
-
-// ================= sin polynomial (kept from the pre-rework code) ===========
-
-float module_vco::sin(float x) {
-    #define PI 3.1415926535897932384626433832795028841971693993751058209749445923078164062
-    #define r360 2 * PI
-    #define r180 PI
-    #define r90 PI / 2
-    #define PIR PI / 32768 // 65536/2
-
-    x = x * PIR;       // convert phase (0..65536) to rad
-    int sign = 1;
-    if (x > r180)
-    {
-        x = r360 - x;
-        sign = -1;
-    }
-    if (x > r90)
-    {
-        x = r180 - x;
-    }
-    float x2 = x * x;
-    float y = sign * x * (x2 * (x2 * (42 - x2) - 840) + 5040) / 5040;
-    y = y * 960 + 2048; // convert from +/-1 to 1088 - 3008 (+-4.7V)
-    return (y);
-};
 
 // ================= note CV -> phase step ====================================
 
@@ -190,17 +167,17 @@ uint16_t module_vco::deadzone(uint16_t tmp) {
     return (tmp - 255);
 };
 
-// CV (1472 = -3 V .. 3584 = +8 V) -> phase step per sample
-float module_vco::ad2phase(uint16_t in) {
+// CV (1472 = -3 V .. 3584 = +8 V) -> Q16 phase step per sample
+uint32_t module_vco::ad2phase(uint16_t in) {
   if (in < 1472)      // below -3V
-    return 12.067773822874459f;
+    return (freq[0]);
   else if (in > 3584) // above +8V
-    return 24714.800789246892f;
+    return (freq[2112]);
   else
-    return freq[in - 1472];
+    return (freq[in - 1472]);
 }
 
-float module_vco::getPhase(int cv, int octave, int note ) {
+uint32_t module_vco::getPhase(int cv, int octave, int note ) {
   uint8_t p_note = deadzone(note) >> 4;                           // one octave = 192 AD steps (1V)
   uint16_t p_octave = (octave >> 9) * 192;                        // 4096/512 => 8 octaves
   int sum = cv + p_octave - (192 << 1) + p_note;
@@ -226,7 +203,7 @@ int16_t module_vco::fold(int16_t tmp) {
 
 int16_t module_vco::process(uint8_t sub, uint16_t note, uint16_t in1, uint16_t level, uint16_t octave, uint16_t fine)
 {
-    float step = getPhase(note, octave, fine);
+    uint32_t step = getPhase(note, octave, fine);
 
     switch (sub)
     {
@@ -254,8 +231,7 @@ int16_t module_vco::process(uint8_t sub, uint16_t note, uint16_t in1, uint16_t l
       case mode_saw_fm:
       {
         int32_t m = ((int32_t)in1 - 2048) * (int32_t)level >> 11;  // Q12, -4096..+4095
-        float s = step + step * (float)m / 4096.0f;
-        if (s < 0.0f) s = 0.0f;                                    // -100 % = stopped osc
+        uint32_t s = (uint32_t)(((uint64_t)step * ((uint32_t)(4096 + m))) >> 12);  // 0 = stopped osc
         int32_t w;
         switch (sub)
         {

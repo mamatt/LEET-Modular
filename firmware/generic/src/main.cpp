@@ -647,7 +647,7 @@ int main() {
       // --------------------------- Line 1 --------------------------------
       // Freq only for VCO
       if (curMain == modeVCO) {
-        uint16_t freqency = int(vco.phaseC * 44400 / 65536);   // f = FS * step / period
+        uint16_t freqency = (uint16_t)(((uint64_t)vco.phaseC * 44400) >> 32);   // f = step * FS / 2^32
         if (freqency < 1000)
           sprintf(str, "Freq : %dHz", freqency);
         else
