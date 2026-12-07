@@ -53,8 +53,8 @@ MARKER_COLORS = [
 TEXT = {
     "fr": {
         "subtitle": "Guide utilisateur - module Eurorack",
-        "version": "Firmware v0.9.0 (branche rework)",
-        "footer": "LEET-Modular - guide utilisateur - v0.9.0",
+        "version": "Firmware MT.1.0.0",
+        "footer": "LEET-Modular - guide utilisateur - MT.1.0.0",
         "intro": ("Le LEET-Modular est un module Eurorack polyvalent "
                   "(multi-modes) propulsé par une carte Sipeed Longan Nano "
                   "(GD32VF103). Il met à disposition 2 entrées CV/audio, 2 "
@@ -82,13 +82,19 @@ TEXT = {
                      "pot) et des entrées (vert)."),
         "encoder_label": "Encodeur :",
         "enc_turn": "Rotation : précédent / suivant (mode principal ou sous-mode).",
-        "enc_push": ("Appui : bascule entre la sélection des modes "
+        "enc_push": ("Appui court : bascule entre la sélection des modes "
                      "principaux (Main) et des sous-modes (Sub). Le mot "
                      "« Main » ou « Sub » à gauche du sous-mode indique la "
                      "sélection en cours."),
-        "restart": ("Le mode courant (mode principal + sous-mode) retombe au "
-              "défaut à chaque redémarrage (la mémorisation du mode "
-              "sera réintroduite dans une prochaine version)."),
+        "enc_longpress": ("Appui long (5 secondes) : sauvegarde de la "
+                          "configuration. Une barre de progression apparaît "
+                          "sous le sous-menu ; quand elle est pleine, la "
+                          "sauvegarde s'effectue et le message « CONFIG "
+                          "SAVED » s'affiche 2 secondes."),
+        "restart": ("La configuration sauvegardée (mode principal + sous-mode "
+              "+ calibration des potards) est restaurée au redémarrage. "
+              "Sans sauvegarde, le module repart sur le mode par défaut. "
+              "Voir « Sauvegarde de la configuration » plus bas."),
         "s3": "3. Entrées / sorties",
         "io_desc": ("Les 4 jacks acceptent/émettent des signaux CV ou audio "
                     "de -10 V à +10 V (0 V au milieu de la plage, référence "
@@ -271,10 +277,33 @@ TEXT = {
         "cal_ur": "Pot cal UR : potard rose (haut-droite).",
         "cal_lr": "Pot cal LR : potard bleu (bas-droite).",
         "cal_ll": "Pot cal LL : potard jaune (bas-gauche).",
-        "cal_ram": ("La calibration est en mémoire volatile pour l'instant "
-                    "(perdue à la prochaine mise sous tension) ; le "
-                    "sauvegarde en flash sera ajoutée dans une prochaine "
-                    "version."),
+        "cal_ram": ("La calibration est persistée en flash avec le reste de "
+                    "la configuration (voir « 12. Sauvegarde de la "
+                    "configuration ») ; sans sauvegarde, elle est perdue à "
+                    "la prochaine mise sous tension."),
+        "s12": "12. Sauvegarde de la configuration",
+        "save_desc": ("Le module peut mémoriser sa configuration dans sa "
+                      "mémoire interne (flash) : elle est alors restaurée "
+                      "automatiquement à chaque mise sous tension."),
+        "save_contents": ("La sauvegarde contient : le mode principal, le "
+                          "sous-mode et la calibration des trois potards "
+                          "(valeurs min/max)."),
+        "save_howto": ("Pour sauvegarder : maintenir l'encodeur appuyé "
+                       "pendant 5 secondes. Une barre de progression "
+                       "apparaît sous le sous-menu ; quand elle est "
+                       "pleine, la sauvegarde s'effectue et le message « "
+                       "CONFIG SAVED » s'affiche pendant 2 secondes. La "
+                       "sortie audio est coupée le temps de l'écriture "
+                       "(quelques millisecondes), puis remise."),
+        "save_boot": ("Au redémarrage, le module reprend la dernière "
+                      "configuration sauvegardée (mode, sous-mode et "
+                      "calibration des potards). Tant qu'aucune sauvegarde "
+                      "n'a été faite, il repart sur le mode par défaut. La "
+                      "configuration est validée au démarrage : un "
+                      "firmware qui a modifié les modes ne peut pas "
+                      "planter le module (retombée sur les valeurs par "
+                      "défaut). Aucun enregistrement automatique : rien "
+                      "n'est écrit sans l'appui long."),
         "labels": [
             "Écran TFT 240x240",
             "Encodeur (rotatif + poussoir)",
@@ -289,8 +318,8 @@ TEXT = {
     },
     "en": {
         "subtitle": "User guide - Eurorack module",
-        "version": "Firmware v0.9.0 (rework branch)",
-        "footer": "LEET-Modular - user guide - v0.9.0",
+        "version": "Firmware MT.1.0.0",
+        "footer": "LEET-Modular - user guide - MT.1.0.0",
         "intro": ("LEET-Modular is a versatile multi-mode Eurorack module "
                   "driven by a Sipeed Longan Nano board (GD32VF103). It "
                   "provides 2 CV/audio inputs, 2 CV/audio outputs, 3 "
@@ -317,12 +346,18 @@ TEXT = {
                      "color) and the inputs (green)."),
         "encoder_label": "Encoder:",
         "enc_turn": "Turn: previous / next (main mode or sub-mode).",
-        "enc_push": ("Push: toggles between selecting main modes (Main) and "
-                     "sub-modes (Sub). The word \"Main\" or \"Sub\" to the "
-                     "left of the sub-mode shows the current selection."),
-        "restart": ("The current mode (main + sub) falls back to the default "
-              "on every power-up (mode memorization will come back "
-              "in a later version)."),
+        "enc_push": ("Short push: toggles between selecting main modes "
+                     "(Main) and sub-modes (Sub). The word \"Main\" or "
+                     "\"Sub\" to the left of the sub-mode shows the "
+                     "current selection."),
+        "enc_longpress": ("Long press (5 seconds): saves the configuration. "
+                          "A progress bar appears under the sub-mode label; "
+                          "when it is full, the save happens and the "
+                          "message \"CONFIG SAVED\" is shown for 2 seconds."),
+        "restart": ("The saved configuration (main mode + sub-mode + pot "
+              "calibration) is restored on power-up. Without a save, the "
+              "module starts on the default mode. See \"12. Saving the "
+              "configuration\" below."),
         "s3": "3. Inputs / outputs",
         "io_desc": ("The 4 jacks accept/emit CV or audio signals from -10 V "
                     "to +10 V (0 V in the middle of the range, Eurorack "
@@ -500,9 +535,32 @@ TEXT = {
         "cal_ur": "Pot cal UR: pink pot (top-right).",
         "cal_lr": "Pot cal LR: blue pot (bottom-right).",
         "cal_ll": "Pot cal LL: yellow pot (bottom-left).",
-        "cal_ram": ("The calibration is in volatile memory for now (lost "
-                    "on the next power-up); saving it to flash will be "
-                    "added in a later version."),
+        "cal_ram": ("The calibration is stored in flash with the rest of "
+                    "the configuration (see \"12. Saving the "
+                    "configuration\"); without a save, it is lost on the "
+                    "next power-up."),
+        "s12": "12. Saving the configuration",
+        "save_desc": ("The module can store its configuration in its "
+                      "internal memory (flash): it is then restored "
+                      "automatically at every power-up."),
+        "save_contents": ("The saved configuration contains: the main "
+                          "mode, the sub-mode and the calibration of the "
+                          "three pots (min/max values)."),
+        "save_howto": ("To save: hold the encoder button down for 5 "
+                       "seconds. A progress bar appears under the "
+                       "sub-mode label; when it is full, the save "
+                       "happens and the message \"CONFIG SAVED\" is "
+                       "shown for 2 seconds. The audio output is muted "
+                       "for the write (a few milliseconds), then "
+                       "restored."),
+        "save_boot": ("On power-up, the module resumes the last saved "
+                      "configuration (mode, sub-mode and pot "
+                      "calibration). Until a save has been made, it "
+                      "starts on the default mode. The configuration is "
+                      "validated at boot: a firmware that changed the "
+                      "modes cannot crash the module (it falls back to "
+                      "the defaults). No automatic saving: nothing is "
+                      "written without the long press."),
         "labels": [
             "240x240 TFT screen",
             "Encoder (rotary + push)",
@@ -969,11 +1027,12 @@ def build_pdf(lang, marker_ids, out_path):
 
     # ---- screen & navigation (mockup image 100mm: keep the whole
     # section together, start it on page 2 if it does not fit)
-    h1_module(T["s2"], 195)
+    h1_module(T["s2"], 205)
     para(T["screen_desc"])
     para(T["encoder_label"])
     bullet(T["enc_turn"])
     bullet(T["enc_push"])
+    bullet(T["enc_longpress"])
     para(T["restart"])
     para(T["scope_label"])
     bullet(T["scope_cyan"])
@@ -1117,6 +1176,12 @@ def build_pdf(lang, marker_ids, out_path):
     bullet(T["cal_ll"])
     para(T["cal_ram"])
 
+    # ---- configuration save
+    h1_module(T["s12"], 70)
+    para(T["save_desc"])
+    para(T["save_contents"])
+    para(T["save_howto"])
+    para(T["save_boot"])
 
     pdf.output(out_path)
 

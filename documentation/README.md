@@ -71,7 +71,13 @@ logiciellement sans toucher au hardware.
 - **Rotation** : précédent / suivant (mode principal ou sous-mode, selon la
   sélection).
 - **Appui (clic)** : bascule sélection **Main / Sub** (le petit mot à gauche
-  du sous-menu indique « Main » ou « Sub »).
+  du sous-menu indique « Main » ou « Sub »). Déclenché au **relâchement** du
+  bouton.
+- **Appui long (≥ 5 s)** : sauvegarde manuelle de la configuration (voir
+  « Configuration persistante »). Une barre de progression (4 px sous le
+  bandeau du sous-menu) apparaît après 1 s de maintien et se remplit sur les
+  4 s suivantes ; à 100 % la séquence de sauvegarde démarre. La zone morte de
+  1 s évite que les clics de navigation n'affichent la barre.
 
 ## Modes principaux
 
@@ -88,12 +94,53 @@ logiciellement sans toucher au hardware.
 | 7 | Noise — générateur de bruit blanc (gate + assombrissement CV) | [modules/noise.md](modules/noise.md) |
 | 8 | Calibrate — mise en service (tensions de référence, tonalités, calibration potards) | [modules/calibration.md](modules/calibration.md) |
 
-> ⚠️ **Persistance en pause** : pendant la phase de rework mode par mode, la
-> persistance du mode courant (main + sub) est **désactivée** dans `main.cpp`
-> (le code `lib/config.*` reste en place pour la remise en service à la fin du
-> parcours). Le mode retombe au défaut à chaque redémarrage. Même pour la
-> calibration des potards (`module_cal::potCal`, en RAM) : la page flash v2
-> est **réservee** (`lib/config.h`, `TODO (v2)`) mais pas encore écrite.
+## Configuration persistante (flash)
+
+Le module mémorise sa configuration (mode + sous-mode + calibration des 3
+potards) dans la **dernière page flash** (`lib/config.h`, layout v2).
+
+### Contenu persisté
+
+| Donnée | Source | Note |
+|--------|--------|------|
+| Mode principal | `Menu.mainMode` | validé au boot (sinon défaut) |
+| Sous-mode | `Menu.subMode` | borné au max du mode (sinon 0) |
+| Cal. potards min/max (×3) | `module_cal::potCal` | `state` **pas** persistée (reprise à 0 = « take min ») |
+
+### Sauvegarde : **manuelle** (pas d'auto-save)
+
+- **Déclencheur** : appui long sur l'encodeur ≥ 5 s (`encoder.cpp`,
+  `LONG_PRESS_SAMPLES`). L'ISR audio drape `saveRequested`, c'est la **boucle
+  écran** qui exécute la séquence (jamais l'ISR).
+- **Séquence** (`main.cpp`) :
+  1. `uiLocked` : encodeur masqué + écran figé.
+  2. Fond de l'audio vers 0 V (`DACS.fadeTargetQ15 = 0`, ~6 ms) — **indispensable** : l'effacement de page bloque le CPU sur les accès flash (dizaines de ms, pas de fetch de code).
+  3. `config::save()` : `fmc_unlock` → `fmc_page_erase` → `fmc_word_program` × 7 → `fmc_lock`.
+  4. Fond de l'audio vers unity.
+  5. Message « CONFIG SAVED » 2 s (bande noire + texte), UI réenclenchée.
+  6. Redessin complet (`drawSkel` + `drawPotsName` + `drawSubmode`) : la
+     bande du message recouvrait le cadre scope (tracé une seule fois par
+     `drawSkel`), un simple effacement à la noire l'aurait laissé cassé.
+- **Feedback** : barre de progression 4 px sous le bandeau sous-menu, zone
+  morte 1 s (les clics ne l'affichent pas), remplie sur les 4 s restantes.
+
+### Restauration au boot
+
+`config::load()` (début de `main()`) : lit les 7 mots, vérifie **magic +
+version + checksum** (somme tournante). Si invalide (page jamais écrite, ou
+coupure de courant en pleine effacement → page à `0xFF`) : valeurs par
+defaut. Sinon : `mainMode` borné à `modeVCO..maxMode`, `subMode` borné au
+max du mode, `potCal.min/max` copiés, `potCal.state` remis à 0.
+
+> Le checksum est calculé sur les 6 mots précédents (magic compris). Une
+> coupure en plein `fmc_word_program` laisse un mot corrompu → checksum en
+> défaut → valeurs par défaut. La page n'est jamais partiellement lisible.
+
+### Page flash (layout v2, 7 mots)
+
+Adresse `0x0801FC00`, **dernière page 1 Ko** du flash 128 Ko (taille de page
+`0x400`, pas 512 B). Le layout v1 (4 mots, mode seul, auto-save) est rejeté
+par le check de version.
 
 ## Arborescence du code (rappel)
 

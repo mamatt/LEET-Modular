@@ -8,7 +8,7 @@ Convention de versionnage :
 Le numéro est affiché à l'écran de chargement (`FW: X.Y.Z`) avec la version
 du hardware (`HW: 1.0` = PCB rev1, `pcb_version 1`).
 
-## MT.1.0.0 — persistance config *(à sortir, en validation carte)*
+## MT.1.0.0 — persistance config *(sortie, validée carte)*
 
 ### Ajout
 
