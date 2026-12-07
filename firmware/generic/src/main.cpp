@@ -538,9 +538,31 @@ int main() {
       Display.fillRectangle(0, 108, 240, 24, blackColor) ;
       Display.putStr("CONFIG SAVED", 72, 112, whiteColor, blackColor) ;
       stk.delay(2000) ;                           // the audio ISR keeps running
-      Display.fillRectangle(0, 108, 240, 24, blackColor) ;
+      // full redraw (not just clearing the message band): the band covers
+      // the scope frame (drawn once by drawSkel) and the scope / cal area,
+      // which the per-frame update only repaints as a 1 px trace line - a
+      // plain black fill would leave the frame broken and a dead stripe
+      Menu.drawSkel(Display) ;                    // clears screen, logo, frame
+      Menu.drawPotsName(Display) ;                // pot labels
+      Menu.drawSubmode(Display) ;                 // submenu band + text
+      if (curMain == modeEnv)
+        env.reset() ;                             // force a full envelope redraw
       uiLocked = 0 ;
     }
+
+    // long-press feedback: the 4 px bar under the submenu label appears after
+    // 1 s of hold (a quick menu click never shows it) and fills over the next
+    // 4 s; the save sequence above starts when it's full (5 s). It is drawn
+    // every frame so it tracks the hold; y=76..80 is inside the black submenu
+    // band (60..80), below the 16 px text, clear of the scope (y>=96)
+    uint8_t holdPct = 0 ;
+    if (uiLocked)
+      holdPct = 100 ;
+    else if (Encoder.held())
+      holdPct = Encoder.holdPct() ;
+    Display.fillRectangle(0, 76, 240, 4, blackColor) ;
+    if (holdPct)
+      Display.fillRectangle(0, 76, (uint16_t)holdPct * 240u / 100u, 4, whiteColor) ;
 
 
     if (curMain != oldMainMode) {
