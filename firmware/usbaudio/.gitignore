@@ -1,0 +1,9 @@
+# Artefacts de build PlatformIO
+.pio/
+
+# Paquets SDK/toolchain en liens locaux (voir packages/README.md)
+# — ne committer que le README, pas les symlinks.
+packages/framework-gd32vf103-sdk
+packages/tool-gd32vflash
+packages/tool-openocd-gd32v
+packages/toolchain-gd32v
