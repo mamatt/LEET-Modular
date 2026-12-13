@@ -203,27 +203,36 @@ void module_cal::drawRms(display &Display, uint8_t compValid)
     Display.fillRectangle(0, 80, 240, 100, blackColor) ;
     Display.drawRectangle(0, 86, 239, 79, whiteColor) ;
 
+    // Backlight A/B: "on" = measured with the backlight on (and the screen
+    // redrawing every frame), "off" = measured with the backlight off and no
+    // SPI traffic. 1 s windows, alternating.
     char s[40] ;
-    Display.putStr("IN level (RMS, 1 s)", 4, 90, calColor, blackColor) ;
+    Display.putStr("IN rms 1s  on / off (mV)", 4, 90, calColor, blackColor) ;
 
-    for (int ch = 0; ch < 2; ch++) {
-        // 192 LSB = 1 V -> mV (1 decimal) = lsb * 10000 / 192
-        uint32_t r10 = isqrt32((uint32_t)rmsVar[ch]) * 10000 / 192 ;
-        int32_t  d10 = (int32_t)dcLsb[ch] * 10000 / 192 ;
-        sprintf(s, "IN %d  rms %4u.%u mV", ch,
-                (unsigned)(r10 / 10), (unsigned)(r10 % 10)) ;
-        Display.putStr(s, 4, 104 + ch * 28, whiteColor, blackColor) ;
+    // 192 LSB = 1 V -> mV (1 decimal) = lsb * 10000 / 192
+    uint32_t r10  = isqrt32((uint32_t)rmsVar[1])  * 10000 / 192 ;
+    uint32_t r10o = isqrt32((uint32_t)rmsVar2[1]) * 10000 / 192 ;
+    sprintf(s, "IN1 rms  on %4u.%u off %4u.%u",
+            (unsigned)(r10 / 10), (unsigned)(r10 % 10),
+            (unsigned)(r10o / 10), (unsigned)(r10o % 10)) ;
+    Display.putStr(s, 4, 108, whiteColor, blackColor) ;
 
-        char sign = (d10 < 0) ? '-' : '+' ;
-        if (d10 < 0) d10 = -d10 ;
-        sprintf(s, "     DC  %c%4u.%u mV", sign,
-                (unsigned)(d10 / 10), (unsigned)(d10 % 10)) ;
-        Display.putStr(s, 4, 118 + ch * 28, whiteColor, blackColor) ;
-    }
+    int32_t d10  = (int32_t)dcLsb[1]  * 10000 / 192 ;
+    int32_t d10o = (int32_t)dcLsb2[1] * 10000 / 192 ;
+    char sa = (d10 < 0) ? '-' : '+' ;   if (d10 < 0) d10 = -d10 ;
+    char sb = (d10o < 0) ? '-' : '+' ;  if (d10o < 0) d10o = -d10o ;
+    sprintf(s, "IN1 DC   on %c%4u off %c%4u",
+            sa, (unsigned)(d10 / 10), sb, (unsigned)(d10o / 10)) ;
+    Display.putStr(s, 4, 126, whiteColor, blackColor) ;
 
-    if (!rmsDone)
-        Display.putStr("measuring (1st s)...", 4, 160, calColor, blackColor) ;
-    else
-        Display.putStr(compValid ? "comp: OK (v2)" : "comp: none (identity)",
-                       4, 160, calColor, blackColor) ;
+    uint32_t r0  = isqrt32((uint32_t)rmsVar[0])  * 10000 / 192 ;
+    uint32_t r0o = isqrt32((uint32_t)rmsVar2[0]) * 10000 / 192 ;
+    sprintf(s, "IN0 rms  on %4u.%u off %4u.%u",
+            (unsigned)(r0 / 10), (unsigned)(r0 % 10),
+            (unsigned)(r0o / 10), (unsigned)(r0o % 10)) ;
+    Display.putStr(s, 4, 144, whiteColor, blackColor) ;
+
+    Display.putStr(compValid ? "comp: OK (v2)  1s windows"
+                             : "comp: none  1s windows",
+                   4, 162, calColor, blackColor) ;
 }

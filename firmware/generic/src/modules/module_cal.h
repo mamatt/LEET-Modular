@@ -73,10 +73,21 @@ class module_cal
         int32_t  dcLsb[2]  = {0, 0} ;     // latched window mean (read by main loop)
         int32_t  rmsVar[2] = {0, 0} ;     // latched variance (LSB^2)
         volatile uint8_t rmsDone = 0 ;    // 1 after the first full window
+        // Backlight A/B: a second accumulator set. The main loop alternates
+        // every 1 s window: phase 0 = BLK ON (set above, screen drawn),
+        // phase 1 = BLK OFF (set below, screen NOT drawn - the SPI traffic is
+        // off too, so this isolates the backlight+display contribution).
+        uint32_t rmsN2   = 0 ;
+        uint64_t rmsS2[2] = {0, 0} ;
+        int64_t  rmsQ2[2] = {0, 0} ;
+        int32_t  dcLsb2[2]  = {0, 0} ;
+        int32_t  rmsVar2[2] = {0, 0} ;
+        volatile uint8_t rmsDone2 = 0 ;
+        volatile uint8_t rmsPhase = 0 ;   // 0 = BLK on, 1 = BLK off
         // Dedicated screen (same area as drawCal), drawn by the main loop in
         // the in rms sub-mode (the scope is NOT drawn there).
         // compValid = the calpage was found (the metered values are the
-        // corrected inputs).
+        // corrected inputs). Shows the BLK-on and BLK-off rms side by side.
         void drawRms(display &Display, uint8_t compValid) ;
 
         // --- audio path -------------------------------------------------------

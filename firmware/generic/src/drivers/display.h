@@ -28,6 +28,8 @@ public:
     void drawLineLowSlope(uint16_t x0, uint16_t y0, uint16_t x1,uint16_t y1, uint16_t Colour);
     void drawLineHighSlope(uint16_t x0, uint16_t y0, uint16_t x1,uint16_t y1, uint16_t Colour);
     void drawLine(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, uint16_t Colour);
+    void BLKLow();
+    void BLKHigh();
     void openAperture(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2); 
     void exchangeXY();
     uint32_t getWidth();
@@ -44,8 +46,6 @@ private:
     void RSTHigh();            
     void CSLow();
     void CSHigh();
-    void BLKLow();
-    void BLKHigh();
     int iabs(int x) // simple integer version of abs for use by graphics functions
     {
         if (x < 0)

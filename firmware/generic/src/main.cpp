@@ -59,7 +59,7 @@
 #define defaultMain modeVCA
 #define defaultSub  mode_VCA
 
-#define version "MT.1.1.2"
+#define version "MT.1.1.3"
 #define hw_version "1.0" // rev1 PCB (pcb_version 1)
 //=====================================================================================================
 // End Config Section
@@ -396,21 +396,37 @@ void OnTimer()
           // huge unsigned value and c^2 would be ~1.8e19 instead of <= 2048^2
           // - one such sample blows the whole window sum (max ~1.9e11).
           // |c| <= 2048 so c*c fits int32 (max 4194304).
-          cal.rmsS[0] += (uint64_t)(c0 * c0) ;
-          cal.rmsS[1] += (uint64_t)(c1 * c1) ;
-          cal.rmsQ[0] += (int64_t)c0 ;
-          cal.rmsQ[1] += (int64_t)c1 ;
-          if (++cal.rmsN >= 44400u) {                       // 1 s window done
-            cal.rmsN = 0 ;
-            for (int ch = 0; ch < 2; ch++) {
-              int32_t mean = (int32_t)(cal.rmsQ[ch] / 44400) ;
-              int32_t var  = (int32_t)(cal.rmsS[ch] / 44400) - mean * mean ;
-              cal.dcLsb[ch]  = mean ;
-              cal.rmsVar[ch] = (var < 0) ? 0 : var ;
+          uint32_t q0 = (uint32_t)(c0 * c0), q1 = (uint32_t)(c1 * c1) ;
+          if (cal.rmsPhase == 0) {                          // BLK-on window
+            cal.rmsS[0] += q0 ; cal.rmsS[1] += q1 ;
+            cal.rmsQ[0] += c0 ; cal.rmsQ[1] += c1 ;
+            if (++cal.rmsN >= 44400u) {                     // 1 s window done
+              cal.rmsN = 0 ;
+              for (int ch = 0; ch < 2; ch++) {
+                int32_t mean = (int32_t)(cal.rmsQ[ch] / 44400) ;
+                int32_t var  = (int32_t)(cal.rmsS[ch] / 44400) - mean * mean ;
+                cal.dcLsb[ch]  = mean ;
+                cal.rmsVar[ch] = (var < 0) ? 0 : var ;
+              }
+              cal.rmsS[0] = cal.rmsS[1] = 0 ;
+              cal.rmsQ[0] = cal.rmsQ[1] = 0 ;
+              cal.rmsDone = 1 ;
             }
-            cal.rmsS[0] = cal.rmsS[1] = 0 ;
-            cal.rmsQ[0] = cal.rmsQ[1] = 0 ;
-            cal.rmsDone = 1 ;
+          } else {                                          // BLK-off window
+            cal.rmsS2[0] += q0 ; cal.rmsS2[1] += q1 ;
+            cal.rmsQ2[0] += c0 ; cal.rmsQ2[1] += c1 ;
+            if (++cal.rmsN2 >= 44400u) {
+              cal.rmsN2 = 0 ;
+              for (int ch = 0; ch < 2; ch++) {
+                int32_t mean = (int32_t)(cal.rmsQ2[ch] / 44400) ;
+                int32_t var  = (int32_t)(cal.rmsS2[ch] / 44400) - mean * mean ;
+                cal.dcLsb2[ch]  = mean ;
+                cal.rmsVar2[ch] = (var < 0) ? 0 : var ;
+              }
+              cal.rmsS2[0] = cal.rmsS2[1] = 0 ;
+              cal.rmsQ2[0] = cal.rmsQ2[1] = 0 ;
+              cal.rmsDone2 = 1 ;
+            }
           }
           DACS.dac_out(2048, 2048) ;                        // silent
           break ;
@@ -806,13 +822,32 @@ int main() {
       Display.fillRectangle(0, 80, 240, 100, blackColor) ; // does not clear the
       Display.drawRectangle(0, 86, 239, 79, whiteColor) ;  // text
       dispPos = 240 ;             // and force a full scope frame (not a half)
+      Display.BLKHigh() ;         // the rms A/B may have left the backlight off
     }
     wasCalOv = calOv ;
     if (calPot) {
       cal.drawCal(Display, curSub - mode_pot_cal_UR,
                   ADC.anPotRaw[curSub - mode_pot_cal_UR]) ;
     } else if (calRms) {
-      cal.drawRms(Display, calp.valid) ;
+      // backlight A/B test: alternate every 1 s window (the window end is the
+      // trigger - it is audio-rate referenced, no wall clock needed). Phase 1
+      // (BLK off) also skips the screen draw: the SPI traffic is off too, so
+      // the "off" value isolates the backlight+display contribution.
+      if (cal.rmsPhase == 0 && cal.rmsDone) {
+        cal.rmsDone = 0 ;
+        cal.rmsPhase = 1 ;
+        cal.rmsN2 = 0 ; cal.rmsS2[0] = cal.rmsS2[1] = 0 ;
+        cal.rmsQ2[0] = cal.rmsQ2[1] = 0 ;
+        Display.BLKLow() ;
+      } else if (cal.rmsPhase == 1 && cal.rmsDone2) {
+        cal.rmsDone2 = 0 ;
+        cal.rmsPhase = 0 ;
+        cal.rmsN = 0 ; cal.rmsS[0] = cal.rmsS[1] = 0 ;
+        cal.rmsQ[0] = cal.rmsQ[1] = 0 ;
+        Display.BLKHigh() ;
+      }
+      if (cal.rmsPhase == 0)                             // screen dark in phase 1
+        cal.drawRms(Display, calp.valid) ;
     }
 
     if (!calOv) {   // pot cal / rms: the dedicated screen takes the whole screen
