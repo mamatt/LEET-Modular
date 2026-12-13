@@ -334,6 +334,31 @@ contaminé :**
 USB (48 MHz) qui fait chuter VREF+ ou couple dans le front-end. Non isolé —
 mais inactif en production (pas de USB), donc sans conséquence produit.
 
+## IN0 = PA0 = USB D+ : entrée compromise (hardware, 13/12 soirée)
+
+**IN0 (PA0, ADC ch0) partage le pin avec USB D+** (pins fixes USBFS du
+GD32VF103, confirmé par le code usbaudio : « PA0/PA1 = USBFS D+/D-, fixed
+pins » et la doc `README.md`). Le jack IN0 est sur le même net que la ligne
+D+ du connecteur USB.
+
+Observé sur C1 (prod MT.1.2.0, short IN0, écran rms) :
+- USB branché : IN0 off ~5 mV (D+ pilotée par le PC → « stable », mais lit
+  D+, pas le jack).
+- USB débranché : IN0 off **46,8 mV instable** (D+ en l'air → bruit),
+  non-stationnaire (on ≠ off sur les fenêtres de 1 s).
+- IN1 (PA3, pas partagé) : 0 mV / 5 mV propre, même short.
+- Rebrancher le connecteur PCB : **aucun effet** → ce n'est pas un contact.
+
+**Conséquences produit :**
+- IN0 n'est pas une entrée CV propre : sans câble USB, elle lit un net D+
+  flottant ; avec câble, elle lit le signal D+ du hôte.
+- **IN1 est la bonne entrée** (PA3, pas de partage).
+- La compo in0 de la page reste « copie d'in1 » (le tool le fait déjà) —
+  mais IN0 restera compromise quel que soit l'offset gravé.
+- À terme (hardware, hors périmètre actuel) : isolement du net IN0 de D+
+  (résistance série + buffer, ou re-routing sur un autre pin si le Nano
+  l'autorise) pour rendre IN0 utilisable.
+
 ## Prochaines étapes
 
 1. **C1 — écrire la page de compo** (gain usbaudio + offset écran prod) :
