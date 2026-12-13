@@ -282,6 +282,33 @@ beaucoup :
 Le test thermique C1 reste donc la clé pour C1. Pour C2, la réparation =
 posser le découplage ±12 V (même valeur que C1), puis remesurer.
 
+## C1 saine après MT.1.2.0 + insight offset/état dégradé
+
+C1 flashée en MT.1.2.0, short IN1, écran rms :
+
+| C1 (découplage 104) | USB | Rack (sans USB) |
+|---|---|---|
+| rms | **5,2 mV** | **10,4 mV** |
+| DC (short) | −5,2 mV | — |
+
+vs C2 (sans découplage) : 10,4 mV USB / 26 mV rack. **Le découplage 104
+est confirmé** : C1 reste à 10,4 mV en rack là où C2 monte à 26 mV.
+L'état « dégradé » de C1 (35 mV) est **résolu** — C1 est saine.
+
+**Insight offset** : le DC de C1 au short est maintenant **~0 mV** (sain),
+alors qu'il était à **−332 mV** dans l'état dégradé. Donc :
+- **État dégradé = bruit élevé + offset décalé** (les deux ensemble).
+- **État sain = bruit bas + offset ~0 mV** (le comportement correct d'un
+  front-end centré à 0 V).
+- La référence flotte « offset attendu −353 mV au short » était mesurée
+  dans un état dégradé. **L'offset sain d'une carte bien construite est
+  ~0 mV au short**, pas −353 mV.
+
+**Conséquence pour la compensation** : la page v2 (offset/gain) doit être
+écrite **dans l'état sain** (offset ~0, gain ~1.0), pas dans l'état dégradé.
+Une carte qui bascule en dégradé verra sa compo devenir obsolète (offset qui
+se décale) — il faut la remesurer/remesurer dans l'état sain.
+
 ## Dérive d'offset C2 (à documenter)
 
 Sur C2 shorté IN1, l'offset brut a dérivé en quelques heures :
