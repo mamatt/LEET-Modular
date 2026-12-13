@@ -211,9 +211,9 @@ class Card:
                 return resp
         raise CardError(f"timeout sur {line!r} (reçu: {buf[:64]!r})")
 
-    def stream(self, seconds):
+    def stream(self, seconds, fs=FS):
         """Lit le stream IN1 (après 'D 1'). Renvoie les raw int32 (0..4095)."""
-        n = int(seconds * FS)
+        n = int(seconds * fs)
         t0 = time.time()
         buf = b""
         while len(buf) < n * 2:
@@ -358,7 +358,7 @@ def prompt(msg):
     input("    ... quand c'est prêt, Entrée")
 
 
-def safe_capture(card, cmd, seconds=2.0, settle=0.3):
+def safe_capture(card, cmd, seconds=2.0, settle=0.3, fs=FS):
     """Capture du stream IN1 avec ordre sûr.
 
     La commande part avec le stream OFF (la réponse CDC ne se croise jamais
@@ -374,7 +374,7 @@ def safe_capture(card, cmd, seconds=2.0, settle=0.3):
     time.sleep(settle)
     card.cmd("D 1")
     time.sleep(0.2)                    # armement (100 ms) + marge
-    raw = card.stream(seconds)
+    raw = card.stream(seconds, fs)
     card.cmd("D 0")
     return raw
 

@@ -28,6 +28,9 @@ def main():
     ap.add_argument("--tag", default="noise",
                     help="étiquette de la capture (ex: avant, apres_12v)")
     ap.add_argument("--seconds", type=float, default=4.0)
+    ap.add_argument("--fs", type=int, default=FS,
+                    help="taux d'échantillonnage du firmware (défaut 48000 ; "
+                         "22222 pour UA.1.0.12)")
     ap.add_argument("--out-dir", default=None)
     args = ap.parse_args()
 
@@ -40,9 +43,9 @@ def main():
         fw = card.cmd("ID")
         print(f"Firmware : {fw}")
         print(f"\n>>> IN1 court-circuité (0 V) ? Capture de {args.seconds:.1f} s de silence...")
-        raw = safe_capture(card, "S", seconds=args.seconds)
+        raw = safe_capture(card, "S", seconds=args.seconds, fs=args.fs)
         x_v = (raw - MID) / LSB_PER_V            # volts
-        m = noise_metrics(x_v, FS)
+        m = noise_metrics(x_v, args.fs)
 
         rms_mv = m["rms"] * 1000
         off_mv = m["offset"] * 1000

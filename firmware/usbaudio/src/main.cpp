@@ -58,7 +58,22 @@
 //   UA.1.0.10 + calibration page v2: gain Q14 signed (16384 = 1.0) instead of
 //              Q15 — a Q15 factor > 1.0 (needed to compensate a measured gain
 //              < 1.0) does not fit in -1.0..+1.0.
-#define FW_VERSION "UA.1.0.10"
+//   UA.1.0.11 + ADC clock set to CKAPB2/8 (12 MHz) to match the product
+//              firmware (13.5 MHz). Test of the "slow ADC clock is the noise
+//              source" hypothesis: the product runs 13.5 MHz and measures
+//              ~60 mV on the shorted IN1, while this firmware at the 48 MHz
+//              reset default (3x over the 14 MHz spec!) measured ~5.5 mV.
+//              RESULT: 5.48 -> 32 mV. Confirmed: the ADC clock is the main
+//              noise source. (A 108 MHz core is NOT possible here: the USB
+//              clock is CK_PLL/2 and must stay at 48 MHz, so the PLL is
+//              pinned at 96.)
+//              Also confirmed by this build's capture (240000 samp / 5 s =
+//              48.000 kHz): TIMER6 runs at 2x APB1 = 96 MHz, like STM32F1.
+//   UA.1.0.12 + audio rate 22.222 kHz (was 48): isolates the last remaining
+//              difference vs the product firmware, whose 44.4 kHz timer
+//              config silently runs at 22.2 kHz (formula forgot the
+//              divide-by-period+1).
+#define FW_VERSION "UA.1.0.12"
 
 extern "C" {
 #include "gd32vf103.h"
@@ -300,7 +315,7 @@ static void process_cmd(const char *line)
     else if (!strcmp(cmd, "ID")) {
         char idline[64];
         snprintf(idline, sizeof(idline),
-                 "OK ID LEET-USBAUDIO %s 96MHz 48kHz\n", FW_VERSION);
+                 "OK ID LEET-USBAUDIO %s 96MHz 22.222kHz\n", FW_VERSION);
         msg_send(idline);
     }
     else if (!strcmp(cmd, "R")) {
@@ -346,6 +361,10 @@ static void rcu_config(void)
     rcu_periph_clock_enable(RCU_ADC0);
     rcu_periph_clock_enable(RCU_DAC);
     rcu_periph_clock_enable(RCU_DMA0);
+    // UA.1.0.11: ADC clock = CKAPB2/8 = 96/8 = 12 MHz, matching the product
+    // firmware (108/8 = 13.5 MHz). Previously left at the reset default
+    // CKAPB2/2 = 48 MHz (3x over the datasheet 14 MHz max).
+    rcu_adc_clock_config(RCU_CKADC_CKAPB2_DIV8);
 }
 
 static void gpio_config(void)
@@ -392,7 +411,11 @@ static void audio_timer_init(void)
     timer_parameter_struct p;
     timer_deinit(TIMER6);
     timer_struct_para_init(&p);
-    p.prescaler = 999;             // 96 MHz / 1000 / 2 = 48 kHz
+    // UA.1.0.12 test: 96 MHz / 2160 / 2 = 22.222 kHz, matching the product
+    // firmware's effective audio rate (its "44.4 kHz" config actually runs
+    // at 108 MHz / 2431 / 2 = 22.2 kHz - the period+1 division is missing
+    // from the formula, see generic/src/drivers/timer.cpp).
+    p.prescaler = 2159;            // 96 MHz / 2160 / 2 = 22.222 kHz
     p.alignedmode = TIMER_COUNTER_EDGE;
     p.counterdirection = TIMER_COUNTER_UP;
     p.period = 1;
