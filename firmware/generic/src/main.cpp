@@ -59,7 +59,7 @@
 #define defaultMain modeVCA
 #define defaultSub  mode_VCA
 
-#define version "MT.1.0.0"
+#define version "MT.1.1.0"
 #define hw_version "1.0" // rev1 PCB (pcb_version 1)
 //=====================================================================================================
 // End Config Section
@@ -110,6 +110,7 @@
 #include "lib/menu.h"
 #include "lib/scope.h"
 #include "lib/config.h"
+#include "lib/calpage.h"
 
 extern "C" { 
   #include "gd32vf103.h" 
@@ -158,6 +159,7 @@ uint8_t cvOut = CVOut ;   // use dac0 as cv for vco?
 // runs the whole sequence (fade, flash write, fade, message). uiLocked masks
 // the encoder for the duration of the sequence.
 config cfg ;
+calpage calp ;                 // per-card I/O compensation (page 0x0801F800)
 volatile uint8_t saveRequested = 0 ;
 volatile uint8_t uiLocked      = 0 ;
 
@@ -251,6 +253,13 @@ void OnTimer()
     ADC.anRaw[2] = 4096 - ADC.anRaw[2]; // pot inverted in this pcb version
     ADC.anRaw[3] = 4096 - ADC.anRaw[3]; // pot inverted in this pcb version
   #endif
+
+  // per-card input compensation (calpage: offset + gain Q14, clamped).
+  // Applies to every mode: the jacks then deliver the true voltage.
+  if (calp.valid) {
+    ADC.anRaw[0] = calp.applyIn(ADC.anRaw[0], CAL_IN0) ;
+    ADC.anRaw[1] = calp.applyIn(ADC.anRaw[1], CAL_IN1) ;
+  }
 
   // static float x;
   //static uint8_t songPos;  // position in song
@@ -374,10 +383,35 @@ void OnTimer()
     // -------------------------- Calibration ----------------------------
     case modeCalibrate:                                     // see module_cal.h for the sub-modes
       {
+        uint16_t in0 = ADC.anRaw[0], in1 = ADC.anRaw[1] ;   // corrected (if valid page)
         uint16_t rawPot = 0 ;
         if (Menu.subMode >= mode_pot_cal_UR)                // pot cal: pre rescale value
           rawPot = ADC.anPotRaw[Menu.subMode - mode_pot_cal_UR] ;
-        cal.process(Menu.subMode, ADC.anRaw[0], ADC.anRaw[1],
+
+        if (Menu.subMode == mode_rms) {                     // IN level meter: DAC silent
+          int32_t c0 = (int32_t)in0 - 2048 ;
+          int32_t c1 = (int32_t)in1 - 2048 ;
+          cal.rmsS[0] += (uint64_t)(uint32_t)c0 * (uint32_t)c0 ;
+          cal.rmsS[1] += (uint64_t)(uint32_t)c1 * (uint32_t)c1 ;
+          cal.rmsQ[0] += (int64_t)c0 ;
+          cal.rmsQ[1] += (int64_t)c1 ;
+          if (++cal.rmsN >= 44400u) {                       // 1 s window done
+            cal.rmsN = 0 ;
+            for (int ch = 0; ch < 2; ch++) {
+              int32_t mean = (int32_t)(cal.rmsQ[ch] / 44400) ;
+              int32_t var  = (int32_t)(cal.rmsS[ch] / 44400) - mean * mean ;
+              cal.dcLsb[ch]  = mean ;
+              cal.rmsVar[ch] = (var < 0) ? 0 : var ;
+            }
+            cal.rmsS[0] = cal.rmsS[1] = 0 ;
+            cal.rmsQ[0] = cal.rmsQ[1] = 0 ;
+            cal.rmsDone = 1 ;
+          }
+          DACS.dac_out(2048, 2048) ;                        // silent
+          break ;
+        }
+
+        cal.process(Menu.subMode, in0, in1,
                     ADC.anAvg[2], ADC.anAvg[3], ADC.anAvg[4], rawPot) ;
         DACS.dac_out(cal.out0, cal.out1) ;                  // reference level / test tone on DAC0 & DAC1
         addScope(cal.s0, cal.s1, cal.trig) ;                // store levels in scope buffer
@@ -465,6 +499,17 @@ int main() {
   // restore the manual-saved config (main+sub mode, pot calibration).
   // A long encoder press saves; see the save sequence in the main loop.
   cfg.load() ;
+
+  // per-card I/O compensation (written by the usbaudio test firmware).
+  // Inputs are corrected in OnTimer (calpage::applyIn); outputs in dac_out
+  // (values copied here, before the audio timer starts). A card without a
+  // valid page runs uncorrected (identity).
+  calp.load() ;
+  if (calp.valid) {
+    DACS.calEn    = 1 ;
+    DACS.calOff[0]  = calp.off[CAL_OUT0] ;  DACS.calGain[0] = calp.gain[CAL_OUT0] ;
+    DACS.calOff[1]  = calp.off[CAL_OUT1] ;  DACS.calGain[1] = calp.gain[CAL_OUT1] ;
+  }
   if (cfg.valid && cfg.mainMode >= modeVCO && cfg.mainMode <= maxMode) {
     // reject an out-of-range subMode (e.g. firmware changed the sub-modes
     // since the save) -> fall back to the first sub-mode of that mode
@@ -533,6 +578,8 @@ int main() {
     const uint8_t curMain = Menu.mainMode ;
     const uint8_t curSub  = Menu.subMode  ;
     const bool calPot = (curMain == modeCalibrate && curSub >= mode_pot_cal_UR) ;
+    const bool calRms = (curMain == modeCalibrate && curSub == mode_rms) ;
+    const bool calOv  = calPot || calRms ;      // dedicated screen over the scope
 
     // ---------------- manual save (encoder long press, see OnTimer) --------
     // Runs here, in the main loop: the flash page erase stalls the CPU for
@@ -696,10 +743,14 @@ int main() {
         }
 
       Menu.drawSkel(Display) ;      // draw the basic mode skel
-      Menu.drawPotsName(Display) ;  // draw pots Name 
+      Menu.drawPotsName(Display) ;  // draw pots Name
       oldMainMode = curMain ;       // update old mode (snapshot, not Menu.mainMode)
 
     }
+
+    // DAC compensation is bypassed in the Cal mode: its reference outputs
+    // (-10 V / 0 V / 3 V3 / 10 V) must stay exact. Set once per mode change.
+    DACS.calBypass = (curMain == modeCalibrate) ? 1 : 0 ;
 
     // redraw submenu if needed 
     if (Menu.needUpdate == 1) Menu.drawSubmode(Display) ;
@@ -718,8 +769,9 @@ int main() {
 
     if (dispPos >= 240 ) {
 
-      // show scope (replaced by the dedicated cal screen in pot cal sub-modes)
-      if (needScope == 1 && !calPot) {
+      // show scope (replaced by the dedicated cal screen in pot cal / rms
+      // sub-modes)
+      if (needScope == 1 && !calOv) {
         //scope.showScope(Display) ;
         for (uint32_t i = 1; i < SCOPE_BUFFER_SIZE - 1; i++) {
           
@@ -736,20 +788,22 @@ int main() {
 
     } 
 
-      // pot cal: dedicated screen over the scope area (erased first, the
-      // scope is not drawn in those sub-modes)
-      static bool wasCalPot = false ;
-      if (wasCalPot && !calPot) {     // leaving pot cal: one-shot erase, the
-        Display.fillRectangle(0, 80, 240, 100, blackColor) ; // scope redraw does
-        Display.drawRectangle(0, 86, 239, 79, whiteColor) ;  // not clear the text
+      // pot cal / in rms: dedicated screen over the scope area (erased first,
+      // the scope is not drawn in those sub-modes)
+      static bool wasCalOv = false ;
+      if (wasCalOv && !calOv) {     // leaving: one-shot erase, the scope redraw
+        Display.fillRectangle(0, 80, 240, 100, blackColor) ; // does not clear the
+        Display.drawRectangle(0, 86, 239, 79, whiteColor) ;  // text
       }
-      wasCalPot = calPot ;
+      wasCalOv = calOv ;
       if (calPot) {
         cal.drawCal(Display, curSub - mode_pot_cal_UR,
                     ADC.anPotRaw[curSub - mode_pot_cal_UR]) ;
+      } else if (calRms) {
+        cal.drawRms(Display, calp.valid) ;
       }
 
-      if (!calPot) {   // pot cal: the dedicated screen takes the whole screen
+      if (!calOv) {   // pot cal / rms: the dedicated screen takes the whole screen
       // generic pot / I/O readout
       // show AD values
       // --------------------------- Line 1 --------------------------------

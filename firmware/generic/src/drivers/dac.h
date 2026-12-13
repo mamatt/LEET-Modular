@@ -19,5 +19,15 @@ class dac {
         // volatile: stepped in the audio ISR, polled from the main loop
         volatile uint32_t fadeQ15 = 32768 ;
         volatile uint32_t fadeTargetQ15 = 32768 ;
+
+        // per-card I/O compensation (calpage, set once at boot). Applied in
+        // dac_out BEFORE the fade: d = (d + off) * gain / 16384, clamped
+        // 0..4095 (a gain > 1.0 can push full scale past the DAC range).
+        // calBypass is set by the Cal mode so its reference outputs
+        // (-10 V / 0 V / 3 V3 / 10 V) stay exact.
+        volatile uint8_t calEn = 0 ;
+        volatile uint8_t calBypass = 0 ;
+        int16_t calOff[2]  = {0, 0} ;
+        int16_t calGain[2] = {16384, 16384} ;
 };
 #endif

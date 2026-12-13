@@ -18,6 +18,16 @@ void dac::dac_out(uint16_t d0, uint16_t d1)
     fadeQ15 = (uint32_t)f ;
   }
 
+  // per-card I/O compensation (calpage): offset + gain Q14, clamped 0..4095
+  // so a gain > 1.0 clips instead of wrapping the 12-bit DAC register
+  if (calEn && !calBypass) {
+    int32_t v ;
+    v = ((int32_t)d0 + (int32_t)calOff[0]) * (int32_t)calGain[0] >> 14 ;
+    d0 = (uint16_t)(v < 0 ? 0 : (v > 4095 ? 4095 : v)) ;
+    v = ((int32_t)d1 + (int32_t)calOff[1]) * (int32_t)calGain[1] >> 14 ;
+    d1 = (uint16_t)(v < 0 ? 0 : (v > 4095 ? 4095 : v)) ;
+  }
+
   // global fade around the 2048 midpoint (0V) - fade to 0 must give 0V at the
   // output, not full-scale (the DAC is inverted by the op amp)
   d0 = (uint16_t)(2048 + ((int32_t)(d0 - 2048) * (int32_t)fadeQ15 >> 15)) ;

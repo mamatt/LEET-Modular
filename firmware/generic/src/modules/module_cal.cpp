@@ -172,5 +172,58 @@ void module_cal::process(uint8_t sub, uint16_t in0, uint16_t in1,
         s0 = rawPot ;
         s1 = (uint16_t)potRescale(sub - mode_pot_cal_UR, rawPot) ;
         break ;
+
+      case mode_rms:                    // IN level meter: DAC silent, trace = inputs
+        out0 = out1 = 2048 ;
+        s0 = in0 * 2 - 2048 ; s1 = in1 * 2 - 2048 ;
+        break ;
     }
+}
+
+// ---------------------------------------------------------------------------
+// IN level meter (mode_rms)
+// ---------------------------------------------------------------------------
+
+// integer square root (Newton), x < 2^32 - the variance of +-2048 LSB is
+// < 4.2e6, so the result fits easily
+static uint32_t isqrt32(uint32_t x)
+{
+    if (x < 2) return x ;
+    uint32_t g = (x >> 1) + 1 ;
+    while (1) {
+        uint32_t n = (g + x / g) >> 1 ;
+        if (n >= g) return g ;
+        g = n ;
+    }
+}
+
+void module_cal::drawRms(display &Display, uint8_t compValid)
+{
+    // take over the whole scope area (erased first)
+    Display.fillRectangle(0, 80, 240, 100, blackColor) ;
+    Display.drawRectangle(0, 86, 239, 79, whiteColor) ;
+
+    char s[40] ;
+    Display.putStr("IN level (RMS, 1 s)", 4, 90, calColor, blackColor) ;
+
+    for (int ch = 0; ch < 2; ch++) {
+        // 192 LSB = 1 V -> mV (1 decimal) = lsb * 10000 / 192
+        uint32_t r10 = isqrt32((uint32_t)rmsVar[ch]) * 10000 / 192 ;
+        int32_t  d10 = (int32_t)dcLsb[ch] * 10000 / 192 ;
+        sprintf(s, "IN %d  rms %4u.%u mV", ch,
+                (unsigned)(r10 / 10), (unsigned)(r10 % 10)) ;
+        Display.putStr(s, 4, 104 + ch * 28, whiteColor, blackColor) ;
+
+        char sign = (d10 < 0) ? '-' : '+' ;
+        if (d10 < 0) d10 = -d10 ;
+        sprintf(s, "     DC  %c%4u.%u mV", sign,
+                (unsigned)(d10 / 10), (unsigned)(d10 % 10)) ;
+        Display.putStr(s, 4, 118 + ch * 28, whiteColor, blackColor) ;
+    }
+
+    if (!rmsDone)
+        Display.putStr("measuring (1st s)...", 4, 160, calColor, blackColor) ;
+    else
+        Display.putStr(compValid ? "comp: OK (v2)" : "comp: none (identity)",
+                       4, 160, calColor, blackColor) ;
 }
