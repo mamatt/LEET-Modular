@@ -59,7 +59,7 @@
 #define defaultMain modeVCA
 #define defaultSub  mode_VCA
 
-#define version "MT.1.1.1"
+#define version "MT.1.1.2"
 #define hw_version "1.0" // rev1 PCB (pcb_version 1)
 //=====================================================================================================
 // End Config Section
@@ -392,8 +392,12 @@ void OnTimer()
         if (Menu.subMode == mode_rms) {                     // IN level meter: DAC silent
           int32_t c0 = (int32_t)in0 - 2048 ;
           int32_t c1 = (int32_t)in1 - 2048 ;
-          cal.rmsS[0] += (uint64_t)(uint32_t)c0 * (uint32_t)c0 ;
-          cal.rmsS[1] += (uint64_t)(uint32_t)c1 * (uint32_t)c1 ;
+          // SIGNED square: (uint32_t)c reinterprets a negative sample as a
+          // huge unsigned value and c^2 would be ~1.8e19 instead of <= 2048^2
+          // - one such sample blows the whole window sum (max ~1.9e11).
+          // |c| <= 2048 so c*c fits int32 (max 4194304).
+          cal.rmsS[0] += (uint64_t)(c0 * c0) ;
+          cal.rmsS[1] += (uint64_t)(c1 * c1) ;
           cal.rmsQ[0] += (int64_t)c0 ;
           cal.rmsQ[1] += (int64_t)c1 ;
           if (++cal.rmsN >= 44400u) {                       // 1 s window done
