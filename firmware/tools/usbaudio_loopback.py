@@ -17,7 +17,8 @@ compensation, gravure W + vérif R, PDF, JSON, CSV flotte.
   lb_out1    OUT1 -> IN1 : idem
   tones      OUT0 -> IN1 : tons 100 Hz / 1 kHz / 10 kHz + carré 1 kHz
                    (planéité, THD, SNR, bruit de silence = métrique headline)
-  in1_short  IN1 short tip<->ring : offset IN1 (référence, ~ -353 mV attendus)
+  in1_short  IN1 short tip<->ring : offset IN1 (sain ~ 0 mV ; un écart de
+                   plusieurs centaines de mV = état dégradé contact/thermique)
   finalize   agrège + verdicts + compensation + W + R + PDF + JSON + CSV
 
 Hypothèses / limites (identiques à usbaudio_test.py) :
@@ -26,8 +27,10 @@ Hypothèses / limites (identiques à usbaudio_test.py) :
     la part OUT vs IN reste indissociable. Le gain round-trip relatif est
     stocké dans la compensation (source notée) et sert au classement flotte.
   - IN0 non mesurable en mode USB (PA0 = D+) : compensation copiée d'IN1.
-  - Offset IN1 au short tip<->ring : ~ -353 mV attendus (réseau d'entrée),
-    le check est fait autour de cette valeur, pas autour de 0.
+  - Offset IN1 au short tip<->ring : ~ 0 mV sur une carte saine (le
+    front-end est centré sur 0 V). Les -353 mV initialement mesurés
+    provenaient d'un état dégradé (contact/thermique). Le check est fait
+    autour de 0.
 
 Usage :
   python3 usbaudio_loopback.py --port /dev/ttyACM0 --card-id C1 --step lb_out0
@@ -49,8 +52,12 @@ from usbaudio_test import (
     _plot_tone, _plot_psd, _fmt,
 )
 
-# offset IN1 attendu au short tip<->ring (réseau d'entrée, voir schéma)
-IN1_SHORT_OFFSET_mV = -353.0
+# offset IN1 attendu au short tip<->ring.
+# -353 mV était la valeur mesurée sur C1 en état DÉGRADÉ (contact/thermique).
+# Une carte saine (C1 après MT.1.2.0, C2 stabilisée) lit ~0 mV au short :
+# le front-end est centré sur 0 V. Un écart de plusieurs centaines de mV
+# est le symptôme d'un état dégradé, pas une référence.
+IN1_SHORT_OFFSET_mV = 0.0
 
 # seuils bruit de silence (mesures 2026-12-13 : sain 4-15 mV BLK off,
 # état dégradé contact ~35 mV)
@@ -89,7 +96,8 @@ STEPS = ("lb_out0", "lb_out1", "tones", "in1_short", "finalize")
 def _verdict(val, warn, fail, lower_is_bad=False):
     if lower_is_bad:
         return "PASS" if val >= warn else ("WARN" if val >= fail else "FAIL")
-    return "PASS" if val <= warn else ("WARN" if val <= fail else "FAIL")
+    a = abs(val)   # les offsets sont des écarts signés : le verdict porte sur |écart|
+    return "PASS" if a <= warn else ("WARN" if a <= fail else "FAIL")
 
 
 def wd_path(workdir, name):

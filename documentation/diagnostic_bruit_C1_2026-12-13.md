@@ -5,7 +5,8 @@
 > Outil de mesure : `firmware/tools/capture_noise.py` (USB CDC, 6 s de
 > silence, IN1 shorté tip↔ring, rack ±12 V + USB). Toutes les valeurs sont
 > **rms après soustraction de la moyenne** (le short tip↔ring donne un offset
-> DC attendu de ~−330 à −353 mV, pas 0 V).
+> DC **vrai ~0 mV** — cf. section « biais DC du firmware usbaudio » ci-dessous
+> pour la correction des anciens offsets « −330 à −353 mV »).
 
 ## Résumé (TL;DR)
 
@@ -295,43 +296,59 @@ vs C2 (sans découplage) : 10,4 mV USB / 26 mV rack. **Le découplage 104
 est confirmé** : C1 reste à 10,4 mV en rack là où C2 monte à 26 mV.
 L'état « dégradé » de C1 (35 mV) est **résolu** — C1 est saine.
 
-**Insight offset** : le DC de C1 au short est maintenant **~0 mV** (sain),
-alors qu'il était à **−332 mV** dans l'état dégradé. Donc :
-- **État dégradé = bruit élevé + offset décalé** (les deux ensemble).
-- **État sain = bruit bas + offset ~0 mV** (le comportement correct d'un
-  front-end centré à 0 V).
-- La référence flotte « offset attendu −353 mV au short » était mesurée
-  dans un état dégradé. **L'offset sain d'une carte bien construite est
-  ~0 mV au short**, pas −353 mV.
+## BIAIS DC du firmware usbaudio — correction majeure (13/12 soirée)
 
-**Conséquence pour la compensation** : la page v2 (offset/gain) doit être
-écrite **dans l'état sain** (offset ~0, gain ~1.0), pas dans l'état dégradé.
-Une carte qui bascule en dégradé verra sa compo devenir obsolète (offset qui
-se décale) — il faut la remesurer/remesurer dans l'état sain.
+**Le firmware de test usbaudio lit l'offset IN1 ~280 mV PLUS BAS que la
+production**, à short et à carte identiques. C'est un artefact du firmware
+de test (USB actif : PHY 48 MHz + PLL + trafic CDC), **pas** une dérive de
+la carte ni un défaut du front-end.
 
-## Dérive d'offset C2 (à documenter)
+Preuve (C1, même short IN1, même jour) :
+- usbaudio UA.1.0.10 (PC) : **−278,5 mV**, stable sur 4 captures,
+  indépendant du backlight (`B 0/1` : −278,6 / −282,2 / −278,7).
+- prod MT.1.2.0 (écran) : **−5,2 mV** ≈ 0.
+- Écart = **273 mV** (≈ 53 LSB). Sur C2, même écart (−297 PC / −15,6 écran).
 
-Sur C2 shorté IN1, l'offset brut a dérivé en quelques heures :
-−297 mV (PC 18:59) → −15,6 mV (écran 20:35) → **≈ 0 mV** (écran MT.1.2.0,
-~21:30). Rafales réelles p-p ~200–230 mV. Mêmes symptômes que l'état
-« dégradé » de C1 (contact/thermique) — le **test thermique C1** reste la
-clé pour trancher. La compo (page v2, écrite quand l'offset était à −297)
-décale donc maintenant le DC de +271 mV au lieu de ramener à ~0.
+**Conséquences — tout ce qui a été mesuré « en offset » via usbaudio est
+contaminé :**
+- La référence « offset attendu −353 mV au short » n'existe pas : c'était une
+  lecture usbaudio. **L'offset vrai au short est ~0 mV** (front-end centré
+  sur 0 V, comportement correct).
+- La « dérive d'offset C2 » (−297 → 0) n'était **pas une dérive** : c'était
+  le même ~0 mV lu par deux firmwares différents. C2 est stable.
+- L'état « dégradé » de C1 (offset « −332 mV ») était en réalité **~−55 mV**
+  (−333 usbaudio + 278 de biais). L'état dégradé = **un problème de BRUIT
+  (35 mV rms), pas d'offset**.
+- **La page de compo C2 gravée (in1 +52 LSB) est FAUSSE** : elle a été
+  calculée sur la lecture usbaudio −272 mV. En prod elle décale l'IN1 de
+  +271 mV au lieu de ~0. **C2 doit avoir sa page réécrite** (offset ~0).
+
+**Règle de mesure (à partir de maintenant) :**
+- **Offset (DC) : se lit sur l'écran PROD** (Cal → in rms, ligne DC), jamais
+  sur usbaudio/PC. Le PC est bon pour le **bruit (rms)** et le **gain**
+  (métriques AC, insensibles au biais DC).
+- **Gain round-trip : usbaudio** (valide, AC).
+- La compo page = **gain (usbaudio) + offset (écran prod)**.
+
+**Mécanisme du biais (à confirmer)** : soupçon = courant/commutation du PHY
+USB (48 MHz) qui fait chuter VREF+ ou couple dans le front-end. Non isolé —
+mais inactif en production (pas de USB), donc sans conséquence produit.
 
 ## Prochaines étapes
 
-1. **Test thermique** C1 : mesure à froid (10 min hors tension) vs à chaud
-   (~10 min alimentée). → confirme/écarte l'hypothèse n°1.
-2. Si thermique : chercher le composant (MP1584 ?) + solution (dissipation,
-   découplage, positionnement).
-3. ~~Implémenter la lecture de la page v2 dans `firmware/generic`~~ — fait
-   (MT.1.1.0, `src/lib/calpage.cpp`).
-4. Refaire le cycle complet C1 dans l'état sain → graver W (v2) → flash
-   production MT.1.2.0.
-5. C2 : état du short permanent + dérive d'offset → à trancher (rack ou
-   réparation) une fois le test thermique fait.
-6. **Documentation PDF** régénérée (`make_noise_report.py`) une fois la
-   cause finale identifiée.
+1. **C1 — écrire la page de compo** (gain usbaudio + offset écran prod) :
+   - in1/in0 offset : écran prod, short IN1 → ~0 mV (mesuré : −5,2).
+   - out0/out1 offset : écran prod, câble OUT→IN1 (DAC silencieux) → lire DC.
+   - gain : usbaudio loopback (out0 0,871 / out1 0,879 / in 1,0).
+   - graver W (v2) via usbaudio, vérifier R, reflasher prod, racker.
+2. **C1 — IN0** : le short IN0 brut lit 46,8 mV (vs 0 mV sur IN1) — à
+   trancher (vrai short ? stable ?) avant d'écrire in0.
+3. **C2 — réécrire la page de compo** : in1 offset ~0 (pas +52), gain à
+   relire. La page actuelle décale l'IN1 de +271 mV en prod.
+4. **Test thermique** C1 : en retrait — l'état « dégradé » est un problème
+   de bruit, pas d'offset ; C1 est saine. À refaire seulement si le bruit
+   repasse à ~35 mV.
+5. **Documentation PDF** régénérée (`make_noise_report.py`).
 
 ## Fichiers
 
