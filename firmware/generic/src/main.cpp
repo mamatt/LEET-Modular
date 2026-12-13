@@ -59,7 +59,7 @@
 #define defaultMain modeVCA
 #define defaultSub  mode_VCA
 
-#define version "MT.1.1.5"
+#define version "MT.1.1.7"
 #define hw_version "1.0" // rev1 PCB (pcb_version 1)
 //=====================================================================================================
 // End Config Section
@@ -160,6 +160,7 @@ uint8_t cvOut = CVOut ;   // use dac0 as cv for vco?
 // the encoder for the duration of the sequence.
 config cfg ;
 calpage calp ;                 // per-card I/O compensation (page 0x0801F800)
+volatile uint8_t gCompIn = 1 ; // 0 = input compensation disabled (rms A/B test)
 volatile uint8_t saveRequested = 0 ;
 volatile uint8_t uiLocked      = 0 ;
 
@@ -256,7 +257,9 @@ void OnTimer()
 
   // per-card input compensation (calpage: offset + gain Q14, clamped).
   // Applies to every mode: the jacks then deliver the true voltage.
-  if (calp.valid) {
+  // gCompIn = 0 only during the rms A/B "off" window (bench parity: the
+  // usbaudio test firmware has no compensation at all).
+  if (calp.valid && gCompIn) {
     ADC.anRaw[0] = calp.applyIn(ADC.anRaw[0], CAL_IN0) ;
     ADC.anRaw[1] = calp.applyIn(ADC.anRaw[1], CAL_IN1) ;
   }
@@ -397,7 +400,7 @@ void OnTimer()
           // - one such sample blows the whole window sum (max ~1.9e11).
           // |c| <= 2048 so c*c fits int32 (max 4194304).
           uint32_t q0 = (uint32_t)(c0 * c0), q1 = (uint32_t)(c1 * c1) ;
-          if (cal.rmsPhase == 0) {                          // BLK-on window
+          if (cal.rmsPhase == 0) {                          // comp-on window
             cal.rmsS[0] += q0 ; cal.rmsS[1] += q1 ;
             cal.rmsQ[0] += c0 ; cal.rmsQ[1] += c1 ;
             if (++cal.rmsN >= 44400u) {                     // 1 s window done
@@ -412,7 +415,7 @@ void OnTimer()
               cal.rmsQ[0] = cal.rmsQ[1] = 0 ;
               cal.rmsDone = 1 ;
             }
-          } else {                                          // BLK-off window
+          } else {                                          // comp-off window
             cal.rmsS2[0] += q0 ; cal.rmsS2[1] += q1 ;
             cal.rmsQ2[0] += c0 ; cal.rmsQ2[1] += c1 ;
             if (++cal.rmsN2 >= 44400u) {
@@ -646,12 +649,9 @@ int main() {
       holdPct = 100 ;
     else if (Encoder.held())
       holdPct = Encoder.holdPct() ;
-    // the rms A/B "off" phase must have ZERO screen traffic (see below)
-    if (!(calRms && cal.rmsPhase == 1)) {
-      Display.fillRectangle(0, 76, 240, 4, blackColor) ;
-      if (holdPct)
-        Display.fillRectangle(0, 76, (uint16_t)holdPct * 240u / 100u, 4, whiteColor) ;
-    }
+    Display.fillRectangle(0, 76, 240, 4, blackColor) ;
+    if (holdPct)
+      Display.fillRectangle(0, 76, (uint16_t)holdPct * 240u / 100u, 4, whiteColor) ;
 
 
     if (curMain != oldMainMode) {
@@ -825,30 +825,32 @@ int main() {
       Display.fillRectangle(0, 80, 240, 100, blackColor) ; // does not clear the
       Display.drawRectangle(0, 86, 239, 79, whiteColor) ;  // text
       dispPos = 240 ;             // and force a full scope frame (not a half)
+      gCompIn = 1 ;               // the rms A/B may have left the comp off
     }
     wasCalOv = calOv ;
     if (calPot) {
       cal.drawCal(Display, curSub - mode_pot_cal_UR,
                   ADC.anPotRaw[curSub - mode_pot_cal_UR]) ;
     } else if (calRms) {
-      // A/B test: alternate every 1 s window (window end = trigger, audio-rate
-      // referenced). Phase 0 draws the screen every frame (full SPI traffic),
-      // phase 1 draws NOTHING (the screen keeps its last frame, backlight stays
-      // on, zero SPI traffic). The "off" value then isolates the continuous
-      // screen-traffic contribution without going dark.
+      // Comp A/B test: alternate every 1 s window (window end = trigger,
+      // audio-rate referenced). Phase 0: input compensation ON (normal).
+      // Phase 1: input compensation OFF (raw ADC, like the usbaudio bench
+      // firmware which has no compensation). Screen traffic and backlight are
+      // identical in both phases, so "on" vs "off" isolates the comp itself.
       if (cal.rmsPhase == 0 && cal.rmsDone) {
         cal.rmsDone = 0 ;
         cal.rmsPhase = 1 ;
         cal.rmsN2 = 0 ; cal.rmsS2[0] = cal.rmsS2[1] = 0 ;
         cal.rmsQ2[0] = cal.rmsQ2[1] = 0 ;
+        gCompIn = 0 ;
       } else if (cal.rmsPhase == 1 && cal.rmsDone2) {
         cal.rmsDone2 = 0 ;
         cal.rmsPhase = 0 ;
         cal.rmsN = 0 ; cal.rmsS[0] = cal.rmsS[1] = 0 ;
         cal.rmsQ[0] = cal.rmsQ[1] = 0 ;
+        gCompIn = 1 ;
       }
-      if (cal.rmsPhase == 0)                             // phase 1: no redraw
-        cal.drawRms(Display, calp.valid) ;
+      cal.drawRms(Display, calp.valid) ;                 // both phases, readable
     }
 
     if (!calOv) {   // pot cal / rms: the dedicated screen takes the whole screen

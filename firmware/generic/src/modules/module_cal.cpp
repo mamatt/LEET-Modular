@@ -202,13 +202,12 @@ void module_cal::drawRms(display &Display, uint8_t compValid)
     // take over the whole scope area (erased first, no frame)
     Display.fillRectangle(0, 80, 240, 100, blackColor) ;
 
-    // A/B: "on" = screen redrawing every frame (full SPI traffic),
-    // "off" = zero screen traffic (last frame kept, backlight on).
-    // 1 s windows, alternating. Screen = 240 px = 26 chars of 9 px: every
-    // line must stay <= 26 chars or its tail is clipped.
+    // Comp A/B: "on" = input compensation ON (normal), "off" = compensation
+    // OFF (raw ADC, bench parity). Backlight and screen traffic identical in
+    // both phases. Screen = 240 px = 26 chars of 9 px: every line <= 26 chars.
     char s[40] ;
-    Display.putStr(compValid ? "IN rms on/off  comp:OK"
-                             : "IN rms on/off  comp:none",
+    Display.putStr(compValid ? "IN rms comp on/off comp:OK"
+                             : "IN rms comp on/off comp:n",
                    4, 90, calColor, blackColor) ;
 
     // 192 LSB = 1 V -> mV (1 decimal) = lsb * 10000 / 192

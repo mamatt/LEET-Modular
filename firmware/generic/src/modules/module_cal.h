@@ -83,7 +83,7 @@ class module_cal
         int32_t  dcLsb2[2]  = {0, 0} ;
         int32_t  rmsVar2[2] = {0, 0} ;
         volatile uint8_t rmsDone2 = 0 ;
-        volatile uint8_t rmsPhase = 0 ;   // 0 = BLK on, 1 = BLK off
+        volatile uint8_t rmsPhase = 0 ;   // 0 = comp on, 1 = comp off (A/B)
         // Dedicated screen (same area as drawCal), drawn by the main loop in
         // the in rms sub-mode (the scope is NOT drawn there).
         // compValid = the calpage was found (the metered values are the
