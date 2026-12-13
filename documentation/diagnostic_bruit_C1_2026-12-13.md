@@ -359,18 +359,29 @@ Observé sur C1 (prod MT.1.2.0, short IN0, écran rms) :
   (résistance série + buffer, ou re-routing sur un autre pin si le Nano
   l'autorise) pour rendre IN0 utilisable.
 
+## C1 — TERMINÉ (13/12 soirée) : page de compo gravée, validée, à racker
+
+Page v2 gravée (W + R vérifiés) et validée sur l'écran prod :
+
+| Voie | Offset (LSB) | Gain (×) | Source |
+|---|---|---|---|
+| OUT0 | −8 | 1,1478 | offset écran prod (41,6 mV) / gain usbaudio 0,871 |
+| OUT1 | −1 | 1,1371 | offset écran prod (5,2 mV) / gain usbaudio 0,879 |
+| IN1 | +1 | 1,0 | offset écran prod (−5,2 mV au short) |
+| IN0 | +1 | 1,0 | copie d'IN1 (IN0 compromise, cf. section IN0) |
+
+- **Validation** : Cal → in rms, short IN1, sans USB → **DC comp on = 0,0 mV**
+  (compo centre l'IN1 sur 0 V), rms 15,6 mV (sain, < 20).
+- Hex page : `4c454554 00000002 4976 fff8 48c7 ffff 4000 0001 4000 0001 02aa364a`.
+- Mesures loopback usbaudio : `firmware/tools/reports/loopback_C1_20261213_213153/`
+  (gitignored) — THD 0,85 %, planéité < 0,25 dB, bruit silence 5,45 mV.
+
 ## Prochaines étapes
 
-1. **C1 — écrire la page de compo** (gain usbaudio + offset écran prod) :
-   - in1/in0 offset : écran prod, short IN1 → ~0 mV (mesuré : −5,2).
-   - out0/out1 offset : écran prod, câble OUT→IN1 (DAC silencieux) → lire DC.
-   - gain : usbaudio loopback (out0 0,871 / out1 0,879 / in 1,0).
-   - graver W (v2) via usbaudio, vérifier R, reflasher prod, racker.
-2. **C1 — IN0** : le short IN0 brut lit 46,8 mV (vs 0 mV sur IN1) — à
-   trancher (vrai short ? stable ?) avant d'écrire in0.
-3. **C2 — réécrire la page de compo** : in1 offset ~0 (pas +52), gain à
-   relire. La page actuelle décale l'IN1 de +271 mV en prod.
-4. **Test thermique** C1 : en retrait — l'état « dégradé » est un problème
+1. **C2 — réécrire la page de compo** : in1 offset ~0 (pas +52), gain à
+   relire. La page actuelle décale l'IN1 de +271 mV en prod. (C2 a en plus
+   besoin du découplage 104 ±12 V pour être au niveau de C1.)
+2. **Test thermique** C1 : en retrait — l'état « dégradé » est un problème
    de bruit, pas d'offset ; C1 est saine. À refaire seulement si le bruit
    repasse à ~35 mV.
 5. **Documentation PDF** régénérée (`make_noise_report.py`).
@@ -378,6 +389,6 @@ Observé sur C1 (prod MT.1.2.0, short IN0, écran rms) :
 ## Fichiers
 
 - Campagne bruit : `firmware/tools/reports/noise_*.json/.npz` (13/12).
-- Cycle loopback C1 : `firmware/tools/reports/loopback_C1_20261213_final/`.
+- Cycle loopback C1 : `firmware/tools/reports/loopback_C1_20261213_213153/`.
 - Baseline 12/12 : `documentation/rapport_bruit_C1_2026-12-12.pdf`.
 - Outils : `firmware/tools/capture_noise.py`, `firmware/tools/usbaudio_loopback.py`.
