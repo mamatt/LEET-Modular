@@ -183,18 +183,69 @@ Câble OUT0/OUT1 → IN1, firmware UA.1.0.9 :
 4. Le câble patch est une antenne dans certains états : préférer le short
    pour le fond de bruit, le câble pour la chaîne de signal.
 
+## RÉSOLUTION — bruit de la prod : cause trouvée et corrigée (MT.1.2.0)
+
+Le « x10 » de la prod (55–70 mV à l'écran vs ~5,5 mV au PC) n'était **pas**
+un artefact de la prod ni de l'écran : c'était le bruit de commutation
+numérique du GD32VF103 qui couple dans le front-end analogique et s'alias
+dans la bande audio. Trois facteurs, isolés par A/B sur le fw de test
+(C2, short IN1, PC) :
+
+| Build de test | Core | ADC | Audio | rms PC |
+|---|---|---|---|---|
+| UA.1.0.10 (réf. propre) | 96 | 48 MHz (hors spec) | 48 k | **5,48 mV** |
+| UA.1.0.11 | 96 | 12 MHz | 48 k | 31,96 mV |
+| UA.1.0.12 | 96 | 12 MHz | 22,2 k | 7,86 mV |
+| **Prod MT.1.1.x** | **108** | 13,5 MHz | 22,2 k | **~62 mV** (écran) |
+
+- **Core 96→108 MHz : ~8×** (le plus gros facteur).
+- **ADC 48→12 MHz : ~6×** (l'ADC lente intègre/couple plus de bruit).
+- **Audio 48→22,2 kHz : ~4×** (aliasing du bruit de commutation : le taux
+  d'échantillonnage détermine quelles harmoniques tombent dans la bande).
+
+Deux bugs prod découverts au passage :
+1. **TIMER6 courait à 22,2 kHz au lieu de 44,4** — la formule
+   `108M/2431 = 44.4 kHz` oubliait la division par (period+1) = 2
+   (TIMER6 = 2×APB1 comme STM32F1, prouvé par capture : 240000 échantillons
+   / 5 s = 48,000 kHz exact côté test). Tout le synth était une octave
+   en dessous. Fix : prescaler 1079 (96M/1080/2 = 44,444 kHz).
+2. Le core 108 MHz n'est pas compatible USB (l'USBFS = CK_PLL/2 doit rester
+   48 MHz → PLL bloqué à 96). La prod (sans USB) pouvait faire du 108,
+   le fw de test non — d'où l'asymétrie des deux firmwares.
+
+**Fix MT.1.2.0** (config alignée sur la référence propre) : core 96 MHz
+(+ `src/system_gd32vf103.c` dédié), timer 44,444 kHz, ADC 48 MHz
+(CKAPB2/2, hors spec 14 MHz mais prouvé sur toute la flotte). Résultat C2 :
+**55–70 mV → 10–26 mV à l'écran** (backlight on), souffle réduit à
+l'oreille. Le « off » de l'A/B compo (brut, sans compo) = 10,4 mV stable =
+le vrai plancher de la carte dans cet état.
+
+Note ADC : 48 MHz = 3,4× la spec datasheet (14 MHz). Accepté car proué
+(plusieurs jours de mesures, zéro erreur de conversion). À garder en tête
+si des conversions aberrantes apparaissent.
+
+## Dérive d'offset C2 (à documenter)
+
+Sur C2 shorté IN1, l'offset brut a dérivé en quelques heures :
+−297 mV (PC 18:59) → −15,6 mV (écran 20:35) → **≈ 0 mV** (écran MT.1.2.0,
+~21:30). Rafales réelles p-p ~200–230 mV. Mêmes symptômes que l'état
+« dégradé » de C1 (contact/thermique) — le **test thermique C1** reste la
+clé pour trancher. La compo (page v2, écrite quand l'offset était à −297)
+décale donc maintenant le DC de +271 mV au lieu de ramener à ~0.
+
 ## Prochaines étapes
 
 1. **Test thermique** C1 : mesure à froid (10 min hors tension) vs à chaud
    (~10 min alimentée). → confirme/écarte l'hypothèse n°1.
 2. Si thermique : chercher le composant (MP1584 ?) + solution (dissipation,
    découplage, positionnement).
-3. **Implémenter la lecture de la page v2** dans `firmware/generic`
-   (application offset/gain au boot) — nécessaire pour que la compensation
-   par carte soit effective en production.
+3. ~~Implémenter la lecture de la page v2 dans `firmware/generic`~~ — fait
+   (MT.1.1.0, `src/lib/calpage.cpp`).
 4. Refaire le cycle complet C1 dans l'état sain → graver W (v2) → flash
-   production.
-5. **Documentation PDF** régénérée (`make_noise_report.py`) une fois la
+   production MT.1.2.0.
+5. C2 : état du short permanent + dérive d'offset → à trancher (rack ou
+   réparation) une fois le test thermique fait.
+6. **Documentation PDF** régénérée (`make_noise_report.py`) une fois la
    cause finale identifiée.
 
 ## Fichiers
