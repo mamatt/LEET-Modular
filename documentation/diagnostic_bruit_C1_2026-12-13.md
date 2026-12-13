@@ -376,19 +376,83 @@ Page v2 gravée (W + R vérifiés) et validée sur l'écran prod :
 - Mesures loopback usbaudio : `firmware/tools/reports/loopback_C1_20261213_213153/`
   (gitignored) — THD 0,85 %, planéité < 0,25 dB, bruit silence 5,45 mV.
 
+## C3 — EN COURS (13/12, stoppé le soir) : mesures faites, compo à écrire
+
+Carte neuve, aucune modif hardware (pas de découplage 104, comme C2).
+État actuel : **prod MT.1.2.0 + 1ʳᵉ page compo (calée USB, obsolète)** gravée.
+
+### Cycle usbaudio (UA.1.0.10) — `reports/loopback_C3_20261213_222645/`
+- lb_out0 : offset −207,6 mV (biaisé), **gain 0,8927**
+- lb_out1 : offset −202,8 mV (biaisé), **gain 0,8849**
+- tones : THD 0,831 % PASS, SNR 26,4 dB WARN (limite 40), planéité OK
+- silence : **rms 38,50 mV FAIL** (seuils 20/30) — alim USB propre.
+  C2 sans découplage faisait 10,4 mV dans les mêmes conditions → C3 a un
+  **excès de bruit propre** en plus du découplage manquant.
+- in1_short : −208,5 mV (biaisé, à jeter — biais usbaudio ~280 mV).
+
+### Écran prod (MT.1.2.0, avant compo)
+| Condition | rms IN1 | DC IN1 (brut, short) |
+|---|---|---|
+| USB branché | 20,8 mV | +67,7 mV |
+| Sans USB (rack) | 26–31 mV | +78,1…+93,7 mV |
+
+→ C3 ~2× plus bruitée que C2 (sans découplage) même en USB, et DC à +68…+94
+mV là où C1/C2 sont à ~0.
+
+### Offset DC dépendant de l'alim (fait marquant de C3)
+- IN1 short : **+67,7 mV en USB / +93,7 mV en rack** (stable dans chaque état,
+  ~26 mV d'écart). Symptôme de référence/masse liée au rail (hardware).
+- Une compo unique ne corrige qu'un état → **compo calée sur le rack**
+  (conditions d'usage). En USB le DC résiduel serait ~−26 mV : sans
+  conséquence produit (pas de USB en rack).
+
+### Offsets OUT — écran prod, **sans USB** (câble OUT→IN1, DC off)
+- OUT0 → IN1 : 98,9/104,1 mV (oscille, moyenne ~101,5) → OUT0 = 101,5 − 93,7 = **+7,8 mV**
+- OUT1 → IN1 : **109,3 mV stable** → OUT1 = 109,3 − 93,7 = **+15,6 mV**
+
+### 1ʳᵉ page (calée USB, GRAVÉE puis jugée obsolète)
+`4c454554 00000002 47b1 fffc 4853 fffa 4000 fff3 4000 fff3 5bb33c91`
+(in1 −13 LSB). Vérif prod sans USB : DC on = +26 mV → confirme la dépendance
+à l'alim. **À réécrire par la page rack ci-dessous.**
+
+### Page C3 finale (calée rack) — GÉNÉRÉE, À ÉCRIRE
+| Voie | Offset mV (rack) | Offset LSB | Gain |
+|---|---|---|---|
+| OUT0 | +7,8 | −1 | 1,1202 (18353) |
+| OUT1 | +15,6 | −3 | 1,1301 (18515) |
+| IN1 | +93,7 | −18 | 1,0 (16384) |
+| IN0 | +93,7 (copie) | −18 | 1,0 (16384) |
+
+HEX : `4c454554 00000002 47b1 ffff 4853 fffd 4000 ffee 4000 ffee 5bb34324`
+
+### Reprise demain (ordre)
+1. **Souder le découplage 104 ±12 V sur C3** (choix utilisateur : solder avant
+   d'écrire la compo, pour mesurer/calibrer l'état final).
+2. Après soudure, **re-lire le DC IN1 (short, sans USB)** sur l'écran prod :
+   - si ~+93,7 mV → écrire la page ci-dessous telle quelle ;
+   - si l'offset a bougé → recalculer (gains usbaudio inchangés : 0,8927 /
+     0,8849).
+3. Graver (usbaudio `W` + `R`), reflash prod, vérifier **DC on = 0** (short,
+   sans USB), mesurer le rms après découplage (attendu : nettement < 20 mV).
+4. Décision rack C3 selon rms post-découplage + stabilité DC.
+5. Rapport PDF C3 (avec la ref carte dans le nom).
+
 ## Prochaines étapes
 
-1. **C2 — réécrire la page de compo** : in1 offset ~0 (pas +52), gain à
+1. **C3 — reprise** : voir section ci-dessus (découplage 104 d'abord, puis
+   page rack `…5bb34324`, validation, décision).
+2. **C2 — réécrire la page de compo** : in1 offset ~0 (pas +52), gain à
    relire. La page actuelle décale l'IN1 de +271 mV en prod. (C2 a en plus
    besoin du découplage 104 ±12 V pour être au niveau de C1.)
-2. **Test thermique** C1 : en retrait — l'état « dégradé » est un problème
+3. **Test thermique** C1 : en retrait — l'état « dégradé » est un problème
    de bruit, pas d'offset ; C1 est saine. À refaire seulement si le bruit
    repasse à ~35 mV.
-5. **Documentation PDF** régénérée (`make_noise_report.py`).
+4. **Documentation PDF** régénérée (`make_noise_report.py`).
 
 ## Fichiers
 
 - Campagne bruit : `firmware/tools/reports/noise_*.json/.npz` (13/12).
 - Cycle loopback C1 : `firmware/tools/reports/loopback_C1_20261213_213153/`.
+- Cycle loopback C3 : `firmware/tools/reports/loopback_C3_20261213_222645/`.
 - Baseline 12/12 : `documentation/rapport_bruit_C1_2026-12-12.pdf`.
 - Outils : `firmware/tools/capture_noise.py`, `firmware/tools/usbaudio_loopback.py`.
