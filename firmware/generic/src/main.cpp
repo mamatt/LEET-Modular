@@ -59,7 +59,7 @@
 #define defaultMain modeVCA
 #define defaultSub  mode_VCA
 
-#define version "MT.1.1.3"
+#define version "MT.1.1.5"
 #define hw_version "1.0" // rev1 PCB (pcb_version 1)
 //=====================================================================================================
 // End Config Section
@@ -646,9 +646,12 @@ int main() {
       holdPct = 100 ;
     else if (Encoder.held())
       holdPct = Encoder.holdPct() ;
-    Display.fillRectangle(0, 76, 240, 4, blackColor) ;
-    if (holdPct)
-      Display.fillRectangle(0, 76, (uint16_t)holdPct * 240u / 100u, 4, whiteColor) ;
+    // the rms A/B "off" phase must have ZERO screen traffic (see below)
+    if (!(calRms && cal.rmsPhase == 1)) {
+      Display.fillRectangle(0, 76, 240, 4, blackColor) ;
+      if (holdPct)
+        Display.fillRectangle(0, 76, (uint16_t)holdPct * 240u / 100u, 4, whiteColor) ;
+    }
 
 
     if (curMain != oldMainMode) {
@@ -822,31 +825,29 @@ int main() {
       Display.fillRectangle(0, 80, 240, 100, blackColor) ; // does not clear the
       Display.drawRectangle(0, 86, 239, 79, whiteColor) ;  // text
       dispPos = 240 ;             // and force a full scope frame (not a half)
-      Display.BLKHigh() ;         // the rms A/B may have left the backlight off
     }
     wasCalOv = calOv ;
     if (calPot) {
       cal.drawCal(Display, curSub - mode_pot_cal_UR,
                   ADC.anPotRaw[curSub - mode_pot_cal_UR]) ;
     } else if (calRms) {
-      // backlight A/B test: alternate every 1 s window (the window end is the
-      // trigger - it is audio-rate referenced, no wall clock needed). Phase 1
-      // (BLK off) also skips the screen draw: the SPI traffic is off too, so
-      // the "off" value isolates the backlight+display contribution.
+      // A/B test: alternate every 1 s window (window end = trigger, audio-rate
+      // referenced). Phase 0 draws the screen every frame (full SPI traffic),
+      // phase 1 draws NOTHING (the screen keeps its last frame, backlight stays
+      // on, zero SPI traffic). The "off" value then isolates the continuous
+      // screen-traffic contribution without going dark.
       if (cal.rmsPhase == 0 && cal.rmsDone) {
         cal.rmsDone = 0 ;
         cal.rmsPhase = 1 ;
         cal.rmsN2 = 0 ; cal.rmsS2[0] = cal.rmsS2[1] = 0 ;
         cal.rmsQ2[0] = cal.rmsQ2[1] = 0 ;
-        Display.BLKLow() ;
       } else if (cal.rmsPhase == 1 && cal.rmsDone2) {
         cal.rmsDone2 = 0 ;
         cal.rmsPhase = 0 ;
         cal.rmsN = 0 ; cal.rmsS[0] = cal.rmsS[1] = 0 ;
         cal.rmsQ[0] = cal.rmsQ[1] = 0 ;
-        Display.BLKHigh() ;
       }
-      if (cal.rmsPhase == 0)                             // screen dark in phase 1
+      if (cal.rmsPhase == 0)                             // phase 1: no redraw
         cal.drawRms(Display, calp.valid) ;
     }
 

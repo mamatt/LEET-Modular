@@ -199,40 +199,40 @@ static uint32_t isqrt32(uint32_t x)
 
 void module_cal::drawRms(display &Display, uint8_t compValid)
 {
-    // take over the whole scope area (erased first)
+    // take over the whole scope area (erased first, no frame)
     Display.fillRectangle(0, 80, 240, 100, blackColor) ;
-    Display.drawRectangle(0, 86, 239, 79, whiteColor) ;
 
-    // Backlight A/B: "on" = measured with the backlight on (and the screen
-    // redrawing every frame), "off" = measured with the backlight off and no
-    // SPI traffic. 1 s windows, alternating.
+    // A/B: "on" = screen redrawing every frame (full SPI traffic),
+    // "off" = zero screen traffic (last frame kept, backlight on).
+    // 1 s windows, alternating. Screen = 240 px = 26 chars of 9 px: every
+    // line must stay <= 26 chars or its tail is clipped.
     char s[40] ;
-    Display.putStr("IN rms 1s  on / off (mV)", 4, 90, calColor, blackColor) ;
+    Display.putStr(compValid ? "IN rms on/off  comp:OK"
+                             : "IN rms on/off  comp:none",
+                   4, 90, calColor, blackColor) ;
 
     // 192 LSB = 1 V -> mV (1 decimal) = lsb * 10000 / 192
-    uint32_t r10  = isqrt32((uint32_t)rmsVar[1])  * 10000 / 192 ;
-    uint32_t r10o = isqrt32((uint32_t)rmsVar2[1]) * 10000 / 192 ;
-    sprintf(s, "IN1 rms  on %4u.%u off %4u.%u",
-            (unsigned)(r10 / 10), (unsigned)(r10 % 10),
-            (unsigned)(r10o / 10), (unsigned)(r10o % 10)) ;
-    Display.putStr(s, 4, 108, whiteColor, blackColor) ;
+    // IN1 block in green, IN0 in white, one blank line between.
+    uint32_t r1  = isqrt32((uint32_t)rmsVar[1])  * 10000 / 192 ;
+    uint32_t r1o = isqrt32((uint32_t)rmsVar2[1]) * 10000 / 192 ;
+    sprintf(s, "IN1 on %4u.%u off %4u.%u",
+            (unsigned)(r1 / 10), (unsigned)(r1 % 10),
+            (unsigned)(r1o / 10), (unsigned)(r1o % 10)) ;
+    Display.putStr(s, 4, 108, in1Color, blackColor) ;
 
-    int32_t d10  = (int32_t)dcLsb[1]  * 10000 / 192 ;
-    int32_t d10o = (int32_t)dcLsb2[1] * 10000 / 192 ;
-    char sa = (d10 < 0) ? '-' : '+' ;   if (d10 < 0) d10 = -d10 ;
-    char sb = (d10o < 0) ? '-' : '+' ;  if (d10o < 0) d10o = -d10o ;
-    sprintf(s, "IN1 DC   on %c%4u off %c%4u",
-            sa, (unsigned)(d10 / 10), sb, (unsigned)(d10o / 10)) ;
-    Display.putStr(s, 4, 126, whiteColor, blackColor) ;
+    int32_t d1  = (int32_t)dcLsb[1]  * 10000 / 192 ;
+    int32_t d1o = (int32_t)dcLsb2[1] * 10000 / 192 ;
+    char sa = (d1 < 0) ? '-' : '+' ;   if (d1 < 0) d1 = -d1 ;
+    char sb = (d1o < 0) ? '-' : '+' ;  if (d1o < 0) d1o = -d1o ;
+    sprintf(s, "DC  %c%4u.%u %c%4u.%u",
+            sa, (unsigned)(d1 / 10), (unsigned)(d1 % 10),
+            sb, (unsigned)(d1o / 10), (unsigned)(d1o % 10)) ;
+    Display.putStr(s, 4, 126, in1Color, blackColor) ;
 
     uint32_t r0  = isqrt32((uint32_t)rmsVar[0])  * 10000 / 192 ;
     uint32_t r0o = isqrt32((uint32_t)rmsVar2[0]) * 10000 / 192 ;
-    sprintf(s, "IN0 rms  on %4u.%u off %4u.%u",
+    sprintf(s, "IN0 on %4u.%u off %4u.%u",
             (unsigned)(r0 / 10), (unsigned)(r0 % 10),
             (unsigned)(r0o / 10), (unsigned)(r0o % 10)) ;
-    Display.putStr(s, 4, 144, whiteColor, blackColor) ;
-
-    Display.putStr(compValid ? "comp: OK (v2)  1s windows"
-                             : "comp: none  1s windows",
-                   4, 162, calColor, blackColor) ;
+    Display.putStr(s, 4, 162, whiteColor, blackColor) ;   // y144 left blank
 }
