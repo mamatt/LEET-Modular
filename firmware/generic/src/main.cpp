@@ -59,7 +59,7 @@
 #define defaultMain modeVCA
 #define defaultSub  mode_VCA
 
-#define version "MT.1.1.7"
+#define version "MT.1.2.0"
 #define hw_version "1.0" // rev1 PCB (pcb_version 1)
 //=====================================================================================================
 // End Config Section
@@ -173,7 +173,12 @@ void rcu_config(void)
   rcu_periph_clock_enable(RCU_ADC0);
   rcu_periph_clock_enable(RCU_DAC);
   rcu_periph_clock_enable(RCU_DMA0);
-  rcu_adc_clock_config(RCU_CKADC_CKAPB2_DIV8); // ADC clock = 108MHz / 8 = 13.5MHz(14MHz max.)
+  // ADC clock = CKAPB2/2 = 96MHz/2 = 48 MHz. Bench data (see
+  // documentation/diagnostic_bruit_C1_2026-12-13.md): the 48 MHz ADC is the
+  // cleanest by far (5.5 mV on the shorted IN1 vs ~30-60 mV at 12-13.5 MHz).
+  // It is 3.4x over the datasheet 14 MHz max, but the whole usbaudio fleet
+  // has been measured at this rate for days with no conversion errors.
+  rcu_adc_clock_config(RCU_CKADC_CKAPB2_DIV2);
 }
 
 void gpio_config(void)

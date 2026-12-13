@@ -9,11 +9,15 @@ void timer::begin()
 {
     ptimer = this;
     /* ----------------------------------------------------------------------------
-    TIMER6 Configuration: 
-    Want the timer to run with an interrupt frequency of ~44.1kHz.
-    SystemCoreClock = 108MHz
-    TIMER6CLK = SystemCoreClock/2431 = 44.4KHz.
-    TIMER6 configuration is timing mode, and the timing is 44400/1 = 44400
+    TIMER6 Configuration:
+    Want the timer to run with an interrupt frequency of ~44.4kHz.
+    Core = 96 MHz. TIMER6 sits on APB1 = 48 MHz, but like STM32F1 the timer
+    clock is 2x APB1 when the APB prescaler != 1 -> TIMER6CLK = 96 MHz
+    (verified on the usbaudio bench: 96M/1000/2 = 48.000 kHz measured).
+    GD32 convention: divide by (prescaler+1) x (period+1).
+    96 MHz / 1080 / 2 = 44.444 kHz.
+    (MT.1.1.x ran at 108 MHz core with prescaler 2430 and forgot the
+    period+1 division, so the audio silently ran at 22.2 kHz = octave low.)
     ---------------------------------------------------------------------------- */
     // timer_oc_parameter_struct timer_ocinitpara;
     timer_parameter_struct timer_initpara;
@@ -24,7 +28,7 @@ void timer::begin()
     /* initialize TIMER init parameter struct */
     timer_struct_para_init(&timer_initpara);
     /* TIMER6 configuration */
-    timer_initpara.prescaler = 2430; // 108MHz /2431 => 44.4 kHz
+    timer_initpara.prescaler = 1079; // 96MHz /1080 /2 => 44.444 kHz
     timer_initpara.alignedmode = TIMER_COUNTER_EDGE;
     timer_initpara.counterdirection = TIMER_COUNTER_UP;
     timer_initpara.period = 1;
