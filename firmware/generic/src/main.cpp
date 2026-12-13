@@ -59,7 +59,7 @@
 #define defaultMain modeVCA
 #define defaultSub  mode_VCA
 
-#define version "MT.1.1.0"
+#define version "MT.1.1.1"
 #define hw_version "1.0" // rev1 PCB (pcb_version 1)
 //=====================================================================================================
 // End Config Section
@@ -786,24 +786,28 @@ int main() {
         dispPos = 0;
       }
 
-    } 
+    }
 
-      // pot cal / in rms: dedicated screen over the scope area (erased first,
-      // the scope is not drawn in those sub-modes)
-      static bool wasCalOv = false ;
-      if (wasCalOv && !calOv) {     // leaving: one-shot erase, the scope redraw
-        Display.fillRectangle(0, 80, 240, 100, blackColor) ; // does not clear the
-        Display.drawRectangle(0, 86, 239, 79, whiteColor) ;  // text
-      }
-      wasCalOv = calOv ;
-      if (calPot) {
-        cal.drawCal(Display, curSub - mode_pot_cal_UR,
-                    ADC.anPotRaw[curSub - mode_pot_cal_UR]) ;
-      } else if (calRms) {
-        cal.drawRms(Display, calp.valid) ;
-      }
+    // pot cal / in rms: dedicated screen over the scope area (erased first,
+    // the scope is not drawn in those sub-modes). Drawn EVERY frame - not in
+    // the dispPos>=240 block above: entering with a half-filled scope buffer
+    // would make dispPos reach 240 only once, and the page would then be
+    // static forever (the dispPos reset happens only when the scope redraws).
+    static bool wasCalOv = false ;
+    if (wasCalOv && !calOv) {     // leaving: one-shot erase, the scope redraw
+      Display.fillRectangle(0, 80, 240, 100, blackColor) ; // does not clear the
+      Display.drawRectangle(0, 86, 239, 79, whiteColor) ;  // text
+      dispPos = 240 ;             // and force a full scope frame (not a half)
+    }
+    wasCalOv = calOv ;
+    if (calPot) {
+      cal.drawCal(Display, curSub - mode_pot_cal_UR,
+                  ADC.anPotRaw[curSub - mode_pot_cal_UR]) ;
+    } else if (calRms) {
+      cal.drawRms(Display, calp.valid) ;
+    }
 
-      if (!calOv) {   // pot cal / rms: the dedicated screen takes the whole screen
+    if (!calOv) {   // pot cal / rms: the dedicated screen takes the whole screen
       // generic pot / I/O readout
       // show AD values
       // --------------------------- Line 1 --------------------------------
