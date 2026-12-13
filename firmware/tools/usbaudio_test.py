@@ -83,7 +83,11 @@ LSB_PER_V = 192.0          # 2048 LSB = 0 V
 MID = 2048                 # code 0 V
 NOM_GAIN_IN = 0.192        # LSB / mV en loopback (192 LSB/V)
 CAL_MAGIC = 0x4C454554     # "LEET"
-CAL_VERSION = 1
+# v1 : gain Q15 signé (32768 = 1.0) — trop petit : compenser un gain mesuré
+#     < 1.0 exige un facteur > 1.0 qui ne tient pas dans −1.0..+1.0.
+# v2 : gain Q14 signé (16384 = 1.0, plage −2.0..+2.0).
+CAL_VERSION = 2
+GAIN_SCALE = 16384         # 1.0 en Q14 signé
 
 # ---------------------------------------------------------------------------
 # Seuils de verdict (ajuster après les premières mesures réelles)
@@ -140,7 +144,7 @@ def pack16(lo, hi):
 
 
 def pack_cal_page(offsets, gains):
-    """offsets/gains : dict ch -> int16 (offset LSB, gain Q15 32768=1.0).
+    """offsets/gains : dict ch -> int16 (offset LSB, gain Q14 signé 16384=1.0).
     Renvoie la chaîne hex 56 caractères (7 mots, ordre du firmware)."""
     words = [
         CAL_MAGIC,
@@ -610,7 +614,7 @@ def compute_compensation(results):
             gain_rel = lb["gain_rel"] / results["in1"]["gain"]["rel"]
         comp[ch] = {
             "offset_lsb": int(round(-off_mV * LSB_PER_V / 1000)),
-            "gain_q15": int(round(32768 / gain_rel)) if gain_rel else 32768,
+            "gain_q15": int(round(GAIN_SCALE / gain_rel)) if gain_rel else GAIN_SCALE,
             "source": "loopback" + (" + carte son" if sc.get("dc") else ""),
         }
     r = results.get("in1", {})
@@ -618,7 +622,7 @@ def compute_compensation(results):
     gain_rel = r.get("gain", {}).get("rel")
     comp["in1"] = {
         "offset_lsb": int(round(-off_mV * LSB_PER_V / 1000)),
-        "gain_q15": int(round(32768 / gain_rel)) if gain_rel else 32768,
+        "gain_q15": int(round(GAIN_SCALE / gain_rel)) if gain_rel else GAIN_SCALE,
         "source": "carte son (offset exact)",
     }
     comp["in0"] = dict(comp["in1"])
@@ -638,7 +642,7 @@ def export_compensation(comp, card_id, outdir):
     with open(c_path, "w") as f:
         f.write(f"// LEET-Modular compensation carte {card_id}\n")
         f.write(f"// généré par usbaudio_test.py le {datetime.date.today()}\n")
-        f.write("// offset = LSB à soustraire, gain = Q15 (32768 = 1.0) à appliquer\n")
+        f.write("// offset = LSB à soustraire, gain = Q14 signé (16384 = 1.0) à appliquer\n")
         for ch in ("out0", "out1", "in1", "in0"):
             f.write(f"#define LEET_CAL_{ch.upper()}_OFFSET  {comp[ch]['offset_lsb']}\n")
             f.write(f"#define LEET_CAL_{ch.upper()}_GAIN    {comp[ch]['gain_q15']}\n")
@@ -764,7 +768,7 @@ def make_pdf(results, checks, comp, meta, outdir):
         ax = fig.add_axes([0.05, 0.55, 0.9, 0.3])
         ax.axis("off")
         rows = [[ch, comp[ch]["offset_lsb"], comp[ch]["gain_q15"],
-                 f"{comp[ch]['gain_q15']/32768:.4f}", comp[ch]["source"]]
+                 f"{comp[ch]['gain_q15']/GAIN_SCALE:.4f}", comp[ch]["source"]]
                 for ch in ("out0", "out1", "in1", "in0")]
         tbl = ax.table(cellText=rows,
                        colLabels=["Voie", "offset (LSB)", "gain (Q15)", "gain (×)", "Source"],

@@ -33,6 +33,8 @@ public:
     uint32_t getWidth();
     uint32_t getHeight();
     void showSprite(const uint8_t *rle_data, uint16_t size);
+    void BLKLow();
+    void BLKHigh();
 private:
     void RSLow();
     void RSHigh();
@@ -44,8 +46,6 @@ private:
     void RSTHigh();            
     void CSLow();
     void CSHigh();
-    void BLKLow();
-    void BLKHigh();
     int iabs(int x) // simple integer version of abs for use by graphics functions
     {
         if (x < 0)

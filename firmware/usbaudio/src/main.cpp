@@ -24,6 +24,7 @@
 //   P                                 pot values
 //   R                                 read the calibration page
 //   W <56 hex>                        write the calibration page
+//   B 0|1                             backlight off/on (off at boot)
 //   ID                                identify
 // Replies: "OK <cmd> ...\n" or "ERR <cmd> <reason>\n".
 // The D 1 stream is raw 16-bit LE samples, no framing. The first byte is
@@ -52,7 +53,12 @@
 //   UA.1.0.8  + TIMER6 rate fix: GD32 counts 0..ARR and divides by PSC+1,
 //              so prescaler 1999/period 1 was 96M/2000/2 = 24 kHz, not
 //              48 (tones came out at half frequency). prescaler = 999.
-#define FW_VERSION "UA.1.0.8"
+//   UA.1.0.9  + backlight OFF at boot (noise floor test) + "B 0|1" command
+//              to toggle it at runtime (A/B without reflashing).
+//   UA.1.0.10 + calibration page v2: gain Q14 signed (16384 = 1.0) instead of
+//              Q15 — a Q15 factor > 1.0 (needed to compensate a measured gain
+//              < 1.0) does not fit in -1.0..+1.0.
+#define FW_VERSION "UA.1.0.10"
 
 extern "C" {
 #include "gd32vf103.h"
@@ -119,11 +125,14 @@ static void msg_send(const char *s)
 // --- calibration page --------------------------------------------------------
 #define CAL_FLASH_ADDR  0x0801F800U   // second-to-last 1 KB page (last = product config)
 #define CAL_MAGIC       0x4C454554U   // "LEET"
-#define CAL_VERSION     1U
+// v2 : gain en Q14 signé (16384 = 1.0, plage -2.0..+2.0) — v1 était en Q15
+// (32768 = 1.0) et ne pouvait pas stocker un facteur de compensation > 1.0
+// (compenser un gain mesuré < 1.0 en exige un).
+#define CAL_VERSION     2U
 // Page layout (7 words, little-endian in flash):
 //   [0] magic
 //   [1] version
-//   [2] OUT0: offset(int16, LSB) | gain(int16, Q15, 32768 = 1.0)
+//   [2] OUT0: offset(int16, LSB) | gain(int16, Q14 signed, 16384 = 1.0)
 //   [3] OUT1: offset | gain
 //   [4] IN1:  offset | gain
 //   [5] IN0:  offset | gain
@@ -275,6 +284,18 @@ static void process_cmd(const char *line)
         char r[48];
         snprintf(r, sizeof(r), "OK P %d %d %d\n", ADC.anAvg[2], ADC.anAvg[3], ADC.anAvg[4]);
         msg_send(r);
+    }
+    else if (!strcmp(cmd, "B")) {
+        long on = strtol(arg, 0, 10);
+        if (on == 1) {
+            Display.BLKHigh();
+            msg_send("OK B 1\n");
+        } else if (on == 0) {
+            Display.BLKLow();
+            msg_send("OK B 0\n");
+        } else {
+            msg_send("ERR B arg\n");
+        }
     }
     else if (!strcmp(cmd, "ID")) {
         char idline[64];
@@ -448,6 +469,10 @@ int main(void)
     stk.begin(1000);
     Display.begin(&SPI);
     show_version_screen();
+    Display.BLKLow();   // backlight OFF for noise-floor measurements
+                       // (the backlight adds ~25 % to the IN1 noise).
+                       // "B 1" turns it back on (e.g. to read the banner;
+                       // the version is also in the ID reply).
 
     // USB (96 MHz system -> CKUSB = PLL/2 = 48 MHz)
     usb_rcu_config();

@@ -1,0 +1,186 @@
+# Diagnostic bruit de silence IN1 — campagne 12–13 déc. 2026
+
+> Statut : **diagnostic en cours** — le bruit est compris à ~80 %, le facteur
+> qui fait basculer l'état « sain » / « dégradé » n'est pas encore identifié.
+> Outil de mesure : `firmware/tools/capture_noise.py` (USB CDC, 6 s de
+> silence, IN1 shorté tip↔ring, rack ±12 V + USB). Toutes les valeurs sont
+> **rms après soustraction de la moyenne** (le short tip↔ring donne un offset
+> DC attendu de ~−330 à −353 mV, pas 0 V).
+
+## Résumé (TL;DR)
+
+- Fond de bruit audible (~35 mV rms, −49 dBFS) sur IN1, **commun à toutes
+  les cartes** du lot.
+- Deux **états stables** mesurés : **sain ≈ 4–15 mV rms** et **dégradé
+  ≈ 34–37 mV rms**. Une même carte y bascule au cours de la journée.
+- Éliminé par tests A/B : condensateurs (±12 V, +3,3 V, TFT), blindage
+  (dôme alu massé), jack, trimpots, trichotomy des rails.
+- **Backlight : +8,7 mV rms (~25 %)** — éteint par défaut depuis le firmware
+  de test UA.1.0.9 (commande `B 0|1`).
+- **Sous doute (à confirmer) : thermique** — état dégradé observé ~10 min
+  après un état sain, **sans manipulation**.
+- Contact du **connecteur entre les deux PCB** : nettoyage mécanique
+  (débrancher/rebrancher) et spray de contact ramènent l'état sain, mais le
+  spray **n'a pas tenu** après un cycle DFU.
+
+## Échelle et méthodologie
+
+- 2048 LSB = 0 V, 192 LSB/V, 0 dBFS = 1920 LSB = 10 V crête.
+- Short tip↔ring sur IN1 (0 V AC), rack (±12 V) + USB simultanés.
+- Capture : 6 s @ 48 kHz, rms après dé-moyennage, PSD Welch.
+- Firmware de test : `firmware/usbaudio` (CDC USB, `ID` = UA.x.y.z).
+
+## Journal des mesures
+
+| Date/heure | État | rms (mV) | Remarques |
+|---|---|---|---|
+| 12/12 ~17h | C1, référence | 32,5 | Baseline du premier rapport |
+| 13/12 11:05 | C1 + condos ±12 V | 35,1–37,3 | Sans effet |
+| 13/12 11:22 | C1 + condo 104 (VR1) | 38,9 | Sans effet (net non confirmé) |
+| 13/12 11:41 | C1, **backlight OFF** | 28,0 | −25 % (1 mesure, confirmé plus tard) |
+| 13/12 12:0x | C1, cap 104 TFT VCC→GND | 38,9 | Sans effet |
+| 13/12 12:16 | C1, antenne 92 mm (P0/P1/P2b) | 34,4–39,4 | Plat → pas de rayonnement libre |
+| 13/12 14:45 | C1, **dôme alu massé** (Nano) | 10,1 | — |
+| 13/12 14:46 | C1, dôme alu (mesure 2) | 8,6 | — |
+| 13/12 14:48 | C1, **dôme retiré** (masse soudée) | 10,1–11,5 | Le dôme n'était pas la cause |
+| 13/12 14:54 | **C2 neuve** (jamais manipulée) | 34,6 | = état dégradé |
+| 13/12 14:56 | C1, dôme + fil dessoudés | 14,3 | — |
+| 13/12 14:58 | C1, trimpots + connecteur bougés | 14,5 | Stable → pas de soudure froide |
+| 13/12 15:01 | C1 refaite DFU, remontée, BLK off | 37,4 | Retour état dégradé |
+| 13/12 15:04 | C1, connecteur re-nettoyé, **BLK off** | 12,0 | ✅ état sain |
+| 13/12 15:04 | C1, **BLK on** (cmd `B 1`) | 14,9 | → backlight = √(14,9²−12²) ≈ **8,7 mV** |
+| 13/12 15:06 | C2, short mal placé (offset +1455) | 6,5 | Mesure invalide |
+| 13/12 15:07 | C2, short OK (BLK on) | 8,0 | C2 « neuve » = saine ! |
+| 13/12 15:10 | C2, jack **vide** | 4,4 | Le jack n'est pas le coupable |
+| 13/12 15:10 | C2, short rebranché | 7,1 | — |
+| 13/12 15:13–15:17 | C1, **3 ré-sédages** | 13,1 / 13,2 / 14,7 / 15,0 | Stables, pas d'aléatoire |
+| 13/12 15:33 | C1, **après remontée façade** (short) | 36,9 | La mécanique dégrade |
+| 13/12 15:39 | C1, connecteur débranché/rebranché | 11,2 | ✅ restauré |
+| 13/12 15:36 | C1, loopback, état dégradé | 33,6 (SNR 25,7 dB) | — |
+| 13/12 15:45 | C1, **loopback, état sain** | **6,5** (SNR 36,7 dB, THD 0,9 %) | ✅ mesures propres |
+| 13/12 15:50 | C1, short, **après spray + DFU** | 35,4 | ❌ état dégradé revenu, **sans manipulation** |
+
+## Causes confirmées
+
+### 1. Backlight (~25 % du bruit) — fix appliqué
+
+A/B propre sur la même carte, même session (connecteur propre) :
+BLK off 12,0 mV / BLK on 14,9 mV → part backlight **≈ 8,7 mV rms**
+(composée en puissance : √(14,9² − 12,0²)).
+
+**Fix** : firmware de test `UA.1.0.9` — backlight **éteint au boot**,
+commande CDC `B 0|1` pour le piloter. À reprendre dans le firmware de
+production (le produit allume le backlight — à évaluer le coût des ~9 mV
+en usage normal vs confort visuel).
+
+### 2. État « dégradé » ≈ 35 mV — facteur de déclenchement inconnu
+
+Caractéristiques établies :
+- Deux états **stables et reproductibles** sur une même carte.
+- Un **débranchement/rebranchement du connecteur entre les deux PCB**
+  restaure l'état sain (observé 2×), ainsi que la remontée mécanique
+  (qui au contraire peut le dégrader).
+- **Mais** : observé à 15:50 **sans aucune manipulation** depuis 15:39
+  (~10 min). → un facteur **temporel** (thermique ? alim ? ré-oxydation
+  lente ?) intervient.
+
+Hypothèses classées par vraisemblance (au 13/12 15:50) :
+1. **Thermique** (chauffe MP1584 / MCU / TFT, ou contact qui se détend à
+   chaud) — test en cours : mesure à froid (10 min hors tension) puis à chaud.
+2. **Alimentation** : dérive du MP1584 (+3,3 V) ou des rails ±12 V sous
+   charge/température.
+3. **Contact** connecteur PCB qui se ré-oxyde/se détend lentement (le spray
+   de contact a restauré puis perdu son effet en < 10 min → moins probable
+   comme cause seule, mais possible en combinaison).
+
+## Éliminés (avec méthode)
+
+| Suspect | Test | Résultat |
+|---|---|---|
+| Condos ±12 V (rails) | soudés, mesure | 35 → 35–37 mV, rien |
+| Condo +3,3 V (VR1 104, net non confirmé) | soudé, mesure | rien |
+| Condo TFT module VCC→GND (104) | soudé, mesure | rien (dessoudé en fin de campagne : inutile) |
+| **Dôme de Faraday alu massé** sur U2 (TL072) + traces | posé, mesuré, retiré | 10 mV avec, 10 mV sans → **pas la cause** (leurre) |
+| **Jack IN1** (fil de tip « léger ») | jack vide vs short branché | vide **plus propre** (4,4 < 7,1) → pas le coupable |
+| Trimpots / soudures froides | bougés, mesure | stable (14,3 → 14,5) |
+| Rayonnement libre (MP1584, Nano, USB) | antenne 92 mm, 3 positions | spectre plat, rien capté |
+| Rack / autres modules | carte seule sur rail | bruit identique |
+| Contact rails Eurorack aléatoire | 3 ré-sédages consécutifs | 13,1 / 13,2 / 14,7 / 15,0 → stable |
+
+## Signatures par carte (état sain)
+
+| Carte | rms état sain (BLK) | Notes |
+|---|---|---|
+| C1 | 11–15 mV (off) / 14,9 (on) | légèrement plus bruitée |
+| C2 | 4,4 mV (jack vide) / 7–8 mV (short, BLK on) | la plus propre |
+
+→ l'écart **inter-carte** (~2×) est une signature utilisable par le
+pipeline de détection, indépendamment de l'état dégradé.
+
+## Mesures loopback C1 (état sain, 13/12 15:45)
+
+Câble OUT0/OUT1 → IN1, firmware UA.1.0.9 :
+
+| Voie | Offset boucle | Gain round-trip |
+|---|---|---|
+| OUT0 → IN1 | −315 mV | 0,878 |
+| OUT1 → IN1 | −330 mV | 0,886 |
+| OUT0 → IN1 (tons) | THD 0,91 % / SNR 36,7 dB / planéité < 0,2 dB | bruit 6,5 mV |
+
+- Le gain round-trip ~0,88 (−12 %) est **constant entre OUT0 et OUT1** →
+  l'écart au nominal vient surtout du **côté entrée IN1** (diviseur 100 kΩ
+  + TL072). Indissociable sans référence absolue (carte son) — c'est pour
+  ça qu'il sert au classement relatif par flotte.
+- Note : la boucle est positive (DAC inversé ×−1 × inverseur intermédiaire
+  ×−1 = ×+1).
+
+## Format de la page de compensation (flash 0x0801F800)
+
+- **v1** (abandonné) : gain **Q15 signé** (32768 = 1.0) — **insuffisant** :
+  compenser un gain mesuré 0,88 exige ×1,14, hors plage −1,0..+1,0.
+- **v2** (actuel, firmware de test **UA.1.0.10**) : gain **Q14 signé**
+  (16384 = 1.0, plage ±2,0). 7 mots : magic `LEET`, version, 4 ×
+  (offset int16 LSB | gain int16 Q14), checksum (somme rotative).
+- **Le firmware de production ne lit pas encore cette page** — travail
+  à implémenter (application offset/gain dans la voie audio au boot).
+
+## Firmware de test — historique
+
+| Version | Changement |
+|---|---|
+| UA.1.0.8 | Fix TIMER6 (48 kHz exact) |
+| UA.1.0.9 | Backlight **off au boot** + commande `B 0|1` |
+| UA.1.0.10 | Page de calibration **v2** (gain Q14 signé) |
+
+## Procédures opérationnelles (à reproduire sur la flotte)
+
+1. **Avant toute mesure** : carte dans l'état sain (test : bruit au short
+   < 20 mV BLK off). Si > 25 mV : débrancher/rebrancher le connecteur entre
+   les PCB + spray de contact, remesurer. **Refaire après toute mécanique
+   (façade, visserie) et après DFU.**
+2. **Backlight éteint pendant les mesures** (`B 0`).
+3. **Short tip↔ring** = référence 0 V (offset attendu ~−353 mV).
+   Offset mesuré ~+1455 mV = short mal branché, jeter la mesure.
+4. Le câble patch est une antenne dans certains états : préférer le short
+   pour le fond de bruit, le câble pour la chaîne de signal.
+
+## Prochaines étapes
+
+1. **Test thermique** C1 : mesure à froid (10 min hors tension) vs à chaud
+   (~10 min alimentée). → confirme/écarte l'hypothèse n°1.
+2. Si thermique : chercher le composant (MP1584 ?) + solution (dissipation,
+   découplage, positionnement).
+3. **Implémenter la lecture de la page v2** dans `firmware/generic`
+   (application offset/gain au boot) — nécessaire pour que la compensation
+   par carte soit effective en production.
+4. Refaire le cycle complet C1 dans l'état sain → graver W (v2) → flash
+   production.
+5. **Documentation PDF** régénérée (`make_noise_report.py`) une fois la
+   cause finale identifiée.
+
+## Fichiers
+
+- Campagne bruit : `firmware/tools/reports/noise_*.json/.npz` (13/12).
+- Cycle loopback C1 : `firmware/tools/reports/loopback_C1_20261213_final/`.
+- Baseline 12/12 : `documentation/rapport_bruit_C1_2026-12-12.pdf`.
+- Outils : `firmware/tools/capture_noise.py`, `firmware/tools/usbaudio_loopback.py`.
