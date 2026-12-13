@@ -224,6 +224,64 @@ Note ADC : 48 MHz = 3,4× la spec datasheet (14 MHz). Accepté car proué
 (plusieurs jours de mesures, zéro erreur de conversion). À garder en tête
 si des conversions aberrantes apparaissent.
 
+## Alim : le rail 5 V du rack double le plancher (4ᵉ facteur)
+
+Le 3ᵉ test A/B (USB branché vs débranché, MT.1.2.0, C2 short IN1, écran) :
+
+| Alim 5 V | on | off (brut, sans compo) |
+|---|---|---|
+| USB PC (5 V propre) | 31,2 | **10,4 mV** |
+| Rack Eurorack (rail partagé) | 41,6 | **26 mV** |
+
+La carte est alimentée par le 5 V (USB du PC en test, rail +5 V du rack
+en utilisation). Le 3,3 V de la Nano est régulé depuis ce 5 V. Le rail
+**+5 V du rack est ~2,5× plus bruité** que le 5 V du PC : il ajoute
+~15 mV au plancher. Ce n'est pas un bug firmware — c'est la nature du
+rail 5 V Eurorack partagé.
+
+**Conséquences :**
+- Vrai plancher en conditions de rack (sans USB) = **~26 mV**, pas 10,4.
+  Normal pour Eurorack (rail partagé). Pour descendre : découplage local
+  sur le 5 V (hardware, hors périmètre firmware).
+- **La flotte se mesure EN RACK, sans USB** — sinon on sous-estime le bruit
+  d'un facteur 2,5.
+- **C1 « dégradé » ~35 mV** : en rack (sans USB), sa référence est 26 mV
+  pas 11 mV → l'excès est ~+10 mV, pas +25. Beaucoup plus proche de la
+  normale que supposé (reste à trancher au test thermique).
+
+Décomposition finale du x10 de la prod (55–70 mV → 10,4 mV USB / 26 mV rack) :
+core 108 MHz (~8×) + ADC lente (~6×) + taux 22,2 kHz (~4×) + alim 5 V rack
+(+15 mV). Les 3 premiers fixés par MT.1.2.0 ; le 4ᵉ est l'alimentation.
+
+## C1 vs C2 : différence de découplage (clé du plancher)
+
+**C1 a un découplage sur l'entrée ±12 V, C2 n'a AUCUN condensateur.**
+C'est la différence hardware entre les deux cartes, et elle explique
+beaucoup :
+
+- **C2 (sans découplage)** : le plancher est entièrement dicté par la
+  qualité du rail. En USB PC (5 V propre) 10,4 mV ; en rack (5 V partagé)
+  **26 mV**. C2 est une sonde parfaite du bruit du rack.
+- **C1 (avec découplage ±12 V)** : le découplage filtre une partie du bruit
+  du rail → plancher plus bas ET plus stable, indépendant de l'état du rack.
+  Son état « sain » 11–15 mV est donc le vrai objectif d'une carte bien
+  construite.
+
+**Conséquences :**
+1. **Toutes les cartes de la flotte doivent avoir le découplage C1** (C2 est
+   l'exception défectueuse). Le plancher de référence de la flotte =
+   ~11–15 mV (sain, découplage), pas 26 mV.
+2. **C2 doit être réparée** (ajouter le découplage ±12 V de C1) pour être
+   à la normale — sinon elle restera ~26 mV en rack, 2× plus bruitée que
+   le reste de la flotte.
+3. **C1 « dégradé » ~35 mV** : comme C1 EST découplée, son plancher de
+   référence reste ~11–15 mV et 35 mV est un **vrai excès** (~×2,5) →
+   l'hypothèse contact/thermique de C1 tient toujours (le découplage ne
+   la protège pas d'un contact qui se détend ou d'une panne thermique).
+
+Le test thermique C1 reste donc la clé pour C1. Pour C2, la réparation =
+posser le découplage ±12 V (même valeur que C1), puis remesurer.
+
 ## Dérive d'offset C2 (à documenter)
 
 Sur C2 shorté IN1, l'offset brut a dérivé en quelques heures :
