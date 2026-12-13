@@ -385,7 +385,8 @@ void OnTimer()
       {
         uint16_t in0 = ADC.anRaw[0], in1 = ADC.anRaw[1] ;   // corrected (if valid page)
         uint16_t rawPot = 0 ;
-        if (Menu.subMode >= mode_pot_cal_UR)                // pot cal: pre rescale value
+        if (Menu.subMode >= mode_pot_cal_UR &&              // pot cal: pre rescale value
+            Menu.subMode <= mode_pot_cal_LL)                // (rms 13 would read anPotRaw[3] OOB)
           rawPot = ADC.anPotRaw[Menu.subMode - mode_pot_cal_UR] ;
 
         if (Menu.subMode == mode_rms) {                     // IN level meter: DAC silent
@@ -577,7 +578,10 @@ int main() {
     // display coherent; a mid-frame ISR change is picked up next iteration.
     const uint8_t curMain = Menu.mainMode ;
     const uint8_t curSub  = Menu.subMode  ;
-    const bool calPot = (curMain == modeCalibrate && curSub >= mode_pot_cal_UR) ;
+    // pot cal is the range [10..12] - mode_rms (13) must NOT match, otherwise
+    // drawCal(3) early-returns and the scope area is never drawn
+    const bool calPot = (curMain == modeCalibrate && curSub >= mode_pot_cal_UR &&
+                         curSub <= mode_pot_cal_LL) ;
     const bool calRms = (curMain == modeCalibrate && curSub == mode_rms) ;
     const bool calOv  = calPot || calRms ;      // dedicated screen over the scope
 
