@@ -2,16 +2,19 @@
 
 LEET-Modular: open-source Eurorack module. Hardware is built and immutable — this
 is a hardware project where the only code an agent edits lives under `firmware/`
-(see below). Working base is the **`rework`** branch (major code restructure),
-not `main`.
+(see below). Working base is **`main`** (the `rework`/`modules` branches have
+been merged into it).
 
 The target is a **Sipeed Longan Nano (GD32VF103)** board: 2 CV in, 2 CV out,
 3 potentiometers, 1 rotary encoder, 1 240×240 ST7789 TFT. Build/flash with
 PlatformIO.
 
 ## Layout
-- `firmware/` — the code. Two **separate** PlatformIO projects (see below).
-- `firmware/tools/` — Python generators (frequency LUT / menu / images).
+- `firmware/` — the code. Three **separate** PlatformIO projects (see below).
+- `firmware/tools/` — Python generators (frequency LUT / menu / images) **and**
+  the bench-measurement tools (`usbaudio_test.py`, `usbaudio_loopback.py`,
+  `capture_noise.py` — run with the `firmware/tools/.venv-audio` venv; their
+  captures land in `firmware/tools/reports/`, gitignored).
 - `hardware/pcb/`, `hardware/3Dpcb/` — KiCad/gerber/3D design files. **Do not
   modify** — hardware is already built.
 - `accessories/`, `power/` — build support docs only.
@@ -21,10 +24,14 @@ PlatformIO.
   `documentation/user/.venv` (gitignored); regenerate the PDFs after any
   faceplate or module change, not by hand.
 
-## The two firmware projects (they are NOT one workspace)
+## The three firmware projects (they are NOT one workspace)
 - `firmware/generic` — the live synthesizer firmware (VCO/VCF/VCA/LFO/Env/Delay/
   Noise + calibration + TFT menu). C++. This is the actively developed one and
   the default working target.
+- `firmware/usbaudio` — a **test/diagnostic** firmware (USB CDC, versioned
+  UA.x.y.z, commands `ID/G/V/S/D/P/R/W/B`) used by the `firmware/tools`
+  measurement scripts to test the I/O path and write the per-card compensation
+  flash page (0x0801F800). Not a product firmware.
 - `firmware/midi2cv` — a separate USB-C MIDI→CV firmware (C, derived from
   nano_midi). Not integrated with generic. Leave it alone unless the task is
   about MIDI.
@@ -54,10 +61,9 @@ It is bare embedded C++/C. "Verification" = a clean `pio run` build, not a test 
    `build_flags = -I${platformio.src_dir}` so the SDK's own sources find it.
    (The platform already adds `RISCV/drivers` etc. — no extra flags needed.)
 
-Build result (rework, verified): SUCCESS — RAM 65.3% (21396/32768), Flash 37.9%
-(49720/131072).
+Build result (generic, verified): SUCCESS — RAM ~53%, Flash ~38%.
 
-## firmware/generic source layout (rework)
+## firmware/generic source layout
 - `src/main.cpp` — hardware init (rcu/gpio/dma/ADC/DAC/display) and the two
   runtime loops: `OnTimer()` (audio @ 44.4 kHz, timer-driven — keep it fast) and
   the `while(1)` screen loop. The big `switch (Menu.mainMode)` here is the mode
