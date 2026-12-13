@@ -114,6 +114,25 @@ Hypothèses classées par vraisemblance (au 13/12 15:50) :
 | C1 | 11–15 mV (off) / 14,9 (on) | légèrement plus bruitée |
 | C2 | 4,4 mV (jack vide) / 7–8 mV (short, BLK on) | la plus propre |
 
+### Mesure complète C2 (13/12 15:58, spray + remontée, état sain 7,4 mV)
+
+Firmware UA.1.0.10. Rapport : `documentation/rapport_loopback_C2_2026-12-13.pdf`.
+Verdict **WARN** (saine) — compensation gravée + vérifiée (page v2/Q14).
+
+| Check | Valeur | Verdict |
+|---|---|---|
+| Offset boucle OUT0 / OUT1 | −261,4 / −258,5 mV | PASS |
+| Gain round-trip OUT0 / OUT1 | 0,887 / 0,867 | PASS (−11/−13 %) |
+| THD 1 kHz / carré (H paires) | 0,855 % / 0,615 % | PASS |
+| Planéité 100 Hz / 10 kHz | 0,0002 / 0,246 dB | PASS |
+| Overshoot carré | 0,011 % | PASS |
+| **SNR 1 kHz** | **36,8 dB** | **WARN** (seuil 40, structurel en loopback) |
+| **Offset IN1 (écart à −353)** | **+80,8 mV** | **WARN** (seuil ±50, signature carte) |
+| Bruit silence | 8,4 mV | PASS |
+
+Signature C2 : offset IN1 plus haut que C1 (−272 vs −333 mV), bruit le plus
+bas de la flotte. Le WARN d'offset est corrigé par la compensation gravée.
+
 → l'écart **inter-carte** (~2×) est une signature utilisable par le
 pipeline de détection, indépendamment de l'état dégradé.
 
