@@ -425,23 +425,45 @@ mV là où C1/C2 sont à ~0.
 
 HEX : `4c454554 00000002 47b1 ffff 4853 fffd 4000 ffee 4000 ffee 5bb34324`
 
-### Reprise demain (ordre)
+### Reprise (ordre) — MAJ 15/12 : le self-cal MT.1.3.0 remplace l'usbaudio
 1. **Souder le découplage 104 ±12 V sur C3** (choix utilisateur : solder avant
    d'écrire la compo, pour mesurer/calibrer l'état final).
-2. Après soudure, **re-lire le DC IN1 (short, sans USB)** sur l'écran prod :
-   - si ~+93,7 mV → écrire la page ci-dessous telle quelle ;
-   - si l'offset a bougé → recalculer (gains usbaudio inchangés : 0,8927 /
-     0,8849).
-3. Graver (usbaudio `W` + `R`), reflash prod, vérifier **DC on = 0** (short,
-   sans USB), mesurer le rms après découplage (attendu : nettement < 20 mV).
-4. Décision rack C3 selon rms post-découplage + stabilité DC.
-5. Rapport PDF C3 (avec la ref carte dans le nom).
+2. **Flasher MT.1.3.0** sur C3 (DFU une seule fois).
+3. **Calibrer via le self-cal** (Cal → in1 short → out0 cal → out1 cal →
+   push WRITE) : la page est mesurée et écrite sur place, sans usbaudio.
+   Les valeurs ci-dessus (page rack `…5bb34324`) servent de **référence de
+   plausibilité** : le self-cal doit donner ~in1 −18 LSB, out0 −1 / 1,12,
+   out1 −3 / 1,13 (les condos changent le bruit, pas l'offset).
+4. Vérifier **DC on = 0** (short, sans USB) sur `in rms`, mesurer le rms
+   après découplage (attendu : nettement < 20 mV).
+5. Décision rack C3 selon rms post-découplage + stabilité DC.
+6. Rapport PDF C3 (avec la ref carte dans le nom).
+
+## Self-cal MT.1.3.0 (15/12) : la calibration ne passe plus par usbaudio
+
+Le firmware de production a maintenant 3 sous-modes **Cal → in1 short /
+out0 cal / out1 cal** qui mesurent et écrivent la page de compo par carte
+directement, sans DFU ni usbaudio ni PC :
+
+- Mesures **brutes** (compo entrée forcée off pendant la séquence).
+- IN 1 : 1 fenêtre 1 s au short → offset d'entrée.
+- OUT 0/1 : 2 fenêtres 1 s (0 V puis +1 V), câble OUT→IN 1 → offset + gain.
+- IN 0 = copie d'IN 1 (pin compromis, non mesuré).
+- Écran guidé + push pour écrire (fade → erase + 7 mots → read-back → fade).
+- Page v2 identique à la commande `W` usbaudio (mêmes 7 mots, même checksum)
+  → les deux voies sont interchangeables, et `R` usbaudio contrôle la page
+  écrite par le self-cal.
+
+**Conséquence pour la campagne :** plus d'allers-retours DFU/flash usbaudio
+pour calibrer une carte. usbaudio reste pour la caractérisation fine
+(THD/SNR/planéité) et le contre-check indépendant.
 
 ## Prochaines étapes
 
-1. **C3 — reprise** : voir section ci-dessus (découplage 104 d'abord, puis
-   page rack `…5bb34324`, validation, décision).
-2. **C2 — réécrire la page de compo** : in1 offset ~0 (pas +52), gain à
+1. **Flasher MT.1.3.0 sur C3** (après soudure du découplage 104 ±12 V),
+   calibrer C3 via le self-cal (in1 short → out0 cal → out1 cal → write).
+   C3 est la carte de validation du self-cal (dogfood).
+2. **C2 — recalibrer via le self-cal** : in1 offset ~0 (pas +52), gain à
    relire. La page actuelle décale l'IN1 de +271 mV en prod. (C2 a en plus
    besoin du découplage 104 ±12 V pour être au niveau de C1.)
 3. **Test thermique** C1 : en retrait — l'état « dégradé » est un problème

@@ -41,3 +41,47 @@ void calpage::load(void) {
         valid = true ;
     }
 }
+
+// Write the current off[4]/gain[4] to flash. Same fmc sequence as the pot
+// config page (lib/config.cpp): the page erase stalls the CPU for tens of
+// ms (no code fetch) - the audio must be faded first (see the save
+// sequence in main.cpp). The usbaudio firmware's W command writes the
+// identical 7 words, so pages stay interchangeable.
+void calpage::save(void) {
+    const uint32_t w[4] = {
+        (uint32_t)(uint16_t)off[0]  | ((uint32_t)(uint16_t)gain[0]  << 16),
+        (uint32_t)(uint16_t)off[1]  | ((uint32_t)(uint16_t)gain[1]  << 16),
+        (uint32_t)(uint16_t)off[2]  | ((uint32_t)(uint16_t)gain[2]  << 16),
+        (uint32_t)(uint16_t)off[3]  | ((uint32_t)(uint16_t)gain[3]  << 16)
+    } ;
+
+    fmc_unlock() ;
+    fmc_flag_clear(FMC_FLAG_END) ;
+    fmc_flag_clear(FMC_FLAG_WPERR) ;
+    fmc_flag_clear(FMC_FLAG_PGERR) ;
+
+    fmc_page_erase(CALPAGE_FLASH_ADDR) ;
+    fmc_flag_clear(FMC_FLAG_END) ;
+    fmc_flag_clear(FMC_FLAG_WPERR) ;
+    fmc_flag_clear(FMC_FLAG_PGERR) ;
+
+    fmc_word_program(CALPAGE_FLASH_ADDR + 0,  CALPAGE_MAGIC) ;
+    fmc_flag_clear(FMC_FLAG_END) ;
+    fmc_word_program(CALPAGE_FLASH_ADDR + 4,  CALPAGE_VERSION) ;
+    fmc_flag_clear(FMC_FLAG_END) ;
+    fmc_word_program(CALPAGE_FLASH_ADDR + 8,  w[0]) ;
+    fmc_flag_clear(FMC_FLAG_END) ;
+    fmc_word_program(CALPAGE_FLASH_ADDR + 12, w[1]) ;
+    fmc_flag_clear(FMC_FLAG_END) ;
+    fmc_word_program(CALPAGE_FLASH_ADDR + 16, w[2]) ;
+    fmc_flag_clear(FMC_FLAG_END) ;
+    fmc_word_program(CALPAGE_FLASH_ADDR + 20, w[3]) ;
+    fmc_flag_clear(FMC_FLAG_END) ;
+    fmc_word_program(CALPAGE_FLASH_ADDR + 24,
+                     sum(CALPAGE_MAGIC, CALPAGE_VERSION, w[0], w[1], w[2], w[3])) ;
+    fmc_flag_clear(FMC_FLAG_END) ;
+
+    fmc_lock() ;
+
+    load() ;                            // read-back: valid = page verified
+}

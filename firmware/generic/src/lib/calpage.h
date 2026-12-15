@@ -3,8 +3,9 @@
 
 #include <stdint.h>
 
-// Per-card I/O compensation, written by the usbaudio test firmware
-// (firmware/usbaudio, W command) during fleet measurement.
+// Per-card I/O compensation, written during fleet measurement - by the
+// usbaudio test firmware (W command) or by the production firmware itself
+// (Cal mode, "self cal" sub-modes: calpage::save).
 //
 // Page (7 words, 0x0801F800 - second-to-last 1 KB page, distinct from the
 // pot config page at 0x0801FC00):
@@ -40,6 +41,13 @@ class calpage {
 
         // Read + validate the page (fast, safe at any time).
         void load(void) ;
+
+        // Write the 7-word page (erase + program, same fmc sequence as the
+        // pot config page - SLOW: the CPU stalls on flash fetches for the
+        // page erase, call it with the audio faded). The caller fills
+        // off[4]/gain[4] (channel order CAL_OUT0..CAL_IN0) and the valid
+        // flag is refreshed by a read-back after the write.
+        void save(void) ;
 
         // Apply the correction of channel idx to a 12-bit sample
         // (0..4095, 2048 = 0 V) and clamp the result.

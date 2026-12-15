@@ -235,3 +235,107 @@ void module_cal::drawRms(display &Display, uint8_t compValid)
             (unsigned)(r0o / 10), (unsigned)(r0o % 10)) ;
     Display.putStr(s, 4, 162, whiteColor, blackColor) ;   // y144 left blank
 }
+
+// ---------------------------------------------------------------------------
+// Self cal (per-card I/O comp page)
+// ---------------------------------------------------------------------------
+
+// Encoder push: "page written" -> back to "captured"; on the OUT1 sub-mode
+// with every step captured -> request the flash save (returns 1, the main
+// loop does it); anywhere else -> restart the window of this sub-mode.
+uint8_t module_cal::selfCalButton(uint8_t idx)
+{
+    if (scStep == 2) {                    // page written: just clear the state
+      scStep = 1 ;
+      return 0 ;
+    }
+    if (in1Ok && out0Ok && out1Ok && idx == 2) {
+      scStep = 2 ;                        // armed: the main loop writes the page
+      return 1 ;
+    }
+    scN = 0 ; scQ = 0 ; scW[0] = scW[1] = 0 ;
+    scWin = 0 ; scRetry = 0 ; scStep = 0 ;
+    return 0 ;
+}
+
+// 192 LSB = 1 V -> mV (1 decimal) = lsb * 10000 / 192
+static void scFmtMv(int32_t lsb, char *o, const char *lbl)
+{
+    int32_t v = lsb * 10000 / 192 ;
+    char c = (v < 0) ? '-' : '+' ;
+    if (v < 0) v = -v ;
+    sprintf(o, "%s %c%4d.%d mV", lbl, c, (int)(v / 10), (int)(v % 10)) ;
+}
+
+void module_cal::drawSelfCal(display &Display, uint8_t idx)
+{
+    // take over the whole scope area (erased first, no frame)
+    Display.fillRectangle(0, 80, 240, 100, blackColor) ;
+
+    char s[40] ;
+    const char *tt[3] = {"self cal IN1", "self cal OUT0", "self cal OUT1"} ;
+    Display.putStr(tt[idx], 4, 90, calColor, blackColor) ;
+
+    if (idx == 0) {                       // IN1 short: one 1 s window
+      if (scStep == 0) {
+        Display.putStr("short IN1 tip-ring", 4, 108, in1Color, blackColor) ;
+        if (scN > 0) {
+          scFmtMv((int32_t)(scQ / scN), s, "DC now") ;
+          Display.putStr(s, 4, 126, in1Color, blackColor) ;
+        }
+        Display.putStr("measuring 1 s...", 4, 162, whiteColor, blackColor) ;
+      } else {
+        scFmtMv(in1Off, s, "IN offset") ;
+        Display.putStr(s, 4, 108, in1Color, blackColor) ;
+        Display.putStr(scStep == 2 ? "page written" : "captured - push to retry",
+                       4, 162, calColor, blackColor) ;
+      }
+      return ;
+    }
+
+    // OUT0 / OUT1: two 1 s windows (0 V offset, +1 V gain)
+    const char *nm = (idx == 1) ? "OUT0" : "OUT1" ;
+    const int16_t off  = (idx == 1) ? out0Off  : out1Off  ;
+    const int16_t gain = (idx == 1) ? out0Gain : out1Gain ;
+    if (scStep == 0) {
+      sprintf(s, "cable %s to IN1", nm) ;
+      Display.putStr(s, 4, 108, in1Color, blackColor) ;
+      if (scWin == 0) {
+        if (scN > 0) {
+          scFmtMv((int32_t)(scQ / scN), s, "0V now") ;
+          Display.putStr(s, 4, 126, in1Color, blackColor) ;
+        }
+        Display.putStr(scRetry ? "no signal - check cable" : "0V window...",
+                       4, 162, (scRetry ? calColor : whiteColor), blackColor) ;
+      } else {
+        scFmtMv(scW[0], s, "0V") ;
+        Display.putStr(s, 4, 126, in1Color, blackColor) ;
+        if (scN > 0) {
+          scFmtMv((int32_t)(scQ / scN), s, "1V now") ;
+          Display.putStr(s, 4, 144, in1Color, blackColor) ;
+        }
+        Display.putStr(scRetry ? "no signal - check cable" : "1V window...",
+                       4, 162, (scRetry ? calColor : whiteColor), blackColor) ;
+      }
+    } else {
+      // captured: recompute the two window means from the stored offset/gain
+      // (scW is shared and holds the LAST sub-mode's windows)
+      int32_t w0 = (int32_t)off + (int32_t)in1Off ;
+      int32_t w1 = w0 + (3145728L / (gain ? gain : 16384)) ;
+      scFmtMv(w0, s, "0V") ;
+      Display.putStr(s, 4, 108, in1Color, blackColor) ;
+      scFmtMv(w1, s, "1V") ;
+      Display.putStr(s, 4, 126, in1Color, blackColor) ;
+      int32_t gv = (int32_t)gain * 10000 / 16384 ;
+      sprintf(s, "gain %d.%04d", (int)(gv / 10000), (int)(gv % 10000)) ;
+      Display.putStr(s, 4, 144, calColor, blackColor) ;
+      if (scStep == 2)
+        Display.putStr("page written", 4, 162, calColor, blackColor) ;
+      else if (idx == 2)
+        Display.putStr((in1Ok && out0Ok && out1Ok) ? "push: WRITE page"
+                                                   : "need IN1 + OUT0 + OUT1",
+                       4, 162, calColor, blackColor) ;
+      else
+        Display.putStr("captured - push to retry", 4, 162, calColor, blackColor) ;
+    }
+}

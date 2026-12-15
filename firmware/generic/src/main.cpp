@@ -59,7 +59,7 @@
 #define defaultMain modeVCA
 #define defaultSub  mode_VCA
 
-#define version "MT.1.2.0"
+#define version "MT.1.3.0"
 #define hw_version "1.0" // rev1 PCB (pcb_version 1)
 //=====================================================================================================
 // End Config Section
@@ -162,6 +162,7 @@ config cfg ;
 calpage calp ;                 // per-card I/O compensation (page 0x0801F800)
 volatile uint8_t gCompIn = 1 ; // 0 = input compensation disabled (rms A/B test)
 volatile uint8_t saveRequested = 0 ;
+volatile uint8_t compSaveRequested = 0 ; // self-cal comp page write (Cal mode)
 volatile uint8_t uiLocked      = 0 ;
 
 
@@ -263,8 +264,11 @@ void OnTimer()
   // per-card input compensation (calpage: offset + gain Q14, clamped).
   // Applies to every mode: the jacks then deliver the true voltage.
   // gCompIn = 0 only during the rms A/B "off" window (bench parity: the
-  // usbaudio test firmware has no compensation at all).
-  if (calp.valid && gCompIn) {
+  // usbaudio test firmware has no compensation at all). The self-cal
+  // sub-modes measure the RAW input (their own card must not bias itself).
+  const bool scActive = (Menu.mainMode == modeCalibrate &&
+                         Menu.subMode >= mode_sc_in1 && Menu.subMode <= mode_sc_out1) ;
+  if (calp.valid && gCompIn && !scActive) {
     ADC.anRaw[0] = calp.applyIn(ADC.anRaw[0], CAL_IN0) ;
     ADC.anRaw[1] = calp.applyIn(ADC.anRaw[1], CAL_IN1) ;
   }
@@ -440,6 +444,54 @@ void OnTimer()
           break ;
         }
 
+        if (Menu.subMode >= mode_sc_in1 && Menu.subMode <= mode_sc_out1) {
+          // self cal: raw IN1 over 1 s windows (comp skipped above).
+          // in1: one window (jack shorted). out0/out1: two windows, the
+          // measured OUT steps 0 V then +1 V (192 LSB) between them.
+          uint8_t  scIdx = Menu.subMode - mode_sc_in1 ;
+          uint16_t d0 = 2048, d1 = 2048 ;
+          if (cal.scStep == 0) {
+            if (scIdx >= 1 && cal.scWin == 1) {             // +1 V window
+              if (scIdx == 1) d0 = 2240 ; else d1 = 2240 ;
+            }
+            cal.scQ += (int32_t)in1 - 2048 ;
+            if (++cal.scN >= 44400u) {                      // 1 s window done
+              int32_t m = (int32_t)(cal.scQ / 44400) ;
+              cal.scQ = 0 ; cal.scN = 0 ;
+              if (scIdx == 0) {                             // IN1 short
+                cal.scW[0] = m ;
+                cal.in1Off = (int16_t)m ;
+                cal.in1Ok  = 1 ;
+                cal.scStep = 1 ;
+              } else {
+                cal.scW[cal.scWin] = m ;
+                if (cal.scWin == 1) {                       // both windows done
+                  int32_t d = cal.scW[1] - cal.scW[0] ;
+                  if (d >= 128) {                           // ~0.66 V: real +1 V
+                    int16_t *off  = (scIdx == 1) ? &cal.out0Off  : &cal.out1Off  ;
+                    int16_t *gain = (scIdx == 1) ? &cal.out0Gain : &cal.out1Gain ;
+                    uint8_t  *ok  = (scIdx == 1) ? &cal.out0Ok   : &cal.out1Ok   ;
+                    *off  = (int16_t)(cal.scW[0] - (int32_t)cal.in1Off) ;
+                    int32_t g = 3145728L / d ;              // 16384*192/d = 1/g_rt
+                    if (g > 32767) g = 32767 ;
+                    *gain = (int16_t)g ;
+                    *ok   = 1 ;
+                    cal.scWin  = 0 ;
+                    cal.scStep = 1 ;
+                  } else {                                  // no cable / dead out
+                    cal.scRetry = 1 ;
+                    cal.scWin   = 0 ;                        // auto-retry the pair
+                  }
+                } else {
+                  cal.scWin = 1 ;                            // start the +1 V window
+                }
+              }
+            }
+          }
+          DACS.dac_out(d0, d1) ;
+          break ;
+        }
+
         cal.process(Menu.subMode, in0, in1,
                     ADC.anAvg[2], ADC.anAvg[3], ADC.anAvg[4], rawPot) ;
         DACS.dac_out(cal.out0, cal.out1) ;                  // reference level / test tone on DAC0 & DAC1
@@ -503,10 +555,16 @@ void OnTimer()
     case cc : Menu.next() ; break ;
     case 'L' : saveRequested = 1 ; break ;  // 5 s long press -> manual save
     case 'S':
-      // in a "pot cal" sub-mode the button captures the pot detent instead
-      // of switching the menu (main <-> sub select)
-      if (Menu.mainMode == modeCalibrate && Menu.subMode >= mode_pot_cal_UR &&
-          Menu.subMode < calSubMenuMax)
+      // in a "pot cal" sub-mode the button captures the pot detent, in a
+      // self-cal sub-mode it drives the capture / page write - instead of
+      // switching the menu (main <-> sub select)
+      if (Menu.mainMode == modeCalibrate && Menu.subMode >= mode_sc_in1 &&
+          Menu.subMode <= mode_sc_out1) {
+        if (cal.selfCalButton(Menu.subMode - mode_sc_in1))
+          compSaveRequested = 1 ;
+      }
+      else if (Menu.mainMode == modeCalibrate && Menu.subMode >= mode_pot_cal_UR &&
+               Menu.subMode <= mode_pot_cal_LL)
         cal.potCalButton(Menu.subMode - mode_pot_cal_UR,
                          ADC.anPotRaw[Menu.subMode - mode_pot_cal_UR]) ;
       else
@@ -611,7 +669,9 @@ int main() {
     const bool calPot = (curMain == modeCalibrate && curSub >= mode_pot_cal_UR &&
                          curSub <= mode_pot_cal_LL) ;
     const bool calRms = (curMain == modeCalibrate && curSub == mode_rms) ;
-    const bool calOv  = calPot || calRms ;      // dedicated screen over the scope
+    const bool calSc  = (curMain == modeCalibrate && curSub >= mode_sc_in1 &&
+                         curSub <= mode_sc_out1) ;
+    const bool calOv  = calPot || calRms || calSc ;  // dedicated screen over the scope
 
     // ---------------- manual save (encoder long press, see OnTimer) --------
     // Runs here, in the main loop: the flash page erase stalls the CPU for
@@ -641,6 +701,39 @@ int main() {
       Menu.drawSubmode(Display) ;                 // submenu band + text
       if (curMain == modeEnv)
         env.reset() ;                             // force a full envelope redraw
+      uiLocked = 0 ;
+    }
+
+    // ---------------- self-cal comp page write (Cal mode push) -------------
+    // Same sequence as the config save: the page erase stalls the CPU for
+    // tens of ms, so the audio is faded out first. The page values come from
+    // the captured self-cal windows (raw measurements, IN0 = copy of IN1).
+    if (compSaveRequested) {
+      compSaveRequested = 0 ;
+      uiLocked = 1 ;
+      DACS.fadeTargetQ15 = 0 ;                    // fade out the audio
+      while (DACS.fadeQ15 != 0) { }
+      calp.off[CAL_OUT0] = -(int16_t)cal.out0Off ; calp.gain[CAL_OUT0] = cal.out0Gain ;
+      calp.off[CAL_OUT1] = -(int16_t)cal.out1Off ; calp.gain[CAL_OUT1] = cal.out1Gain ;
+      calp.off[CAL_IN1]  = -(int16_t)cal.in1Off  ; calp.gain[CAL_IN1]  = 16384 ;
+      calp.off[CAL_IN0]  = calp.off[CAL_IN1]     ; calp.gain[CAL_IN0]  = 16384 ;
+      calp.save() ;                               // SLOW: flash erase + program
+      if (calp.valid) {                           // re-apply to the running path
+        DACS.calEn    = 1 ;
+        DACS.calOff[0]  = calp.off[CAL_OUT0] ;  DACS.calGain[0] = calp.gain[CAL_OUT0] ;
+        DACS.calOff[1]  = calp.off[CAL_OUT1] ;  DACS.calGain[1] = calp.gain[CAL_OUT1] ;
+      } else {
+        cal.scStep = 0 ;                          // read-back failed: allow a retry
+      }
+      DACS.fadeTargetQ15 = 32768 ;                // fade in (unity)
+      while (DACS.fadeQ15 != 32768) { }
+      Display.fillRectangle(0, 108, 240, 24, blackColor) ;
+      Display.putStr(calp.valid ? "COMP SAVED (OK)" : "COMP WRITE FAILED",
+                     72, 112, calp.valid ? whiteColor : calColor, blackColor) ;
+      stk.delay(2000) ;
+      Menu.drawSkel(Display) ;                    // full redraw (see config save)
+      Menu.drawPotsName(Display) ;
+      Menu.drawSubmode(Display) ;
       uiLocked = 0 ;
     }
 
@@ -833,6 +926,14 @@ int main() {
       gCompIn = 1 ;               // the rms A/B may have left the comp off
     }
     wasCalOv = calOv ;
+    // entering a self-cal sub-mode: start a fresh measurement window there
+    // (the captured results - in1Ok / out0Ok / out1Ok - are kept)
+    static uint8_t wasScSub = 0xFF ;
+    if (calSc && curSub != wasScSub) {
+      cal.scN = 0 ; cal.scQ = 0 ; cal.scW[0] = cal.scW[1] = 0 ;
+      cal.scWin = 0 ; cal.scRetry = 0 ; cal.scStep = 0 ;
+    }
+    wasScSub = calSc ? curSub : 0xFF ;
     if (calPot) {
       cal.drawCal(Display, curSub - mode_pot_cal_UR,
                   ADC.anPotRaw[curSub - mode_pot_cal_UR]) ;
@@ -856,6 +957,8 @@ int main() {
         gCompIn = 1 ;
       }
       cal.drawRms(Display, calp.valid) ;                 // both phases, readable
+    } else if (calSc) {
+      cal.drawSelfCal(Display, curSub - mode_sc_in1) ;
     }
 
     if (!calOv) {   // pot cal / rms: the dedicated screen takes the whole screen
