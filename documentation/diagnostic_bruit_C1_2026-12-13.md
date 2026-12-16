@@ -468,18 +468,29 @@ pour calibrer une carte. usbaudio reste pour la caractérisation fine
 - Avertissement live « no +1V: check cable! » à 0,5 s dans la fenêtre +1 V si
   le pas n'arrive pas sur IN 1 (au lieu d'attendre la fin de la paire de 2 s).
 
+**MT.1.3.2 (16/12) — mapping OUT inversé (vérifié sur C2) :**
+- Le jack faceplate « OUT 0 » (7) est câblé au **DAC1** du firmware, et
+  « OUT 1 » (8) au **DAC0** (test empirique C2 : le pas +1 V n'arrivait sur
+  IN 1 que par l'autre jack). C3 avait été calibrée « par coup de chance »
+  (tâtonnement des jacks) — **sa page est à recalibrer avec le bon mapping**
+  (les offsets/gains OUT0/OUT1 de C3 pourraient être croisés).
+- Correction : le sous-mode suit le libellé faceplate ; le DAC piloté et le
+  slot de page sont l'inverse de l'index (out0 cal → DAC1 → slot OUT1).
+- Écran : rôle du push explicite (« 0V/1V window (push: retry) ») ; seul le
+  push `push: WRITE page` est obligatoire.
+
 ## Prochaines étapes
 
-1. **Flasher MT.1.3.0 sur C3** (après soudure du découplage 104 ±12 V),
-   calibrer C3 via le self-cal (in1 short → out0 cal → out1 cal → write).
-   C3 est la carte de validation du self-cal (dogfood).
-2. **C2 — recalibrer via le self-cal** : in1 offset ~0 (pas +52), gain à
-   relire. La page actuelle décale l'IN1 de +271 mV en prod. (C2 a en plus
-   besoin du découplage 104 ±12 V pour être au niveau de C1.)
-3. **Test thermique** C1 : en retrait — l'état « dégradé » est un problème
+1. **C4 — cycle self-cal MT.1.3.2** (flashée 16/12, carte neuve, page vierge)
+   : in1 short → out0 cal → out1 cal → write → validation `in rms`.
+2. **C2 — finir le cycle** (flashée MT.1.3.2) : idem ; sa page obsolète
+   (in1 +52, décale IN1 de +271 mV en prod) sera écrasée.
+3. **C3 — recalibrer** avec le bon mapping (MT.1.3.2) : sa page a été écrite
+   en tâtonnant les jacks, les slots OUT0/OUT1 pourraient être croisés.
+4. **Test thermique** C1 : en retrait — l'état « dégradé » est un problème
    de bruit, pas d'offset ; C1 est saine. À refaire seulement si le bruit
    repasse à ~35 mV.
-4. **Documentation PDF** régénérée (`make_noise_report.py`).
+5. **Documentation PDF** régénérée (`make_noise_report.py`).
 
 ## Fichiers
 

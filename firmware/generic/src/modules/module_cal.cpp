@@ -340,7 +340,7 @@ void module_cal::drawSelfCal(display &Display, uint8_t idx)
         } else {
           scRow(Display, 3, "", in1Color) ;
         }
-        scRow(Display, 4, scRetry ? "no signal - check cable" : "0V window...",
+        scRow(Display, 4, scRetry ? "no signal - check cable" : "0V window (push: retry)",
               (scRetry ? calColor : whiteColor)) ;
       } else {
         scFmtMv(scW[0], s, "0V") ;
@@ -355,10 +355,10 @@ void module_cal::drawSelfCal(display &Display, uint8_t idx)
           int32_t dv = live - scW[0] ; if (dv < 0) dv = -dv ;
           const bool noStep = (scN > 22200u) && (dv < 64) ;
           scRow(Display, 4, (scRetry || noStep) ? "no +1V: check cable!"
-                                                : "1V window...",
+                                                : "1V window (push: retry)",
                 (scRetry || noStep) ? calColor : whiteColor) ;
         } else {
-          scRow(Display, 4, "1V window...", whiteColor) ;
+          scRow(Display, 4, "1V window (push: retry)", whiteColor) ;
         }
       }
     } else {

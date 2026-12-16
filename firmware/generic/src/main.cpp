@@ -59,7 +59,7 @@
 #define defaultMain modeVCA
 #define defaultSub  mode_VCA
 
-#define version "MT.1.3.1"
+#define version "MT.1.3.2"
 #define hw_version "1.0" // rev1 PCB (pcb_version 1)
 //=====================================================================================================
 // End Config Section
@@ -448,11 +448,15 @@ void OnTimer()
           // self cal: raw IN1 over 1 s windows (comp skipped above).
           // in1: one window (jack shorted). out0/out1: two windows, the
           // measured OUT steps 0 V then +1 V (192 LSB) between them.
+          // NOTE hardware mapping: faceplate "OUT 0" (jack 7) is wired to
+          // DAC1 and "OUT 1" (jack 8) to DAC0 (verified on C2, 16/12). The
+          // sub-mode idx follows the FACEPLATE label (user-visible), so the
+          // DAC driven here is the opposite one.
           uint8_t  scIdx = Menu.subMode - mode_sc_in1 ;
           uint16_t d0 = 2048, d1 = 2048 ;
           if (cal.scStep == 0) {
             if (scIdx >= 1 && cal.scWin == 1) {             // +1 V window
-              if (scIdx == 1) d0 = 2240 ; else d1 = 2240 ;
+              if (scIdx == 1) d1 = 2240 ; else d0 = 2240 ;  // OUT0->DAC1, OUT1->DAC0
             }
             cal.scQ += (int32_t)in1 - 2048 ;
             if (++cal.scN >= 44400u) {                      // 1 s window done
@@ -468,9 +472,12 @@ void OnTimer()
                 if (cal.scWin == 1) {                       // both windows done
                   int32_t d = cal.scW[1] - cal.scW[0] ;
                   if (d >= 128) {                           // ~0.66 V: real +1 V
-                    int16_t *off  = (scIdx == 1) ? &cal.out0Off  : &cal.out1Off  ;
-                    int16_t *gain = (scIdx == 1) ? &cal.out0Gain : &cal.out1Gain ;
-                    uint8_t  *ok  = (scIdx == 1) ? &cal.out0Ok   : &cal.out1Ok   ;
+                    // slot follows the DAC: faceplate OUT0 = DAC1 -> out1Off,
+                    // faceplate OUT1 = DAC0 -> out0Off (see the mapping note
+                    // above) - the page slot is the one the audio path applies
+                    int16_t *off  = (scIdx == 1) ? &cal.out1Off  : &cal.out0Off  ;
+                    int16_t *gain = (scIdx == 1) ? &cal.out1Gain : &cal.out0Gain ;
+                    uint8_t  *ok  = (scIdx == 1) ? &cal.out1Ok   : &cal.out0Ok   ;
                     *off  = (int16_t)(cal.scW[0] - (int32_t)cal.in1Off) ;
                     int32_t g = 3145728L / d ;              // 16384*192/d = 1/g_rt
                     if (g > 32767) g = 32767 ;

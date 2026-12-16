@@ -125,11 +125,17 @@ sous-modes, `scActive`, pour qu'une carte déjà calibrée ne se biaise pas elle
 | Sous-mode | Câblage | Mesure (fenêtres 1 s, IN1 raw) |
 |-----------|---------|-------------------------------|
 | **in1 short** | short tip↔ring sur IN 1 | DC de IN 1 → `in1Off` (offset d'entrée) |
-| **out0 cal** | câble **OUT 0 → IN 1** | fenêtre 0 V (offset) puis +1 V (gain) → `out0Off`, `out0Gain` |
-| **out1 cal** | câble **OUT 1 → IN 1** | idem → `out1Off`, `out1Gain` |
+| **out0 cal** | câble **OUT 0 → IN 1** | fenêtre 0 V (offset) puis +1 V (gain) → `out1Off`, `out1Gain` (DAC1) |
+| **out1 cal** | câble **OUT 1 → IN 1** | idem → `out0Off`, `out0Gain` (DAC0) |
+
+> **Mapping matériel (vérifié C2, 16/12)** : le jack faceplate **« OUT 0 »**
+> (7) est câblé au **DAC1** du firmware, et **« OUT 1 »** (8) au **DAC0**.
+> Les sous-modes suivent le libellé faceplate (ce que voit l'utilisateur) ;
+> le DAC piloté et le slot de page sont l'inverse de l'index. Les entrées
+> ne sont pas affectées (IN 0/IN 1 faceplate = in0/in1 firmware).
 
 **Déroulé** (l'écran affiche les instructions de câblage de l'étape en cours,
-MT.1.3.1) :
+MT.1.3.2) :
 1. `in1 short` : écran `unplug any cable` / `short IN1 (tip-ring)` → fenêtre
    1 s → `IN offset ±X mV`, `in1Ok`.
 2. `out0 cal` : écran `cable OUT0 -> IN1` / `remove IN1 short first` →
@@ -160,8 +166,11 @@ immédiatement — sans attendre la fin de la paire de 2 s.
 - `delta < 128` (~0,66 V) → pas de câble / sortie morte : **auto-retry** de la
   paire de fenêtres, écran `no signal - check cable`.
 - Gain borné à 32767 (int16).
-- Le bouton encodeur est **détourné** dans ces sous-modes : il relance la
-  fenêtre courante (ou, sur `out1 cal` avec tout capturé, déclenche le write).
+- Le bouton encodeur est **détourné** dans ces sous-modes : pendant une
+  fenêtre, push = **relancer la fenêtre** (facultatif — la fenêtre qui échoue
+  se relance toute seule, `no signal`/`no +1V`), l'écran l'indique
+  (« window (push: retry) »). Le **seul push obligatoire** est
+  `push: WRITE page`, affiché quand les 3 mesures sont capturées.
 - L'écriture flash est **séquentielle** dans le main loop (pas dans l'ISR) :
   fade off → `calp.save()` (erase + 7 mots + read-back) → fade on, même
   séquence que la sauvegarde config.
