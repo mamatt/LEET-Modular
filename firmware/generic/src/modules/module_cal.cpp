@@ -1,5 +1,6 @@
 #include "module_cal.h"
 #include <stdio.h>
+#include <string.h>
 #include "drivers/display.h"
 #include "res/colors.h"
 #include "module_vco.h"
@@ -197,18 +198,45 @@ static uint32_t isqrt32(uint32_t x)
     }
 }
 
+// ---------------------------------------------------------------------------
+// Cal screen refresh (shared by drawRms / drawSelfCal): rows are rewritten
+// only when their text or color changed, so the screen no longer blinks.
+// Every state must touch ALL five rows ("" = blank) so a row that stops being
+// used is cleared instead of left as a ghost.
+// ---------------------------------------------------------------------------
+void module_cal::scInvalidate(void) { scScreenDirty = 1 ; }
+
+static const uint8_t scRowY[5] = {90, 108, 126, 144, 162} ;
+static const uint8_t scRowW[5] = {26, 24, 22, 18, 24} ;
+
+void module_cal::scRow(display &D, uint8_t r, const char *s, uint16_t fg)
+{
+    if (scScreenDirty) {               // (re)entry: one full clear, then rows
+      D.fillRectangle(0, 80, 240, 100, blackColor) ;  // are cached
+      scScreenDirty = 0 ;
+      memset(scRowCache, 0, sizeof scRowCache) ;
+    }
+    char buf[27] ;
+    uint8_t n = (uint8_t)strlen(s) ;
+    if (n > scRowW[r]) n = scRowW[r] ;
+    memcpy(buf, s, n) ;
+    while (n < scRowW[r]) buf[n++] = ' ' ;   // pad: same fixed band every time
+    buf[scRowW[r]] = 0 ;
+    if (scRowFg[r] != fg || strcmp(buf, scRowCache[r]) != 0) {
+      D.putStr(buf, 4, scRowY[r], fg, blackColor) ;
+      memcpy(scRowCache[r], buf, scRowW[r] + 1) ;
+      scRowFg[r] = fg ;
+    }
+}
+
 void module_cal::drawRms(display &Display, uint8_t compValid)
 {
-    // take over the whole scope area (erased first, no frame)
-    Display.fillRectangle(0, 80, 240, 100, blackColor) ;
-
     // Comp A/B: "on" = input compensation ON (normal), "off" = compensation
     // OFF (raw ADC, bench parity). Backlight and screen traffic identical in
     // both phases. Screen = 240 px = 26 chars of 9 px: every line <= 26 chars.
     char s[40] ;
-    Display.putStr(compValid ? "IN rms comp on/off comp:OK"
-                             : "IN rms comp on/off comp:n",
-                   4, 90, calColor, blackColor) ;
+    scRow(Display, 0, compValid ? "IN rms comp on/off comp:OK"
+                                : "IN rms comp on/off comp:n", calColor) ;
 
     // 192 LSB = 1 V -> mV (1 decimal) = lsb * 10000 / 192
     // IN1 block in green, IN0 in white, one blank line between.
@@ -217,7 +245,7 @@ void module_cal::drawRms(display &Display, uint8_t compValid)
     sprintf(s, "IN1 on %4u.%u off %4u.%u",
             (unsigned)(r1 / 10), (unsigned)(r1 % 10),
             (unsigned)(r1o / 10), (unsigned)(r1o % 10)) ;
-    Display.putStr(s, 4, 108, in1Color, blackColor) ;
+    scRow(Display, 1, s, in1Color) ;
 
     int32_t d1  = (int32_t)dcLsb[1]  * 10000 / 192 ;
     int32_t d1o = (int32_t)dcLsb2[1] * 10000 / 192 ;
@@ -226,14 +254,16 @@ void module_cal::drawRms(display &Display, uint8_t compValid)
     sprintf(s, "DC  %c%4u.%u %c%4u.%u",
             sa, (unsigned)(d1 / 10), (unsigned)(d1 % 10),
             sb, (unsigned)(d1o / 10), (unsigned)(d1o % 10)) ;
-    Display.putStr(s, 4, 126, in1Color, blackColor) ;
+    scRow(Display, 2, s, in1Color) ;
+
+    scRow(Display, 3, "", in1Color) ;   // y144 left blank
 
     uint32_t r0  = isqrt32((uint32_t)rmsVar[0])  * 10000 / 192 ;
     uint32_t r0o = isqrt32((uint32_t)rmsVar2[0]) * 10000 / 192 ;
     sprintf(s, "IN0 on %4u.%u off %4u.%u",
             (unsigned)(r0 / 10), (unsigned)(r0 % 10),
             (unsigned)(r0o / 10), (unsigned)(r0o % 10)) ;
-    Display.putStr(s, 4, 162, whiteColor, blackColor) ;   // y144 left blank
+    scRow(Display, 4, s, whiteColor) ;
 }
 
 // ---------------------------------------------------------------------------
@@ -269,26 +299,28 @@ static void scFmtMv(int32_t lsb, char *o, const char *lbl)
 
 void module_cal::drawSelfCal(display &Display, uint8_t idx)
 {
-    // take over the whole scope area (erased first, no frame)
-    Display.fillRectangle(0, 80, 240, 100, blackColor) ;
-
     char s[40] ;
-    const char *tt[3] = {"self cal IN1", "self cal OUT0", "self cal OUT1"} ;
-    Display.putStr(tt[idx], 4, 90, calColor, blackColor) ;
+    static const char *tt[3] = {"self cal IN1", "self cal OUT0", "self cal OUT1"} ;
+    scRow(Display, 0, tt[idx], calColor) ;
 
     if (idx == 0) {                       // IN1 short: one 1 s window
       if (scStep == 0) {
-        Display.putStr("short IN1 tip-ring", 4, 108, in1Color, blackColor) ;
+        scRow(Display, 1, "unplug any cable", in1Color) ;
+        scRow(Display, 2, "short IN1 (tip-ring)", in1Color) ;
         if (scN > 0) {
           scFmtMv((int32_t)(scQ / scN), s, "DC now") ;
-          Display.putStr(s, 4, 126, in1Color, blackColor) ;
+          scRow(Display, 3, s, in1Color) ;
+        } else {
+          scRow(Display, 3, "", in1Color) ;
         }
-        Display.putStr("measuring 1 s...", 4, 162, whiteColor, blackColor) ;
+        scRow(Display, 4, "measuring 1 s...", whiteColor) ;
       } else {
         scFmtMv(in1Off, s, "IN offset") ;
-        Display.putStr(s, 4, 108, in1Color, blackColor) ;
-        Display.putStr(scStep == 2 ? "page written" : "captured - push to retry",
-                       4, 162, calColor, blackColor) ;
+        scRow(Display, 1, s, in1Color) ;
+        scRow(Display, 2, "", in1Color) ;
+        scRow(Display, 3, "", in1Color) ;
+        scRow(Display, 4, scStep == 2 ? "page written" : "captured - push to retry",
+              calColor) ;
       }
       return ;
     }
@@ -298,24 +330,36 @@ void module_cal::drawSelfCal(display &Display, uint8_t idx)
     const int16_t off  = (idx == 1) ? out0Off  : out1Off  ;
     const int16_t gain = (idx == 1) ? out0Gain : out1Gain ;
     if (scStep == 0) {
-      sprintf(s, "cable %s to IN1", nm) ;
-      Display.putStr(s, 4, 108, in1Color, blackColor) ;
+      sprintf(s, "cable %s -> IN1", nm) ;
+      scRow(Display, 1, s, in1Color) ;
       if (scWin == 0) {
+        scRow(Display, 2, "remove IN1 short first", in1Color) ;
         if (scN > 0) {
           scFmtMv((int32_t)(scQ / scN), s, "0V now") ;
-          Display.putStr(s, 4, 126, in1Color, blackColor) ;
+          scRow(Display, 3, s, in1Color) ;
+        } else {
+          scRow(Display, 3, "", in1Color) ;
         }
-        Display.putStr(scRetry ? "no signal - check cable" : "0V window...",
-                       4, 162, (scRetry ? calColor : whiteColor), blackColor) ;
+        scRow(Display, 4, scRetry ? "no signal - check cable" : "0V window...",
+              (scRetry ? calColor : whiteColor)) ;
       } else {
         scFmtMv(scW[0], s, "0V") ;
-        Display.putStr(s, 4, 126, in1Color, blackColor) ;
+        scRow(Display, 2, s, in1Color) ;
         if (scN > 0) {
-          scFmtMv((int32_t)(scQ / scN), s, "1V now") ;
-          Display.putStr(s, 4, 144, in1Color, blackColor) ;
+          int32_t live = (int32_t)(scQ / scN) ;
+          scFmtMv(live, s, "1V now") ;
+          scRow(Display, 3, s, in1Color) ;
+          // live guard: 0.5 s into the +1 V window the level must have moved
+          // ~+1 V from the 0 V mean. If it has not, the cable is not on the
+          // right jack - tell the user mid-window, not after the 2 s pair.
+          int32_t dv = live - scW[0] ; if (dv < 0) dv = -dv ;
+          const bool noStep = (scN > 22200u) && (dv < 64) ;
+          scRow(Display, 4, (scRetry || noStep) ? "no +1V: check cable!"
+                                                : "1V window...",
+                (scRetry || noStep) ? calColor : whiteColor) ;
+        } else {
+          scRow(Display, 4, "1V window...", whiteColor) ;
         }
-        Display.putStr(scRetry ? "no signal - check cable" : "1V window...",
-                       4, 162, (scRetry ? calColor : whiteColor), blackColor) ;
       }
     } else {
       // captured: recompute the two window means from the stored offset/gain
@@ -323,19 +367,19 @@ void module_cal::drawSelfCal(display &Display, uint8_t idx)
       int32_t w0 = (int32_t)off + (int32_t)in1Off ;
       int32_t w1 = w0 + (3145728L / (gain ? gain : 16384)) ;
       scFmtMv(w0, s, "0V") ;
-      Display.putStr(s, 4, 108, in1Color, blackColor) ;
+      scRow(Display, 1, s, in1Color) ;
       scFmtMv(w1, s, "1V") ;
-      Display.putStr(s, 4, 126, in1Color, blackColor) ;
+      scRow(Display, 2, s, in1Color) ;
       int32_t gv = (int32_t)gain * 10000 / 16384 ;
       sprintf(s, "gain %d.%04d", (int)(gv / 10000), (int)(gv % 10000)) ;
-      Display.putStr(s, 4, 144, calColor, blackColor) ;
+      scRow(Display, 3, s, calColor) ;
       if (scStep == 2)
-        Display.putStr("page written", 4, 162, calColor, blackColor) ;
+        scRow(Display, 4, "page written", calColor) ;
       else if (idx == 2)
-        Display.putStr((in1Ok && out0Ok && out1Ok) ? "push: WRITE page"
-                                                   : "need IN1 + OUT0 + OUT1",
-                       4, 162, calColor, blackColor) ;
+        scRow(Display, 4, (in1Ok && out0Ok && out1Ok) ? "push: WRITE page"
+                                                      : "need IN1 + OUT0 + OUT1",
+              calColor) ;
       else
-        Display.putStr("captured - push to retry", 4, 162, calColor, blackColor) ;
+        scRow(Display, 4, "captured - push to retry", calColor) ;
     }
 }

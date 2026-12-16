@@ -128,6 +128,21 @@ class module_cal
         // main loop in the self-cal sub-modes (idx 0 = in1, 1 = out0, 2 = out1).
         void drawSelfCal(display &Display, uint8_t idx) ;
 
+        // --- cal screen refresh (anti-flicker) --------------------------------
+        // drawRms / drawSelfCal run every main-loop iteration. The old scheme
+        // (full 240x100 black clear + every line rewritten on each pass) made
+        // the screen blink several times a second. Instead: the area is
+        // cleared ONCE per (re)entry (scInvalidate, main loop), and each row is
+        // rewritten only when its text or color changed. Rows are padded to a
+        // fixed width so every rewrite covers the same band (putChar writes
+        // the cell background too -> no ghost tail, no per-row clear).
+        char     scRowCache[5][27] = {0} ;
+        uint16_t scRowFg[5]  = {0} ;
+        uint8_t  scScreenDirty = 1 ;   // 1 = full clear + cache reset on next row
+        void scInvalidate(void) ;
+        // r = 0..4 -> y = 90, 108, 126, 144, 162 (fixed band, x = 4)
+        void scRow(display &D, uint8_t r, const char *s, uint16_t fg) ;
+
         // --- audio path -------------------------------------------------------
         // Results of the last process() call (read by the audio loop).
         uint16_t out0 = 2048, out1 = 2048 ;   // DAC0 / DAC1

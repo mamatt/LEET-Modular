@@ -128,15 +128,22 @@ sous-modes, `scActive`, pour qu'une carte déjà calibrée ne se biaise pas elle
 | **out0 cal** | câble **OUT 0 → IN 1** | fenêtre 0 V (offset) puis +1 V (gain) → `out0Off`, `out0Gain` |
 | **out1 cal** | câble **OUT 1 → IN 1** | idem → `out1Off`, `out1Gain` |
 
-**Déroulé :**
-1. `in1 short` : shorter IN 1, attendre la fenêtre 1 s → `IN offset ±X mV`
-   s'affiche, `in1Ok`.
-2. `out0 cal` : câble OUT 0 → IN 1, fenêtre 0 V (1 s) puis +1 V (1 s) →
-   offset (0 V, IN 1 retiré) + gain round-trip. `out0Ok`.
-3. `out1 cal` : câble OUT 1 → IN 1, idem. Quand les **trois** sont capturés,
-   l'écran affiche `push: WRITE page`.
+**Déroulé** (l'écran affiche les instructions de câblage de l'étape en cours,
+MT.1.3.1) :
+1. `in1 short` : écran `unplug any cable` / `short IN1 (tip-ring)` → fenêtre
+   1 s → `IN offset ±X mV`, `in1Ok`.
+2. `out0 cal` : écran `cable OUT0 -> IN1` / `remove IN1 short first` →
+   fenêtre 0 V (1 s) puis +1 V (1 s) → offset + gain round-trip. `out0Ok`.
+3. `out1 cal` : idem avec `cable OUT1 -> IN1` (déplacer seulement l'extrémité
+   OUT du câble). Quand les **trois** sont capturés, l'écran affiche
+   `push: WRITE page`.
 4. **Push** sur `out1 cal` → le main loop fait le write flash (fade audio off,
    erase + program, read-back, fade on) et affiche `COMP SAVED (OK)`.
+
+**Avertissement live** : pendant la fenêtre +1 V, si après 0,5 s le niveau ne
+s'est pas déplacé d'~1 V par rapport à la moyenne 0 V (câble sur le mauvais
+jack, short pas retiré, câble HS), l'écran affiche `no +1V: check cable!`
+immédiatement — sans attendre la fin de la paire de 2 s.
 
 **Calculs :**
 - Offset OUT : `outXOff = w(0V) − in1Off` (le DC lu à 0 V inclut l'offset de
@@ -211,6 +218,17 @@ sous-modes, `scActive`, pour qu'une carte déjà calibrée ne se biaise pas elle
     `usbaudio` écrit (mêmes 7 mots, même checksum) : les deux voies sont
     interchangeables, et un `R` usbaudio permet de lire/contrôler la page
     écrite par le self-cal.
+ 7. **Anti-scintillement (MT.1.3.1)** : les écrans `in rms` / self-cal sont
+    dessinés à chaque tour de boucle écran. L'ancienne version effaçait toute
+    la zone 240×100 et redessinait toutes les lignes à chaque passage
+    (scintillement). Maintenant : la zone est effacée **une fois** par
+    (re)entrée (`scInvalidate`, au changement de sous-mode), et chaque ligne
+    n'est réécrite que si son texte ou sa couleur a changé (`scRow`, cache
+    par ligne). Les lignes sont padées à largeur fixe : chaque réécriture
+    couvre la même bande (le fond de cellule est écrit par `putChar`), donc
+    pas de queue fantôme et pas de clear par ligne. Conséquence : chaque état
+    doit toucher les 5 lignes ("" = ligne vide), sinon une ligne inutilisée
+    resterait affichée.
 
 ## Test / mesure
 

@@ -59,7 +59,7 @@
 #define defaultMain modeVCA
 #define defaultSub  mode_VCA
 
-#define version "MT.1.3.0"
+#define version "MT.1.3.1"
 #define hw_version "1.0" // rev1 PCB (pcb_version 1)
 //=====================================================================================================
 // End Config Section
@@ -701,7 +701,8 @@ int main() {
       Menu.drawSubmode(Display) ;                 // submenu band + text
       if (curMain == modeEnv)
         env.reset() ;                             // force a full envelope redraw
-      uiLocked = 0 ;
+      cal.scInvalidate() ;                        // the one-shot "CONFIG SAVED"
+      uiLocked = 0 ;                              // text overwrote the rows
     }
 
     // ---------------- self-cal comp page write (Cal mode push) -------------
@@ -734,7 +735,8 @@ int main() {
       Menu.drawSkel(Display) ;                    // full redraw (see config save)
       Menu.drawPotsName(Display) ;
       Menu.drawSubmode(Display) ;
-      uiLocked = 0 ;
+      cal.scInvalidate() ;                        // the one-shot "COMP SAVED"
+      uiLocked = 0 ;                              // text overwrote the rows
     }
 
     // long-press feedback: the 4 px bar under the submenu label appears after
@@ -934,6 +936,13 @@ int main() {
       cal.scWin = 0 ; cal.scRetry = 0 ; cal.scStep = 0 ;
     }
     wasScSub = calSc ? curSub : 0xFF ;
+    // any calOv entry / sub-mode change: the dedicated screen is cleared
+    // ONCE (then rows are rewritten only on change - no per-frame flicker)
+    static uint16_t wasCalOvSub = 0xFFFF ;
+    const uint16_t calOvSub = calOv ? (uint16_t)curSub : 0xFFFF ;
+    if (calOvSub != wasCalOvSub)
+      cal.scInvalidate() ;
+    wasCalOvSub = calOvSub ;
     if (calPot) {
       cal.drawCal(Display, curSub - mode_pot_cal_UR,
                   ADC.anPotRaw[curSub - mode_pot_cal_UR]) ;

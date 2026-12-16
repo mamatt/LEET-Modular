@@ -458,6 +458,16 @@ directement, sans DFU ni usbaudio ni PC :
 pour calibrer une carte. usbaudio reste pour la caractérisation fine
 (THD/SNR/planéité) et le contre-check indépendant.
 
+**MT.1.3.1 (16/12)** — corrections après essai C2 :
+- L'écran self-cal scintillait (clear 240×100 + redraw complet à chaque tour
+  de boucle écran) → cache par ligne (`scRow`) : clear une seule fois par
+  (re)entrée, ligne réécrite seulement si son texte/couleur change.
+- Écran auto-explicite : instructions de câblage par sous-mode
+  (« cable OUT0 -> IN1 / remove IN1 short first ») — l'étape C2 a montré que
+  le câblage (short pas retiré / mauvais jack) était le point d'embrouille.
+- Avertissement live « no +1V: check cable! » à 0,5 s dans la fenêtre +1 V si
+  le pas n'arrive pas sur IN 1 (au lieu d'attendre la fin de la paire de 2 s).
+
 ## Prochaines étapes
 
 1. **Flasher MT.1.3.0 sur C3** (après soudure du découplage 104 ±12 V),
