@@ -7,7 +7,7 @@ LEET-Modular - render a mock 240x240 TFT screen for the user guide
 Reproduces the firmware layout (lib/menu.cpp + the generic pot / I/O
 readout in main.cpp): mode logo on top (real logo bitmap from
 firmware/tools/in-vco.png, tinted with the mode color), sub-mode line,
-scope frame with the two traces (cyan = IN 1, purple = output x2),
+scope frame with the two traces (green = IN 1, purple = output x2),
 pot / input readout lines at the bottom as small value bars (the
 firmware drawValueBar), in the firmware's colors (src/res/colors.h).
 
@@ -35,7 +35,7 @@ VCO_LOGO = os.path.join(HERE, "..", "..", "firmware", "tools", "in-vco.png")
 # firmware colors (src/res/colors.h, RGB565 values shown as 8-bit)
 BLACK = (16, 16, 18)
 WHITE = (240, 240, 240)
-CYAN = (0, 255, 255)       # main1Color / chan0
+CYAN = (0, 255, 255)       # main1Color (Sub indicator)
 PURPLE = (255, 0, 255)     # main2Color / chan1
 PINK = (255, 51, 153)      # potUpperRightColor
 YELLOW = (255, 204, 51)    # potLowerLeftColor
@@ -99,11 +99,11 @@ def main():
             pts.append((x, max(97 * S, min(164 * S, y))))
         d.line(pts, fill=col, width=2 * S)
 
-    # cyan trace: IN 1 = a gate-like square CV (real time)
+    # green trace: IN 1 = a gate-like square CV (real time)
     def gate(t):
         p = t % 1.0
         return 0.75 if p < 0.55 else -0.25
-    plot(gate, CYAN, 28)
+    plot(gate, GREEN, 28)
 
     # purple trace: module output (square, amplified 2x on the scope)
     def sq(t):

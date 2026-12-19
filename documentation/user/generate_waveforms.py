@@ -28,7 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_DIR = os.path.join(HERE, "waveforms")
 
 # firmware scope theme (src/res/colors.h)
-CYAN = (0, 255, 255)      # chan0Color / main1Color
+PURPLE = (255, 0, 255)    # chan1Color / main2Color (module output)
 BLACK = (10, 10, 12)
 GRID = (40, 40, 46)       # faint reference lines
 
@@ -89,9 +89,9 @@ def render(wave, out, cycles=CYCLES, wave2=None):
             pts.append((i, y))
         d.line(pts, fill=color, width=2)
 
-    plot(wave, CYAN)
+    plot(wave, PURPLE)
     if wave2 is not None:
-        plot(wave2, CYAN)
+        plot(wave2, PURPLE)
     img.save(out)
     print("wrote %s" % os.path.basename(out))
 

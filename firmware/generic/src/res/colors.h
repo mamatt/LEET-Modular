@@ -24,7 +24,7 @@
 #define out2Color whiteColor
 
 // scopes Colors
-#define chan0Color main1Color
+#define chan0Color in1Color    // green: ch0 is always the input (IN 0 / IN 1)
 #define chan1Color main2Color
 
 // ADSR Colors (match Pot colors)

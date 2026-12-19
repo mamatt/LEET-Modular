@@ -98,7 +98,7 @@ phaseTrig = wrap                               // 1 par période (trigger scope 
 - Ligne sous-menu : le nom du sous-mode (10 entrées).
 - Étiquettes des pots (bas d'écran) : rose UR = `Rate`, jaune LL = `Octv`,
   bleu LR = `Levl`.
-- Oscilloscope : canal 0 (cyan) = IN 1, canal 1 (violet) = sortie ×2,
+- Oscilloscope : canal 0 (vert) = IN 1, canal 1 (violet) = sortie ×2,
   trigger = `phaseTrig` (1 par période du LFO).
 
 ## Numérique

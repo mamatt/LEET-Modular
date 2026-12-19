@@ -112,7 +112,7 @@ et la LUT régénérée (0 V ≈ 65 Hz). Conséquences :
 - Ligne sous-menu : le nom du sous-mode (12 entrées).
 - Étiquettes des pots (bas d'écran) : rose UR = `Note`, jaune LL = `Octv`,
   bleu LR = `Levl`.
-- Oscilloscope : canal 0 (cyan) = IN 1 (le CV de modulation), canal 1 (violet)
+- Oscilloscope : canal 0 (vert) = IN 1 (le CV de modulation), canal 1 (violet)
   = sortie oscillateur ×2, trigger = `phaseTrig`.
 - Line 1 (bas) : `Freq : XXHz` (fréquence du step courant — seule en mode VCO).
 

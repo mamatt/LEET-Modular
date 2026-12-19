@@ -71,8 +71,8 @@ TEXT = {
                         "chaque potard (dans sa couleur) et chaque entrée "
                         "(vert)."),
         "scope_label": "Oscilloscope :",
-        "scope_cyan": ("Ligne cyan : entrée IN 1 (le CV de modulation, en "
-                       "temps réel)."),
+        "scope_green": ("Ligne verte : entrée IN 1 (le CV de modulation, en "
+                        "temps réel)."),
         "scope_violet": ("Ligne violet : sortie du module (amplifiée 2x "
                          "pour la lisibilité)."),
         "scope_ex": ("Exemple d'écran (mode VCO, sous-mode square fm) : "
@@ -389,8 +389,8 @@ TEXT = {
                         "oscilloscope and, at the bottom, a level bar for "
                         "each pot (in its color) and each input (green)."),
         "scope_label": "Oscilloscope:",
-        "scope_cyan": ("Cyan line: IN 1 input (the modulation CV, in real "
-                       "time)."),
+        "scope_green": ("Green line: IN 1 input (the modulation CV, in real "
+                        "time)."),
         "scope_violet": ("Purple line: module output (amplified 2x for "
                          "readability)."),
         "scope_ex": ("Screen example (VCO mode, square fm sub-mode): "
@@ -1147,7 +1147,7 @@ def build_pdf(lang, marker_ids, out_path):
     bullet(T["enc_longpress"])
     para(T["restart"])
     para(T["scope_label"])
-    bullet(T["scope_cyan"])
+    bullet(T["scope_green"])
     bullet(T["scope_violet"])
     # scope screen example (720x720 mock rendered at 3x, printed large so
     # the in-screen labels stay legible)
