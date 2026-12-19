@@ -96,7 +96,11 @@ s'ouvre normalement au-delà.
 - Plage : ±255 LSB ≈ ±1,3 V (en dessous du centre : le VCA ouvre plus tôt,
   pour compenser un offset de CV négatif).
 - Contrôle : `in rms` avec le CV à 0 V donne la DC résiduelle ; le seuil
-  doit être légèrement **au-dessus** de cette DC.
+  doit être **juste au-dessus** de cette DC.
+- **Genou doux** (rampe de 240 LSB ≈ 1,25 V au-dessus du seuil) : le gain
+  max à +5 V est conservé et la queue de release n'est pas tranchée —
+  c'est pourquoi le seuil doit être *juste* au-dessus du résidu : plus il
+  dépasse, plus la fin de la release est écrêtée.
 
 ## Sous-modes du mode Calibrate (rappel)
 

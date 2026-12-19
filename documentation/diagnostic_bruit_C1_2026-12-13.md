@@ -498,8 +498,9 @@ Retiré de `generic` (build clean, RAM 53.7 % / Flash 39.1 %) :
 - **`calpage`** (la page comp n'est plus lue/écrite par generic ; usbaudio
   garde sa propre copie pour la caractérisation fine),
 - offset DC du **VCA** (potard jaune « Offt » supprimé) → remplacé par
-  **Sens** : seuil de déclenchement du CV (centre = 0 V nominal, plage
-  ±255 LSB ≈ ±1,3 V) pour compenser une fuite résiduelle,
+  **Sens** : seuil de déclenchement du CV à **genou doux** (centre = 0 V
+  nominal, plage ±255 LSB ≈ ±1,3 V, rampe de 240 LSB) pour compenser une
+  fuite résiduelle sans couper la queue de release ni le gain max à +5 V,
 - config flash : **v3** (4 mots, mode + sub seulement ; les v1/v2 avec
   potcal sont rejetées → la carte repart en mode défaut, un appui long
   re-sauvegarde).

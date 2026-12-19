@@ -27,8 +27,9 @@ d'amplification).
 ### Gain piloté (CV IN 1)
 
 ```
-cv     = IN1 − 2048 − (potJaune − 2048) >> 3  // − seuil (±255 LSB ≈ ±1,3 V)
-cv     = clamp(cv, 0, 960)                    // 0..+5 V
+T      = (potJaune − 2048) >> 3               // seuil (±255 LSB ≈ ±1,3 V)
+cv     = seuil_genou_doux(IN1 − 2048, T, W=240)   // voir section « Seuil »
+cv     = min(cv, 960)                         // 0..+5 V
 pot    = potBleu >> 2                        // 0..1023 (Q10)
 cible  = cv × pot >> 6                       // Q14, max ≈ 0,94×
 gain   = one-pole(cible)                     // lissé (voir ci-dessous)
@@ -59,24 +60,38 @@ gain += (cible − gain) >> 8  +  signe(cible − gain)
   one-pole interne fait tout le lissage, ce qui donne une attaque plus rapide
   et un bruit de CV résiduel atténué (~55 dB au-delà de ~28 Hz).
 
-### Seuil de déclenchement (potard jaune LL, « Sens »)
+### Seuil de déclenchement (potard jaune LL, « Sens ») — genou doux
 
 ```
-cv −= (potJaune − 2048) >> 3                // ±255 LSB (≈ ±1,3 V)
+T    = (potJaune − 2048) >> 3                // seuil : ±255 LSB (≈ ±1,3 V)
+cv0  = IN1 − 2048
+si cv0 ≤ T        -> cv = 0                  // sous le seuil : fermé
+si cv0 ≥ T + W    -> cv = cv0                // au-dessus : courbe nominale
+sinon              -> cv = (cv0 − T) × (T+W) / W   // rampe du genou, W = 240
 ```
 
 Le potard **jaune** décale le **point de déclenchement** du VCA : c'est
-l'offset de CV à partir duquel le VCA ouvre son zéro.
+l'offset de CV en dessous duquel le VCA est entièrement fermé.
 
 - **Centre (50 %)** = nominal : 0 V = fermé, +5 V = gain max.
 - **Au-dessus du centre** : le VCA commence à ouvrir plus tard (seuil
   positif). C'est le trim prévu pour **compenser une fuite résiduelle** :
   un petit résidu de CV sur IN 1 (jamais un 0 V parfait) ouvre le VCA d'un
-  peu ; un seuil supérieur à ce résidu le garde fermé à 0 V.
+  peu ; un seuil juste au-dessus de ce résidu le garde fermé à 0 V.
 - **En dessous du centre** : le VCA ouvre plus tôt (seuil négatif), pour
   compenser un offset de CV négatif.
 
-Plage : ±255 LSB ≈ ±1,3 V autour du 0 V nominal.
+Plage du seuil : ±255 LSB ≈ ±1,3 V autour du 0 V nominal.
+
+**Genou doux (W = 240 LSB ≈ 1,25 V)** : un seuil *dur* aurait coupé la queue
+de release (le bas de la courbe, entre le résidu et le seuil) et rogné le
+gain max à +5 V. Avec le genou, le gain retombe à zéro au seuil puis remonte
+en rampe linéaire jusqu'à se recoller à la courbe nominale à T + W : le zéro
+reste tué, **+5 V atteint toujours le gain complet**, et la release ne fait
+que s'atténuer très doucement juste au-dessus du seuil au lieu d'être
+tranchée. Le réglage idéal : mettre **Sens juste au-dessus** du résidu de CV
+(mesurable via `in rms` sur IN 1 à CV repos) — plus le seuil dépasse le
+résidu, plus la fin de la release est écrêtée.
 
 ### Dither
 
@@ -91,7 +106,8 @@ La sortie est clampée à `0..4095` avant d'être envoyée au DAC.
 ## Formule complète
 
 ```
-cv       = clamp( IN1−2048 − (potJaune−2048)>>3 , 0, 960 )
+T        = (potJaune−2048)>>3                // seuil, genou doux W = 240 LSB
+cv       = min( seuil_genou_doux(IN1−2048, T, 240), 960 )
 gainQ14  = lissé( cv × (potBleu>>2) >> 6 )
 dither   = (xorshift32() & 32767) − 16384          // ±1 LSB en Q14
 sortie   = 2048 + ( (IN0 − 2048) × gainQ14 + 8192 + dither ) >> 14

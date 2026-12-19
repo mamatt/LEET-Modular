@@ -5,12 +5,19 @@
 // sample : audio input (raw, 2048 = 0V)
 // env    : CV control (2048 = 0V .. 3008 = +5V), 0..1x attenuator
 // envAmp : "Gain" pot (0..4095), global level 0..100%
-// sens   : "Sens" pot (0..4095, 2048 = center), the CV TRIGGER OFFSET:
-//          the point from which the VCA opens its zero. Center = nominal
-//          (0 V = closed, +5 V = full). Above center the VCA starts
-//          opening later (compensates a residual positive CV - the VCA
-//          leak at 0 V of CV); below center it starts earlier (compensates
-//          a negative CV offset). Range: +/-255 LSB (~+/-1.3 V).
+// sens   : "Sens" pot (0..4095, 2048 = center), the CV TRIGGER THRESHOLD:
+//          the point below which the VCA is fully closed. Center = nominal
+//          (0 V = closed, +5 V = full). Above center the threshold moves up
+//          - it kills the residual CV that makes the VCA leak at 0 V of CV;
+//          below center the VCA starts opening earlier (negative CV offset).
+//          Range: +/-255 LSB (~+/-1.3 V).
+//
+//          The threshold is a SOFT KNEE, not a hard one: the CV is floored
+//          at 0 below T, then a linear ramp over W LSB rejoins the nominal
+//          curve at K = T + W. A hard threshold would cut the last T LSB of
+//          the release (the quiet tail) and shave the full gain at +5 V;
+//          the knee keeps both - the tail only tapers gently just above the
+//          threshold, and +5 V still reaches the full gain.
 //
 // Anti-click: the gain is a one-pole smoothed value (tau = 256 samples ~ 5.8ms
 // @ 44.4kHz), so abrupt CV steps / gate edges become short ramps instead of
@@ -22,11 +29,15 @@
 
 int16_t module_vca::process(uint16_t sample, int env, int envAmp, int sens)
 {
-    // --- CV control (0..+5V => 0..960), minus the Sens trigger offset ---
-    int cv = env - 2048 ;
-    cv -= (sens - 2048) >> 3 ;             // Sens pot: +/-255 LSB (~+/-1.3 V)
-    if (cv < 0)   cv = 0 ;
-    if (cv > 960) cv = 960 ;                 // +5V max => 0..1x (attenuator)
+    // --- CV control (0..+5V => 0..960), Sens threshold with soft knee ---
+    const int W = 240 ;                    // knee width (LSB, ~1.25 V)
+    int cv0 = env - 2048 ;                 // raw CV (a leak adds its residual here)
+    int T   = (sens - 2048) >> 3 ;         // threshold: +/-255 LSB (~+/-1.3 V)
+    int cv ;
+    if (cv0 <= T)            cv = 0 ;      // below the threshold: fully closed
+    else if (cv0 >= T + W)   cv = cv0 ;    // above the knee: nominal curve
+    else                     cv = (cv0 - T) * (T + W) / W ;  // knee ramp 0..K
+    if (cv > 960) cv = 960 ;               // +5V max => 0..1x (attenuator)
 
     // --- target gain: CV x Gain pot (0..4095) ---
     int pot = envAmp >> 2 ;                  // 0..1023 (Q10)
