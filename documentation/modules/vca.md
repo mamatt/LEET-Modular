@@ -17,7 +17,7 @@ d'amplification).
 | Audio | **IN 0** (`anRaw[0]`, brut) | signal à atténuer, 0 V = 2048 |
 | Contrôle | **IN 1** (`anRaw[1]`, brut) | commande de gain, 0 V = gain nul, +5 V = gain max |
 | Niveau | potard **bleu LR** (`anAvg[3]`) | niveau global 0..100 % |
-| Sensibilité | potard **jaune LL** (`anAvg[4]`) | sensibilité du CV 0..~100 % (fond = nominale) |
+| Seuil | potard **jaune LL** (`anAvg[4]`) | offset de déclenchement du CV, ±~1,3 V (centre = 0 V nominal) |
 | Sortie | **OUT 0 + OUT 1** | identiques (mono dupliqué) |
 
 > Potard **rose UR** : **non utilisé** en mode VCA.
@@ -27,8 +27,8 @@ d'amplification).
 ### Gain piloté (CV IN 1)
 
 ```
-cv     = clamp(IN1 − 2048, 0, 960)          // 0..+5 V
-cv    *= (potJaune >> 2) >> 10              // sensibilité 0..~1× (Q10)
+cv     = IN1 − 2048 − (potJaune − 2048) >> 3  // − seuil (±255 LSB ≈ ±1,3 V)
+cv     = clamp(cv, 0, 960)                    // 0..+5 V
 pot    = potBleu >> 2                        // 0..1023 (Q10)
 cible  = cv × pot >> 6                       // Q14, max ≈ 0,94×
 gain   = one-pole(cible)                     // lissé (voir ci-dessous)
@@ -59,17 +59,24 @@ gain += (cible − gain) >> 8  +  signe(cible − gain)
   one-pole interne fait tout le lissage, ce qui donne une attaque plus rapide
   et un bruit de CV résiduel atténué (~55 dB au-delà de ~28 Hz).
 
-### Sensibilité (potard jaune LL)
+### Seuil de déclenchement (potard jaune LL, « Sens »)
 
 ```
-cv *= (potJaune >> 2) >> 10                 // 0..1023 (Q10) = 0..~1,0×
+cv −= (potJaune − 2048) >> 3                // ±255 LSB (≈ ±1,3 V)
 ```
 
-Le potard **jaune** scale le CV **avant** le calcul du gain : à fond
-c'est la sensibilité nominale (CV 0…+5 V → gain 0…1×), reculer diminue la
-pente CV→gain. C'est le trim prévu pour **compenser une fuite résiduelle** :
-un petit résidu de CV sur IN 1 (jamais un 0 V parfait) ouvre le VCA d'un
-peu ; une sensibilité réduite scale ce résidu avec le signal.
+Le potard **jaune** décale le **point de déclenchement** du VCA : c'est
+l'offset de CV à partir duquel le VCA ouvre son zéro.
+
+- **Centre (50 %)** = nominal : 0 V = fermé, +5 V = gain max.
+- **Au-dessus du centre** : le VCA commence à ouvrir plus tard (seuil
+  positif). C'est le trim prévu pour **compenser une fuite résiduelle** :
+  un petit résidu de CV sur IN 1 (jamais un 0 V parfait) ouvre le VCA d'un
+  peu ; un seuil supérieur à ce résidu le garde fermé à 0 V.
+- **En dessous du centre** : le VCA ouvre plus tôt (seuil négatif), pour
+  compenser un offset de CV négatif.
+
+Plage : ±255 LSB ≈ ±1,3 V autour du 0 V nominal.
 
 ### Dither
 
@@ -84,7 +91,7 @@ La sortie est clampée à `0..4095` avant d'être envoyée au DAC.
 ## Formule complète
 
 ```
-cv       = clamp(IN1−2048, 0, 960) × (potJaune>>2) >> 10
+cv       = clamp( IN1−2048 − (potJaune−2048)>>3 , 0, 960 )
 gainQ14  = lissé( cv × (potBleu>>2) >> 6 )
 dither   = (xorshift32() & 32767) − 16384          // ±1 LSB en Q14
 sortie   = 2048 + ( (IN0 − 2048) × gainQ14 + 8192 + dither ) >> 14
@@ -109,7 +116,7 @@ sortie   = clamp(sortie, 0, 4095)
 1. **Le « env » n'est pas un potard** : la commande de gain vient du **CV IN 1**
    (pas d'un potard). Le routage réel des pots est :
    - **potard bleu (LR) = niveau/gain** (`anAvg[3]` → paramètre `envAmp`),
-   - **potard jaune (LL) = sensibilité CV** (`anAvg[4]` → paramètre `sens`),
+   - **potard jaune (LL) = seuil de déclenchement** (`anAvg[4]` → paramètre `sens`),
    - **potard rose (UR)** = non câblé au VCA (étiquette cachée, pas de barre).
    Les étiquettes `potsName[]` reflètent ce routage.
 

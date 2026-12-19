@@ -115,10 +115,12 @@ TEXT = {
                     "maximum. Brancher ici une enveloppe ou un gate pour "
                     "moduler le volume."),
         "vca_blue": "Potard bleu (bas-droite) : niveau global 0..100 %.",
-        "vca_yellow": ("Potard jaune (bas-gauche) : sensibilité du CV (0..100 %). "
-                       "À fond = sensibilité nominale (CV 0 à +5 V = gain "
-                       "0 à 1x). Reculer pour compenser une fuite "
-                       "résiduelle du VCA à CV = 0 V."),
+        "vca_yellow": ("Potard jaune (bas-gauche) : seuil de déclenchement du CV. "
+                       "Au centre = nominal (CV 0 V = fermé, +5 V = gain "
+                       "max). Monter au-dessus du centre pour compenser une "
+                       "fuite résiduelle du VCA à CV = 0 V (le module "
+                       "commence à ouvrir plus tard) ; descendre pour "
+                       "qu'il ouvre plus tôt."),
         "vca_smooth": ("Le gain est lissé (attaque de quelques millisecondes) "
                        ": les fronts de gate ne produisent pas de "
                        "claquements, même sur un signal continu."),
@@ -427,10 +429,11 @@ TEXT = {
                     "Connect an envelope or a gate here to modulate the "
                     "volume."),
         "vca_blue": "Blue pot (bottom-right): global level 0..100 %.",
-        "vca_yellow": ("Yellow pot (bottom-left): CV sensitivity (0..100%). "
-                       "Full clockwise = nominal (CV 0..+5 V -> gain 0..1x). "
-                       "Back it off to compensate a residual VCA leak at "
-                       "CV = 0 V."),
+        "vca_yellow": ("Yellow pot (bottom-left): CV trigger threshold. Center = "
+                       "nominal (CV 0 V = closed, +5 V = full gain). Turn "
+                       "it above center to compensate a residual VCA leak "
+                       "at CV = 0 V (the module starts opening later); "
+                       "turn it down so it opens earlier."),
         "vca_smooth": ("The gain is smoothed (a few milliseconds attack): "
                        "gate edges produce no clicks, even on a continuous "
                        "signal."),

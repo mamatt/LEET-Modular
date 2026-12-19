@@ -85,10 +85,18 @@ Vérification finale d'entrée :
 
 ## Réglage « après fuite » — le VCA
 
-La sensibilité du VCA (potard **jaune LL, « Sens »**) compense une fuite
-résiduelle : si le VCA laisse passer un peu de signal avec le CV à 0 V,
-reculer légèrement **Sens** diminue l'ouverture due au résidu de CV.
-Potard à fond = sensibilité nominale (CV 0…+5 V → gain 0…1×).
+Le **seuil de déclenchement** du VCA (potard **jaune LL, « Sens »**)
+compense une fuite résiduelle : si le VCA laisse passer un peu de signal
+avec le CV à 0 V, c'est qu'un résidu de CV (jamais un 0 V parfait) ouvre le
+VCA d'un peu — monter légèrement **Sens** (au-dessus du centre) repousse le
+point de déclenchement au-dessus de ce résidu : le VCA reste fermé à 0 V et
+s'ouvre normalement au-delà.
+
+- Centre (50 %) = nominal : 0 V = fermé, +5 V = gain max.
+- Plage : ±255 LSB ≈ ±1,3 V (en dessous du centre : le VCA ouvre plus tôt,
+  pour compenser un offset de CV négatif).
+- Contrôle : `in rms` avec le CV à 0 V donne la DC résiduelle ; le seuil
+  doit être légèrement **au-dessus** de cette DC.
 
 ## Sous-modes du mode Calibrate (rappel)
 

@@ -1,14 +1,16 @@
 #include "module_vca.h"
 
-// VCA: sample * smoothed(CV control x Sens pot x Gain pot)
+// VCA: sample * smoothed(CV control x Gain pot)
 //
 // sample : audio input (raw, 2048 = 0V)
 // env    : CV control (2048 = 0V .. 3008 = +5V), 0..1x attenuator
 // envAmp : "Gain" pot (0..4095), global level 0..100%
-// sens   : "Sens" pot (0..4095), CV sensitivity 0..~100% (full = nominal).
-//          Trim it down to compensate a residual VCA leak: a small residual
-//          CV at the IN 1 jack (never a perfect 0 V) opens the VCA a little,
-//          and a lower sensitivity scales that residual down with the signal.
+// sens   : "Sens" pot (0..4095, 2048 = center), the CV TRIGGER OFFSET:
+//          the point from which the VCA opens its zero. Center = nominal
+//          (0 V = closed, +5 V = full). Above center the VCA starts
+//          opening later (compensates a residual positive CV - the VCA
+//          leak at 0 V of CV); below center it starts earlier (compensates
+//          a negative CV offset). Range: +/-255 LSB (~+/-1.3 V).
 //
 // Anti-click: the gain is a one-pole smoothed value (tau = 256 samples ~ 5.8ms
 // @ 44.4kHz), so abrupt CV steps / gate edges become short ramps instead of
@@ -20,11 +22,11 @@
 
 int16_t module_vca::process(uint16_t sample, int env, int envAmp, int sens)
 {
-    // --- CV control (0..+5V => 0..960), scaled by the Sens pot (0..~1x) ---
+    // --- CV control (0..+5V => 0..960), minus the Sens trigger offset ---
     int cv = env - 2048 ;
+    cv -= (sens - 2048) >> 3 ;             // Sens pot: +/-255 LSB (~+/-1.3 V)
     if (cv < 0)   cv = 0 ;
     if (cv > 960) cv = 960 ;                 // +5V max => 0..1x (attenuator)
-    cv = (cv * (sens >> 2)) >> 10 ;          // Sens pot Q10 (0..1023 = 0..~1.0x)
 
     // --- target gain: CV x Gain pot (0..4095) ---
     int pot = envAmp >> 2 ;                  // 0..1023 (Q10)
