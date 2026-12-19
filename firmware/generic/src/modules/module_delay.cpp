@@ -42,23 +42,36 @@ uint16_t module_delay::delay(uint16_t sample, uint16_t mix, uint16_t length, uin
 {
     // CV 1 modulates the delay time: 0 V -> pot value,
     // +5 V -> +~23 ms, -5 V -> -~23 ms (clamped to +-1023).
-    // The raw CV is one-pole smoothed (tau = 256 samples ~ 5.8 ms, same as
-    // the VCA): an unconnected IN 1 jack floats and its audio-rate jitter
-    // would otherwise wobble the delay time at audio rate (audible hiss).
+    // An unconnected IN 1 jack floats and picks up mains hum + slow drift;
+    // at +-23 ms / +-5 V that would wobble the delay time by +-15 ms
+    // (audible 50 Hz warble of the echo), so the CV is dead-zoned (below
+    // ~0.33 V = +-1.5 ms of time) and tracked by a fractional one-pole
+    // (alpha = 1/4096, tau ~92 ms): -29 dB at 50 Hz, and it still follows
+    // a clean LFO / modulator on the time (up to ~10 Hz).
     int32_t cvT = (int32_t)cv - 2048 ;
     if (cvT >  1023) cvT =  1023 ;
     if (cvT < -1023) cvT = -1023 ;
-    int32_t dlt  = cvT - cvSm ;
-    cvSm += (dlt >> 8) + (dlt > 0) - (dlt < 0) ;
+    if (cvT > -64 && cvT < 64) cvT = 0 ;
+    acc += cvT - cvSm ;
+    if (acc >= 4096)       { cvSm += acc >> 12 ; acc &= 4095 ; }
+    else if (acc <= -4096) { cvSm += acc >> 12 ; acc &= 4095 ; }
 
     // Length pot + CV offset -> Q12 position.
     // The Leng channel is inverted in the ADC, so (4095-length) makes
     // clockwise = longer. Clamped in SIGNED arithmetic (v1 added cvSm as
     // uint32, so a negative CV wrapped to a huge value and the delay
     // snapped to maximum).
-    int32_t lp = (int32_t)(4095 - length) + cvSm ;
-    if (lp < 0)    lp = 0 ;
-    if (lp > 4095) lp = 4095 ;
+    // The sum is one-pole smoothed (tau = 64 samples ~1.4 ms): the Leng
+    // pot (anAvg) steps 1 LSB a few times per second (block-average
+    // quantization); unsmoothed that steps the read head 1 sample and
+    // buzzes the echo at the step rate - most audible with a strong
+    // time LFO.
+    int32_t lpt = (int32_t)(4095 - length) + cvSm ;
+    if (lpt < 0)    lpt = 0 ;
+    if (lpt > 4095) lpt = 4095 ;
+    int32_t dlt = lpt - lpSm ;
+    lpSm += (dlt >> 6) + (dlt > 0) - (dlt < 0) ;
+    int32_t lp = lpSm ;
 
     uint32_t delayTime = DELAY_MIN_SAMP + (((uint32_t)lp * (DELAY_MAX_SAMP - DELAY_MIN_SAMP)) >> 12) ;
 

@@ -518,6 +518,67 @@ re-flasher en MT.1.4.0. C2/C3/C4 : les pages comp existantes sont
 simplement **ignorées** par MT.1.4.0 (aucune ré-DFU nécessaire pour la
 page) ; le comportement est désormais celui du réglage trimpots.
 
+## Audit bruit Chorus/Delay (19/12) : cause firmware confirmée et corrigée
+
+Le Chorus « produit bcp de bruit » (et le Delay également) — audit du DSP par
+**simulation fidèle en point entier** (port exact du firmware, `sintab.inc`
+réelle, jitter des pots `anAvg` reproduit : moyenne bloc 255 échantillons,
+`>> 8`, pas de 1 LSB sur ~12 % des mises à jour 174 Hz pour un σ brut de
+4 LSB). 3 s de simulation, 1 kHz à 1 V, métrique = bandes latérales
+50..2500 Hz sous la porteuse.
+
+**3 causes trouvées :**
+
+1. **Bug réel (Chorus)** : les 4 voix n'étaient pas décalées d'un quart de
+   cycle — `chSine16(ph + (i << 14))` au lieu de `i << 30` (la phase wrap à
+   2³² = 1 cycle ; ¼ de tour = 2³⁰, cf. offsets `<< 16` du LFO unison).
+   `i << 14` est 2¹⁶× trop petit : les 4 voix lisaient le **même** offset
+   (écart max 1 LSB au lieu de 221) → chorus réduit à une seule copie :
+   peigne profond vs dry, pas de shimmer.
+2. **Jack IN 1 flottant (Chorus width, Delay time, Phaser depth)** : le
+   « one-pole tau 256 » (`s += (d>>8) ±1`) est en fait un **slew-rate de
+   1 LSB/échantillon** — il suit le 50 Hz à pleine amplitude. Un jack non
+   branché (ronflette 50 Hz + dérive) warble l'effet :
+   - Chorus (±5 ms/±5 V) : **-12 dB** de bandes latérales (≈ 6 % d'AM).
+   - Delay (±23 ms/±5 V) : **-4,3 dB** (≈ 7 % d'AM) — le pire de tous.
+   - Phaser : même mécanisme (non signalé, corrigé par cohérence).
+3. **Steps 174 Hz du pot Leng (Delay)** : le buzz des pas `anAvg` du point
+   de lecture, surtout audible avec un LFO fort sur le time.
+
+**Corrections appliquées (build clean, RAM 53,7 % / Flash 39,2 %) :**
+
+- Chorus : `i << 14` → `i << 30` (4 voix à ¼ de tour).
+- Chorus/Delay/Phaser : CV IN 1 **deadzoné (±64 LSB ≈ ±0,33 V)** +
+  **one-pole fractionnaire alpha = 1/4096 (tau ≈ 92 ms)** (accumulateur
+  `acc` mod 4096, pas de division).
+- Delay : somme potard+CV **lissée one-pole (tau = 64 échantillons ≈ 1,4 ms)**
+  pour les steps du pot Leng.
+
+**Résultats simulation (avant → après) :**
+
+| Cas | Avant | Après |
+|-----|-------|-------|
+| Chorus, IN 1 flottant (hum 50 Hz) | -12,0 dB | **-31,8 dB** |
+| Chorus, dérive lente ±0,8 V | — | -29,4 dB |
+| Chorus, IN 1 à la masse | -49,0 dB | -47,1 dB (inchangé) |
+| Chorus, width CV propre +2 V | — | -34,9 dB (usage normal) |
+| Delay, IN 1 flottant (hum 50 Hz) | -4,3 dB | **-27,6 dB** |
+| Delay, IN 1 à la masse | -42,9 dB | -42,9 dB (inchangé) |
+| Delay, LFO 2 Hz ±4 V sur le time | — | wobble de pitch conservé (usage voulu) |
+
+Le hiss de boucle de feedback du Delay n'est **pas** la plainte : +0,7 dB
+seulement au-dessus de l'entrée (le LP par écho assombrit l'accumulation).
+IN 1 à la masse, les deux modules sont silencieux (-43..-49 dB) : le
+« bruit » vient du jack flottant + du jitter des pots, pas du cœur DSP.
+
+Docs : `chorus.md` (formule ¼ de tour + anti-bruit), `delay.md` (CV +
+lissage Leng), `phaser.md` (CV). Guide utilisateur inchangé (le LFO du
+module sort ±5 V, bien au-dessus du deadzone).
+
+À valider au banc (carte non disponible au moment de l'audit) : flasher,
+IN 1 débranché → plus de warble ; LFO du module sur IN 1 → modulation
+conservée.
+
 ## Prochaines étapes
 
 1. **Flushe MT.1.4.0** sur la flotte (C1..C6) — vérifier le boot

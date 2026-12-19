@@ -22,7 +22,8 @@ class module_phaser
 
     private:
         uint32_t ph;        // Q16 phase of the internal sweep LFO (wraps at 2^32)
-        int32_t  cvSm;      // smoothed IN 1 depth CV (centered; kills jack noise)
+        int32_t  cvSm;      // smoothed IN 1 depth CV (centered; deadzone + slow one-pole)
+        int32_t  acc;       // remainder of the fractional depth-CV one-pole (mod 4096)
         int32_t  xp_[8];    // per-stage input  delay (centered, DC = 0)
         int32_t  yp_[8];    // per-stage output delay (centered, DC = 0)
 };

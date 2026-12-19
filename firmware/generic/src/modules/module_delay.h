@@ -15,7 +15,8 @@ class module_delay
     public:
         // init the delay line to DC (2048) so power-on doesn't play a decaying
         // transient (the old 0-filled line gave a ~90 ms thump at start-up).
-        module_delay() { for (uint16_t i = 0 ; i < 4096 ; i++) anHistory[i] = 2048 ; }
+        // lpSm starts at the pot center so the delay time doesn't sweep on boot.
+        module_delay() { for (uint16_t i = 0 ; i < 4096 ; i++) anHistory[i] = 2048 ; lpSm = 2048 ; }
 
         const char *subMenuText[1] = {"Delay"} ;
         const char *potsName[3] = {"    ","Mix ","Leng"} ;
@@ -25,6 +26,8 @@ class module_delay
         uint16_t anHistory[4096]; // delay line, centered 0..4095 (DC = 2048). 8192 bytes.
         uint16_t anPos;           // write head, 0..4095 (power-of-2 wrap)
         int32_t  lpState;         // echo-path lowpass state, signed centered (DC = 0)
-        int32_t  cvSm;            // smoothed IN 1 time CV (kills jack noise)
+        int32_t  cvSm;            // smoothed IN 1 time CV (deadzone + slow one-pole)
+        int32_t  acc;             // remainder of the fractional time-CV one-pole (mod 4096)
+        int32_t  lpSm;            // smoothed length+CV position (kills the 174 Hz pot steps)
 };
 #endif

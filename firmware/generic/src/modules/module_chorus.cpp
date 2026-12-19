@@ -73,20 +73,27 @@ uint16_t module_chorus::process(uint16_t in0, uint16_t rate, uint16_t time, uint
     int32_t base = CHORUS_MIN_SAMP + (((int32_t)time * (CHORUS_MAX_SAMP - CHORUS_MIN_SAMP)) >> 12);
 
     // ---- width from the IN 1 CV: 0 V = 0, +5 V = +-5 ms ----
-    // centered (0 V = no width) and one-pole smoothed (tau = 256 samples
-    // ~ 5.8 ms, same as the VCA): an unconnected IN 1 jack floats and its
-    // audio-rate jitter would otherwise jitter the read offsets (hiss).
+    // An unconnected IN 1 jack floats and picks up mains hum + slow drift;
+    // at +-5 ms / +-5 V that would swing the read offsets and warble the
+    // wet comb at 50 Hz (audible noise). So the CV is dead-zoned (below
+    // ~0.33 V the width is inaudible anyway) and tracked by a fractional
+    // one-pole (alpha = 1/4096, tau ~92 ms): -29 dB at 50 Hz, and it still
+    // follows a clean modulation CV (a manual move settles in ~0.3 s).
     int32_t cvT = (int32_t)in1 - 2048;
-    if (cvT < 0) cvT = 0;
-    int32_t dlt = cvT - cvSm;
-    cvSm += (dlt >> 8) + (dlt > 0) - (dlt < 0);
+    if (cvT < 64) cvT = 0;
+    acc += cvT - cvSm;
+    if (acc >= 4096)       { cvSm += acc >> 12 ; acc &= 4095 ; }
+    else if (acc <= -4096) { cvSm += acc >> 12 ; acc &= 4095 ; }
+    if (cvSm < 0)    cvSm = 0 ;
+    if (cvSm > 2048) cvSm = 2048 ;
     int32_t width = ((int32_t)cvSm * CHORUS_WIDTH_MAX) >> 12;
 
     // ---- 4 LFO samples, a quarter cycle apart; L uses +s, R uses -s ----
+    // (phase wraps at 2^32, so a quarter cycle = 2^30, NOT 2^14)
     int32_t sumL = 0, sumR = 0;
     for (int i = 0; i < 4; i++)
     {
-        int32_t s   = chSine16(ph + ((uint32_t)i << 14));          // Q15 +-32768
+        int32_t s   = chSine16(ph + ((uint32_t)i << 30));          // Q15 +-32768
         int32_t off = (width * s) >> 15;                           // +-width
         int32_t rOffL = base + off;                                // 0..~1554
         int32_t rOffR = base - off;                                // 0..~1554

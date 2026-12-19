@@ -28,7 +28,8 @@ class module_chorus
     private:
         uint32_t ph;        // Q16 phase of the internal sine LFO (wraps at 2^32)
         uint16_t wr;        // write head into the shared history buffer
-        int32_t  cvSm;      // smoothed IN 1 width CV (0..4095; kills jack noise)
+        int32_t  cvSm;      // smoothed IN 1 width CV (0..2048; deadzone + slow one-pole)
+        int32_t  acc;       // remainder of the fractional width one-pole (mod 4096)
         int32_t  lpL, lpR;  // wet lowpass state L/R (centered, DC = 0)
         uint16_t buf[2048]; // shared input history (the 4 voices are 4 read offsets)
 };

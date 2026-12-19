@@ -40,12 +40,16 @@ uint16_t module_phaser::process(uint16_t in0, uint16_t rate, uint16_t depth, uin
     uint16_t tri12 = (p < 32768) ? (p >> 3) : ((65535 - p) >> 3);
 
     // ---- depth: pot + IN 1 CV (added, clamped 0..4095) ----
-    // the CV is one-pole smoothed (tau = 256 samples ~ 5.8 ms, same as the
-    // VCA): an unconnected IN 1 jack floats and its audio-rate jitter would
-    // otherwise modulate the sweep at audio rate (audible hiss).
+    // Same floating-jack treatment as the Delay / Chorus: an unconnected
+    // IN 1 picks up mains hum + drift, so the CV is dead-zoned (below
+    // ~0.33 V = inaudible depth) and tracked by a fractional one-pole
+    // (alpha = 1/4096, tau ~92 ms): -29 dB at 50 Hz, still follows a
+    // clean modulation CV.
     int32_t cvT = (int32_t)in1 - 2048;
-    int32_t dlt = cvT - cvSm;
-    cvSm += (dlt >> 8) + (dlt > 0) - (dlt < 0);
+    if (cvT > -64 && cvT < 64) cvT = 0;
+    acc += cvT - cvSm;
+    if (acc >= 4096)       { cvSm += acc >> 12 ; acc &= 4095 ; }
+    else if (acc <= -4096) { cvSm += acc >> 12 ; acc &= 4095 ; }
     int32_t d = (int32_t)depth + cvSm;
     if (d < 0)    d = 0;
     if (d > 4095) d = 4095;

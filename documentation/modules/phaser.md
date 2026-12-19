@@ -112,7 +112,9 @@ mix       : convexe, >> 12
 step   = rate × 6 >> 12
 ph    += step ;  p = ph >> 16
 tri12  = (p < 32768) ? p >> 3 : (65535 − p) >> 3        // 0..4095
-depth  = clamp(potDpth + (in1 − 2048), 0, 4095)
+cvT    = in1 − 2048 ;  si |cvT| < 64 : cvT = 0          // deadzone ±0,33 V
+cvSm += one-pole fractionnaire (alpha = 1/4096)         // tau ~92 ms
+depth  = clamp(potDpth + cvSm, 0, 4095)
 sweep  = depth × 1536 >> 12
 A      = clamp(2048 + ((tri12 − 2048) × sweep) >> 11, 0, 4095)
 sig    = in0 − 2048 ;  sec = sig
@@ -151,6 +153,10 @@ sortie = clamp((sec × (4096 − mix) + sig × mix) >> 12 + 2048, 0, 4095)
 4. **Depth additive (pot + CV)** : `IN 1` **ajoute** à la profondeur du
    potard (borné à 4095). Brancher un LFO module sur IN 1 = sweep auto à la
    vitesse du LFO externe (le « phaser qui se phasise tout seul »).
+   **Anti-bruit (jack flottant)** : même traitement que Delay/Chorus —
+   deadzone ±0,33 V + one-pole fractionnaire (alpha = 1/4096, tau ≈ 92 ms) :
+   un jack IN 1 non branché flotte (ronflette 50 Hz + dérive) et ne module
+   plus le sweep.
 
 5. **8 stades, même coefficient** : le nombre de stades fixe la « densité »
    des notches (plus de stades = notches plus serrées / plus de peigne). Le

@@ -34,13 +34,22 @@ réinjectée à intervalle régulier et en décroissance. Contrôle de la durée
   le code applique `(4095 − length)` pour que **sens horaire = écho plus long**,
   cohérent avec le potard Mix.
 - **CV** (`IN 1`) : la durée effectrice = durée du potard + `(CV − 2048)`,
-  offset borné à ±1023 (≈ ±23 ms) puis **lissé one-pole** (tau = 256
-  échantillons ≈ 5,8 ms : un jack IN 1 non branché flotte et son jitter
-  audio-rate ferait otherwise vaciller la durée à la fréquence audio →
-  sifflement). **0 V** = valeur du potard, **+5 V** = écho plus long,
-  **−5 V** = écho plus court. L'offset est ajouté au potard en **arithmétique
-  signée** puis borné 0..4095 (la v1 ajoutait le CV en `uint32` : un CV
-  négatif « wrapait » sur une valeur énorme et la durée sautait au maximum).
+  offset borné à ±1023 (≈ ±23 ms), puis **deadzone ±64 LSB (±0,33 V)** et
+  **one-pole fractionnaire alpha = 1/4096 (tau ≈ 92 ms)**. Un jack IN 1 non
+  branché flotte (ronflette 50 Hz + dérive lente) ; à ±23 ms/±5 V un hum de
+  0,5 V ferait vaciller la durée de ±15 ms → warble audible de l'écho à 50 Hz
+  (le one-pole « tau 256 » précédent était en fait un slew-rate de 1 LSB/échantillon
+  et suivait le 50 Hz à pleine amplitude). Le deadzone + le lissage lent
+  donnent −29 dB à 50 Hz ; un LFO propre sur le time suit encore bien
+  (jusqu'à ~10 Hz ; un mouvement manuel se met en place en ~0,3 s).
+  **0 V** = valeur du potard, **+5 V** = écho plus long, **−5 V** = écho plus
+  court. L'offset est ajouté au potard en **arithmétique signée** puis borné
+  0..4095 (la v1 ajoutait le CV en `uint32` : un CV négatif « wrapait » sur
+  une valeur énorme et la durée sautait au maximum). La somme potard+CV est
+  à son tour **lissée one-pole (tau = 64 échantillons ≈ 1,4 ms)** : le potard
+  Leng (moyenne bloc `anAvg`) fait des pas de 1 LSB quelques fois par seconde
+  ; sans lissage, le point de lecture saute d'un échantillon et l'écho buzz
+  à la fréquence des pas (surtout audible avec un LFO fort sur le time).
 
 ### Mix sec/mouillé + feedback (v3 : sec à l'unité, écho croissant)
 

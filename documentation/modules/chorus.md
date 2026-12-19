@@ -55,7 +55,8 @@ IN 0 ──write──▶ wr                                                    
 
 - Phase **Q16** (`ph`, wrap 2³²), pas `rate × 141` → **0..~6 Hz**.
 - Les 4 voix échantillonnent le sinus **à ¼ de tour d'écart**
-  (`ph + i×16384`) : elles dérivent l'une par rapport à l'autre (le shimmer).
+  (`ph + i×2³⁰` — la phase wrap à 2³², donc ¼ de tour = 2³⁰) : elles
+  dérivent l'une par rapport à l'autre (le shimmer).
 - Le sinus vient de la **table Q15 à 256 entrées** (`sintab.inc`) partagée
   avec le module LFO, interpolation linéaire 8 bits.
 
@@ -106,9 +107,11 @@ wet       : moyenne >> 2, LP1 1600/4096, mix convexe >> 12
 ```
 ph     += rate × 141
 base    = 222 + time × 1110 >> 12                  // 5..30 ms
-width   = in1 × 222 >> 12                          // 0..±5 ms
+cvT     = in1 − 2048 ;  si cvT < 64 : cvT = 0      // deadzone ~0,33 V
+cvSm  += one-pole fractionnaire (alpha = 1/4096)   // tau ~92 ms
+width   = cvSm × 222 >> 12                         // 0..±5 ms
 pour i = 0..3:
-    s     = sin16(ph + i × 16384)                  // Q15
+    s     = sin16(ph + i × 2³⁰)                    // Q15, ¼ de tour
     off   = width × s >> 15                        // ±width
     vL[i] = buf[wr − base − off]                   // centré
     vR[i] = buf[wr − base + off]
@@ -148,6 +151,15 @@ sortieR = clamp((sec × (4096−mix) + wetR × mix) >> 12 + 2048, 0, 4095)
    Rate/Time/Mix). IN 1 = 0 V → chorus statique (4 voix fixes, toujours un
    léger épaississement car les voix sont à ¼ de tour). Brancher le LFO du
    module sur IN 1 = width qui « danse ».
+   **Anti-bruit (jack flottant)** : un jack IN 1 non branché flotte
+   (ronflette 50 Hz + dérive lente) ; à ±5 ms/±5 V, un hum de 0,5 V ferait
+   vaciller la largeur et « warbler » le chorus à 50 Hz (mesuré par
+   simulation : -12 dB de bandes latérales ≈ 6 % d'AM, audible). Le CV est
+   donc **deadzoné (sous 0,33 V la largeur est inaudible de toute façon)**
+   et suivi par un **one-pole fractionnaire alpha = 1/4096 (tau ≈ 92 ms)** :
+   -32 dB à 50 Hz, et un LFO propre suit encore bien (un mouvement manuel se
+   met en place en ~0,3 s). Le « one-pole tau 256 » précédent était en fait
+   un slew-rate de 1 LSB/échantillon et suivait le 50 Hz à pleine amplitude.
 
 5. **Time ≠ écho** : 5..30 ms, c'est du détuning (pas un temps d'écho
    audible). À 30 ms + width max, on frôle le « slap » — c'est la limite haute
