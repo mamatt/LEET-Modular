@@ -479,18 +479,57 @@ pour calibrer une carte. usbaudio reste pour la caractérisation fine
 - Écran : rôle du push explicite (« 0V/1V window (push: retry) ») ; seul le
   push `push: WRITE page` est obligatoire.
 
+**MT.1.4.0 (19/12) — suppression de toute la stack de compensation :**
+
+Bilan de la campagne C1..C6 : la compensation logicielle par carte n'est pas
+exploitable et ajoute des soucis (C4 : `in1Off` aberrant +1730 mV sur un
+short censé lire ~0 V, qui pollue les offsets de sortie et fait fuiter le
+VCA ; carte vierge + `MT.1.3.2-nocal` (comp off) : le chemin brut est OK sur
+une carte saine mais la carte C5 « ne marche pas » — le VCA ne s'ouvre pas).
+Décision : **on retire tout**, le réglage de référence est le réglage
+**trimpots matériel** (8 trimpots, procédure vonkonow), comme au départ.
+
+Retiré de `generic` (build clean, RAM 53.7 % / Flash 39.1 %) :
+- comp de **sortie** (`dac_out` : `calEn`/`calBypass`/`calOff`/`calGain`),
+- comp d'**entrée** (`calp.applyIn` dans l'ISR),
+- **self-cal** (in1 short / out0 cal / out1 cal, écrans, fenêtres),
+- **calibration potards** (pot cal UR/LR/LL, `potRescale` dans `adc::updateAVG`,
+  `anPotRaw`),
+- **`calpage`** (la page comp n'est plus lue/écrite par generic ; usbaudio
+  garde sa propre copie pour la caractérisation fine),
+- offset DC du **VCA** (potard jaune « Offt » supprimé) → remplacé par
+  **Sens** : sensibilité du CV 0..~100 % (fond = nominale) pour compenser une
+  fuite résiduelle,
+- config flash : **v3** (4 mots, mode + sub seulement ; les v1/v2 avec
+  potcal sont rejetées → la carte repart en mode défaut, un appui long
+  re-sauvegarde).
+
+Gardé : `in rms` (RMS + DC de IN 0/IN 1, fenêtre 1 s, sans A/B comp) + tous
+les sous-modes de référence (out ±10/0/3V3, in→out, pass thru, square,
+manual). Le mode Cal a désormais **11 sous-modes** (17 avant).
+
+Docs : `documentation/modules/calibration.md` réécrite en **page de
+procédure trimpots** (adaptée de vonkonow.com, alignée sur les sous-modes
+MT.1.4.x) ; `vca.md` + guide utilisateur mis à jour (Sens).
+
+État flotte : C5/C6 flashées `MT.1.3.2-nocal` (test d'isolation) ; à
+re-flasher en MT.1.4.0. C2/C3/C4 : les pages comp existantes sont
+simplement **ignorées** par MT.1.4.0 (aucune ré-DFU nécessaire pour la
+page) ; le comportement est désormais celui du réglage trimpots.
+
 ## Prochaines étapes
 
-1. **C4 — cycle self-cal MT.1.3.2** (flashée 16/12, carte neuve, page vierge)
-   : in1 short → out0 cal → out1 cal → write → validation `in rms`.
-2. **C2 — finir le cycle** (flashée MT.1.3.2) : idem ; sa page obsolète
-   (in1 +52, décale IN1 de +271 mV en prod) sera écrasée.
-3. **C3 — recalibrer** avec le bon mapping (MT.1.3.2) : sa page a été écrite
-   en tâtonnant les jacks, les slots OUT0/OUT1 pourraient être croisés.
-4. **Test thermique** C1 : en retrait — l'état « dégradé » est un problème
-   de bruit, pas d'offset ; C1 est saine. À refaire seulement si le bruit
-   repasse à ~35 mV.
-5. **Documentation PDF** régénérée (`make_noise_report.py`).
+1. **Flushe MT.1.4.0** sur la flotte (C1..C6) — vérifier le boot
+   (`FW: MT.1.4.0`) et le mode Cal (11 sous-modes, plus de pot cal / self-cal).
+2. **Réglage trimpots** carte par carte selon
+   `documentation/modules/calibration.md` (sorties au multimètre, entrées en
+   superposant les triangles), validation `in rms` (DC ≤ ±30 mV, rms < 20 mV).
+3. **VCA** : vérifier le comportement à CV 0 V (muet) et l'usage du potard
+   Sens pour compenser une éventuelle fuite résiduelle.
+4. **C5** : toujours suspecte (VCA ne s'ouvre pas sous -nocal) → la re-
+   tester après réglage trimpots ; si rien ne change, la remplacer.
+5. **Documentation PDF** régénérée (`make_user_guide.py`) après les
+   changements VCA/Cal.
 
 ## Fichiers
 

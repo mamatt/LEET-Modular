@@ -4,10 +4,6 @@ extern "C"
     #include "drivers/SysTick.h"
     #include "gd32vf103.h"
 }
-#include "modules/module_cal.h"
-
-extern module_cal cal ;   // pot calibration rescale (see module_cal.h)
-
 // anUpdate (downshifted oversampling)
 //uint8_t anCount = 0;      // counter for oversampling (new value after 255, @44,4KHz => 173Hz, suitable for potentiometers)
 //uint32_t anTotal[MAX_AN]; // the running total
@@ -30,10 +26,6 @@ void adc::updateAVG(uint8_t ch)
             avg = anTotal[ch] >> 8;                // inputs and pot 3 is not inverted
         anTotal[ch] = 0;
 
-        if (ch >= 2) {                             // pot: rescale by the pot calibration
-            anPotRaw[ch - 2] = avg ;               // pre rescale (capture uses this)
-            avg = cal.potRescale(ch - 2, avg) ;    // identity when uncalibrated
-        }
         anAvg[ch] = avg ;
     }
 }

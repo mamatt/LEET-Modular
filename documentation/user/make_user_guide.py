@@ -91,8 +91,8 @@ TEXT = {
                           "sous le sous-menu ; quand elle est pleine, la "
                           "sauvegarde s'effectue et le message « CONFIG "
                           "SAVED » s'affiche 2 secondes."),
-        "restart": ("La configuration sauvegardée (mode principal + sous-mode "
-              "+ calibration des potards) est restaurée au redémarrage. "
+        "restart": ("La configuration sauvegardée (mode principal + sous-mode) "
+              "est restaurée au redémarrage. "
               "Sans sauvegarde, le module repart sur le mode par défaut. "
               "Voir « Sauvegarde de la configuration » plus bas."),
         "s3": "3. Entrées / sorties",
@@ -115,9 +115,10 @@ TEXT = {
                     "maximum. Brancher ici une enveloppe ou un gate pour "
                     "moduler le volume."),
         "vca_blue": "Potard bleu (bas-droite) : niveau global 0..100 %.",
-        "vca_yellow": ("Potard jaune (bas-gauche) : offset (décalage) du point "
-                       "0 V de la sortie, à utiliser en trim (50 % = aucun "
-                       "décalage)."),
+        "vca_yellow": ("Potard jaune (bas-gauche) : sensibilité du CV (0..100 %). "
+                       "À fond = sensibilité nominale (CV 0 à +5 V = gain "
+                       "0 à 1x). Reculer pour compenser une fuite "
+                       "résiduelle du VCA à CV = 0 V."),
         "vca_smooth": ("Le gain est lissé (attaque de quelques millisecondes) "
                        ": les fronts de gate ne produisent pas de "
                        "claquements, même sur un signal continu."),
@@ -312,8 +313,8 @@ TEXT = {
                   "module."),
         "cal_desc": ("Le mode Calibration sert à la mise en service et au "
                      "diagnostic : tensions de référence, passages "
-                     "bruts, tonalité de référence et calibration des "
-                     "potards. Il ne produit pas de son musical."),
+                     "bruts, tonalité de référence et mètre d'entrée. "
+                     "Il ne produit pas de son musical."),
         "cal_refs": ("Sous-modes « out -10V / 0V / 3V3 / +10V » : une "
                      "tension de référence fixe sur OUT 0 et OUT 1, à "
                      "mesurer au multimètre."),
@@ -328,30 +329,16 @@ TEXT = {
         "cal_manual": ("Sous-modes « manual sine » / « manual CV » : "
                        "balayage manuel de la fréquence (potard rose) ou "
                        "des deux sorties (potards jaune et bleu)."),
-        "cal_procedure": ("Calibration des potards : les potards ont des "
-                          "zones mortes mécaniques (ils ne couvrent pas "
-                          "toujours 0..100 %). Dans le sous-mode "
-                          "correspondant, placer le potard en butée basse "
-                          "et appuyer sur l'encodeur (capture du min), "
-                          "puis en butée haute et appuyer (capture du "
-                          "max) : l'échelle complète 0..100 % s'applique "
-                          "ensuite dans tous les modes. Un 3e appui "
-                          "relance la séquence ; une capture invalide "
-                          "revient à l'échelle d'origine."),
-        "cal_ur": "Pot cal UR : potard rose (haut-droite).",
-        "cal_lr": "Pot cal LR : potard bleu (bas-droite).",
-        "cal_ll": "Pot cal LL : potard jaune (bas-gauche).",
-        "cal_ram": ("La calibration est persistée en flash avec le reste de "
-                    "la configuration (voir « 15. Sauvegarde de la "
-                    "configuration ») ; sans sauvegarde, elle est perdue à "
-                    "la prochaine mise sous tension."),
+        "cal_rms": ("Mètre d'entrée (« in rms ») : affiche le RMS et la DC de "
+                      "IN 0 et IN 1 sur une fenêtre de 1 s. Sert à "
+                      "vérifier le bruit d'entrée et l'offset 0 V après "
+                      "le réglage des trimpots."),
         "s15": "15. Sauvegarde de la configuration",
         "save_desc": ("Le module peut mémoriser sa configuration dans sa "
                       "mémoire interne (flash) : elle est alors restaurée "
                       "automatiquement à chaque mise sous tension."),
-        "save_contents": ("La sauvegarde contient : le mode principal, le "
-                          "sous-mode et la calibration des trois potards "
-                          "(valeurs min/max)."),
+        "save_contents": ("La sauvegarde contient : le mode principal et le "
+                          "sous-mode."),
         "save_howto": ("Pour sauvegarder : maintenir l'encodeur appuyé "
                        "pendant 5 secondes. Une barre de progression "
                        "apparaît sous le sous-menu ; quand elle est "
@@ -360,8 +347,7 @@ TEXT = {
                        "sortie audio est coupée le temps de l'écriture "
                        "(quelques millisecondes), puis remise."),
         "save_boot": ("Au redémarrage, le module reprend la dernière "
-                      "configuration sauvegardée (mode, sous-mode et "
-                      "calibration des potards). Tant qu'aucune sauvegarde "
+                      "configuration sauvegardée (mode et sous-mode). Tant qu'aucune sauvegarde "
                       "n'a été faite, il repart sur le mode par défaut. La "
                       "configuration est validée au démarrage : un "
                       "firmware qui a modifié les modes ne peut pas "
@@ -418,8 +404,8 @@ TEXT = {
                           "A progress bar appears under the sub-mode label; "
                           "when it is full, the save happens and the "
                           "message \"CONFIG SAVED\" is shown for 2 seconds."),
-        "restart": ("The saved configuration (main mode + sub-mode + pot "
-              "calibration) is restored on power-up. Without a save, the "
+        "restart": ("The saved configuration (main mode + sub-mode) is "
+              "restored on power-up. Without a save, the "
               "module starts on the default mode. See \"12. Saving the "
               "configuration\" below."),
         "s3": "3. Inputs / outputs",
@@ -441,9 +427,10 @@ TEXT = {
                     "Connect an envelope or a gate here to modulate the "
                     "volume."),
         "vca_blue": "Blue pot (bottom-right): global level 0..100 %.",
-        "vca_yellow": ("Yellow pot (bottom-left): offset of the 0 V point "
-                       "of the output, to be used as a trim (50 % = no "
-                       "offset)."),
+        "vca_yellow": ("Yellow pot (bottom-left): CV sensitivity (0..100%). "
+                       "Full clockwise = nominal (CV 0..+5 V -> gain 0..1x). "
+                       "Back it off to compensate a residual VCA leak at "
+                       "CV = 0 V."),
         "vca_smooth": ("The gain is smoothed (a few milliseconds attack): "
                        "gate edges produce no clicks, even on a continuous "
                        "signal."),
@@ -631,7 +618,8 @@ TEXT = {
                   "usually driven by the module LFO or envelope."),
         "cal_desc": ("The Calibration mode is for setup and diagnostics: "
                      "reference voltages, pass-through, a reference tone "
-                     "and pot calibration. It does not make musical sound."),
+                     "and an input level meter. It does not make musical "
+                     "sound."),
         "cal_refs": ("« out -10V / 0V / 3V3 / +10V » sub-modes: a fixed "
                      "reference voltage on OUT 0 and OUT 1, to be "
                      "measured with a multimeter."),
@@ -647,29 +635,16 @@ TEXT = {
         "cal_manual": ("« manual sine » / « manual CV » sub-modes: manual "
                        "frequency sweep (pink pot) or both outputs "
                        "(yellow and blue pots)."),
-        "cal_procedure": ("Pot calibration: the pots have mechanical dead "
-                          "zones (they do not always cover 0..100 %). In "
-                          "the matching sub-mode, put the pot at its low "
-                          "detent and push the encoder (captures the min), "
-                          "then at its high detent and push (captures the "
-                          "max): the full 0..100 % scale is then applied "
-                          "in every mode. A 3rd push restarts the "
-                          "sequence; an invalid capture reverts to the "
-                          "original scale."),
-        "cal_ur": "Pot cal UR: pink pot (top-right).",
-        "cal_lr": "Pot cal LR: blue pot (bottom-right).",
-        "cal_ll": "Pot cal LL: yellow pot (bottom-left).",
-        "cal_ram": ("The calibration is stored in flash with the rest of "
-                    "the configuration (see \"15. Saving the "
-                    "configuration\"); without a save, it is lost on the "
-                    "next power-up."),
+        "cal_rms": ("Input level meter (« in rms »): shows the RMS and DC of "
+                      "IN 0 and IN 1 over a 1-second window. Useful to "
+                      "check input noise and the 0 V offset after the "
+                      "trim-pot adjustment."),
         "s15": "15. Saving the configuration",
         "save_desc": ("The module can store its configuration in its "
                       "internal memory (flash): it is then restored "
                       "automatically at every power-up."),
-        "save_contents": ("The saved configuration contains: the main "
-                          "mode, the sub-mode and the calibration of the "
-                          "three pots (min/max values)."),
+        "save_contents": ("The saved configuration contains: the main mode "
+                          "and the sub-mode."),
         "save_howto": ("To save: hold the encoder button down for 5 "
                        "seconds. A progress bar appears under the "
                        "sub-mode label; when it is full, the save "
@@ -678,8 +653,7 @@ TEXT = {
                        "for the write (a few milliseconds), then "
                        "restored."),
         "save_boot": ("On power-up, the module resumes the last saved "
-                      "configuration (mode, sub-mode and pot "
-                      "calibration). Until a save has been made, it "
+                      "configuration (mode and sub-mode). Until a save has been made, it "
                       "starts on the default mode. The configuration is "
                       "validated at boot: a firmware that changed the "
                       "modes cannot crash the module (it falls back to "
@@ -1195,11 +1169,7 @@ def build_pdf(lang, marker_ids, out_path):
     bullet(T["cal_thru"])
     bullet(T["cal_tone"])
     bullet(T["cal_manual"])
-    para(T["cal_procedure"])
-    bullet(T["cal_ur"])
-    bullet(T["cal_lr"])
-    bullet(T["cal_ll"])
-    para(T["cal_ram"])
+    para(T["cal_rms"])
 
     # ---- VCA
     h1_module(T["s5"], 102)
