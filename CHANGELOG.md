@@ -8,6 +8,110 @@ Convention de versionnage :
 Le numéro est affiché à l'écran de chargement (`FW: X.Y.Z`) avec la version
 du hardware (`HW: 1.0` = PCB rev1, `pcb_version 1`).
 
+## MT.1.4.5 — CV unipolaires + Delay Leng + Delay plus sombre *(main, en validation banc)*
+
+### Corrections
+
+- **VCO tri morph** : le morph était **bipolaire** (0 V = triangle,
+  −5 V = reverse-saw) et la plage était échelle par le potard Levl — avec un
+  CV Eurorack standard **0→+5 V** seule la moitié triangle→saw était
+  accessible, et un Levl modéré éteignait le CV. Passé en **unipolaire**
+  (comme tous les autres CV de quantité du VCO) : **0 V = triangle,
+  +5 V = saw**, un CV 0→+5 V couvre tout le morph. Levl redevient un vrai
+  **niveau de sortie** (comme les modes AM). Reverse-saw supprimé (scie en
+  contre-phase, même timbre). Jack IN 1 non branché = triangle propre
+  (deadzone ±0,33 V).
+- **LFO morph** : même problème que le tri morph — morph bipolaire
+  (−5 V = reverse-saw, 0 V = triangle, +5 V = saw), échelle par Levl. Passé
+  en **unipolaire** : 0 V = triangle, +5 V = saw ; Levl = niveau de sortie.
+- **LFO 3x** : le détune était bipolaire (−5 V = unison, +5 V = max) — un CV
+  0→+5 V partait à mi-largeur et ne pouvait jamais atteindre l'unisson. Passé
+  en **unipolaire** (comme le VCO 3x) : 0 V = unison, +5 V = max.
+- **Delay Leng inversé** : un `(4095 − length)` historique (de l'époque où le
+  potard était sur un canal inversé) double-inversait le Leng sur le LL →
+  « au minimum la length est maximum ». Retiré : **sens horaire = écho plus
+  long** (cohérent avec tous les autres potards LL).
+- **Delay encore un peu métallique** : le lowpass de feedback (coef 700,
+  −3 dB ~1,2 kHz, MT.1.4.3) assombri à **coef 400 (−3 dB ~630 Hz)** — le
+  contenu HF (4–10 kHz) de la traîne chute d'environ 25 % de plus, style
+  « tape ».
+
+### Norme Eurorack appliquée aux CV
+
+Audit de tous les CV du firmware : les **CV de quantité/indice** (FM, morph,
+fold, détune, width, darkening, gain) sont désormais tous **unipolaires**
+(0 V = neutre/aucun, +5 V = max) — convention Eurorack pour les sources de
+modulation unipolaires (0→+5 V). Les **CV de modulation** (VCF cutoff ±4 oct,
+Delay time ±23 ms, rate FM du LFO) restent **bipolaires ±5 V**, conçus pour
+les LFO. Cas de conception conservés : LFO duty et VCO pw centrés sur 50 %
+(0 V = 50 %, évite le DC) ; Phaser depth = offset bipolaire sur le potard.
+
+## MT.1.4.4 — Phaser 8 stades *(main, en validation banc)*
+
+### Modifié
+
+- **Phaser** : 4 → **8 stades biquad** all-pass (r = 0,8, même tableau
+  C2RC) : 7 notches au lieu de 3, peigne plus dense, whoosh plus prononcé
+  (sim saw 220 Hz : le RMS de la sortie varie de 151 LSB au lieu de 84).
+
+## MT.1.4.3 — cohérence potards + VCF CV + Env release + Phaser biquad + Delay dé-métallisé *(main, validée banc #5/#6/#7)*
+
+### Corrections
+
+- **Cohérence des potards** : le potard Mix/niveau du Delay et du Noise est
+  déplacé sur **LR** (bleu), comme tous les autres modules (sens horaire =
+  plus).
+- **VCF CV cutoff** : le CV ne déplaçait que ±0,25 octave (un `>> 4`
+  résiduel) ; corrigé → **±5 V = ±4 octaves** (balayage net au banc).
+- **Env release trop courte** : la release max était ~369 ms (overflow
+  uint16) ; passée en uint32 → **max ~3 s**.
+- **Phaser rework biquad** : la v1 (8 all-pass du 1ᵉʳ ordre) avait ses
+  notches à 1,7–9,5 kHz (aigus, « presque pas perceptible ») et le plus
+  profond sautait de façon non-monotone. Remplacé par des **all-pass biquad
+  du 2ᵉ ordre** (|H| = 1 exact) : notches lisses qui balayent le **médium
+  ~450 Hz–4,8 kHz** — whoosh audible et visible à l'oscillo. Le mix est une
+  **somme** sec + wet (pas un mélange convexe, qui ne peut jamais annuler le
+  sec) clampée au plafond de la chaîne.
+- **Delay métallique** : le lowpass de feedback (−3 dB 3,6 kHz) assombri à
+  ~1,2 kHz (coef 700) : le contenu HF de l'écho chute de ~56 %.
+
+## MT.1.4.2 — VCA dither + Delay plafond + Phaser somme *(main)*
+
+### Corrections
+
+- **VCA** : le dither est **coupé sous un seuil de gain de ~2,4 %** (le
+  dither était le plancher de bruit en passage calme, croissant avec le
+  potard Gain).
+- **Delay saturation en aval** : la sortie est clampée au **plafond de la
+  chaîne ±960 LSB (±5 V)** au lieu des rails DAC (±10,7 V) — fini la
+  saturation/craquements du module suivant à fort Mix.
+- **Phaser mix convexe** : remplacé par la **somme** sec + wet (voir
+  MT.1.4.3) — un mélange convexe ne peut jamais creuser le notch.
+
+## MT.1.4.1 — VCO/VCF/chorus-delay fixes *(main)*
+
+### Corrections
+
+- **VCO** : FM interne réelle (modulateur 1:1, index piloté par IN 1), PWM
+  propre (0 V = 50 %, jamais de DC), unison 3x musical (détune en cents,
+  indépendant de la fréquence, plus d'oscillateur en reverse aux graves),
+  saw fold (0 V = scie plain, +5 V = ×8).
+- **VCF** : sortie bornée au plafond de la chaîne + potard **Wobl**
+  (wobble du cutoff).
+- **Chorus / Delay / Phaser** : audit bruit — voix en retard d'un quart de
+  cycle (le chorus n'était qu'une copie décalée), CV IN 1 flottant
+  deadzoné + lissé one-pole (−29 dB à 50 Hz).
+- **Scope** : canal 0 en vert (couleur de l'entrée).
+
+## MT.1.4.0 — VCA Sens + retrait comp stack *(main)*
+
+### Corrections
+
+- Retrait du **comp stack** (compensation logicielle par carte) — le
+  « repisse » venait de la carte #2 bugguée, pas du firmware.
+- **VCA Sens** : c'est un **seuil de déclenchement** du CV (et non un gain
+  du CV), avec **genou doux** (soft knee).
+
 ## MT.1.0.0 — persistance config *(sortie, validée carte)*
 
 ### Ajout

@@ -110,20 +110,34 @@ int16_t module_lfo::process(uint8_t sub, uint16_t note, uint16_t in1, uint16_t l
 
       case mode_lfo_morph:
       {
-        uint32_t sh = ((uint32_t)in1 * (uint32_t)level) >> 8;       // 0..65535
+        // UNIPOLAR morph (like the VCO tri morph, MT.1.4.5): 0 V = triangle,
+        // +5 V = saw. The old map (in1*level>>8, 0..65535 over -5..+5V) needed
+        // negative voltage for the reverse-saw half - a 0..+5V CV only covered
+        // triangle->saw, and `level` scaled the morph range (a moderate level
+        // nearly killed the CV). The reverse saw is a phase-shifted saw, so
+        // nothing is lost. `level` is now a pure output level.
+        int32_t dv = (int32_t)in1 - 2048;
+        if (dv < 0)    dv = 0;
+        if (dv > 2047) dv = 2047;
+        uint32_t sh = 32768 + ((uint32_t)dv << 4);   // 32768..65520 (triangle..saw)
         int32_t r  = 1088 + (((int32_t)p * 1920) >> 16);            // rising saw
-        int32_t rr = 3007 - (((int32_t)p * 1920) >> 16);            // reverse saw
         int32_t t  = (p < 32768) ? (1088 + (((int32_t)p * 3840) >> 16))
                                  : (3008 - (((int32_t)(65535 - p) * 3840) >> 16));
-        int32_t raw = (sh < 32768) ? ((rr * (32768 - sh) + t * sh) >> 15)
-                                   : ((t * (65535 - sh) + r * (sh - 32768)) >> 15);
+        int32_t raw = (t * (65535 - sh) + r * (sh - 32768)) >> 15;   // sh >= 32768
         int32_t w = raw - 2048;
         return (int16_t)(2048 + ((w * (int32_t)level) >> 12));
       }
 
       case mode_lfo_3x:
       {
-        uint32_t off = (((uint32_t)in1 * (uint32_t)level) >> 14) << 16;  // 0..1023 units
+        // UNIPOLAR detune (like the VCO 3x, MT.1.4.5): 0 V = unison (no
+        // detune), +5 V = max width. The old map (in1*level>>14 over -5..+5V)
+        // put "no detune" at -5V, so a 0..+5V CV started at half width and
+        // could never reach the unison. Now 0 V = unison, +5 V = max.
+        int32_t dv = (int32_t)in1 - 2048;
+        if (dv < 0)    dv = 0;
+        if (dv > 2047) dv = 2047;
+        uint32_t off = (((uint32_t)dv * (uint32_t)level) >> 13) << 16;  // 0..~1023 units
         int32_t s = (int32_t)sine16(ph - off) + sine16(ph) + sine16(ph + off);
         int32_t t = (s / 3) * (int32_t)level >> 15;
         return (int16_t)(2048 + ((t * 960) >> 12));

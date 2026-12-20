@@ -31,8 +31,8 @@ sortie**. 10 sous-modes = 4 formes de base (sinus, carré, saw, triangle)
 |-----------|-----------|
 | sine / square / saw / triangle | **FM** du rate ±100 %, **0 V = aucune mod** (profondeur aussi échelle par Levl) |
 | square duty | duty cycle 0..100 % |
-| tri morph | forme : reverse-saw (−5 V) → triangle (0 V) → saw (+5 V) |
-| 3x unison | largeur de détune de l'unisson de 3 sinus (chorus / vibrato) |
+| tri morph | forme, **unipolaire** : triangle (0 V) → saw (+5 V) |
+| 3x unison | largeur de détune de l'unisson de 3 sinus, **unipolaire** : 0 V = unison, +5 V = max |
 | sync | **reset** : front montant (passage au-dessus de 0 V) → phase remise à 0 (sortie triangle) |
 | clock | (non utilisé — la largeur de pulse est sur le pot Levl) |
 | random | **slew** du sample & hold : 0 V = instantané, +5 V = le plus lent |
@@ -142,8 +142,10 @@ phaseTrig = wrap                               // 1 par période (trigger scope 
   doublée ; −5 V → divisée par 2.
 - **duty** : square duty, IN 1 de −5 V à +5 V → front de 0 à 100 %
   (symétrique 50 % à 0 V).
-- **tri morph** : IN 1 = 0 V → triangle ; ±5 V → reverse-saw / saw.
-- **3x** : IN 1 = 0 V → unisson collant (sine) ; +5 V → battement large.
+- **tri morph** : IN 1 = 0 V → triangle ; **+5 V → saw** (unipolaire : un CV
+  0→+5 V standard couvre tout le morph, MT.1.4.5).
+- **3x** : IN 1 = 0 V → unisson collant (sine) ; +5 V → battement large
+  (unipolaire : 0 V = unison atteignable avec un CV 0→+5 V, MT.1.4.5).
 - **sync** : triangle, IN 1 = clock → la phase repart de 0 à chaque front
   montant ; sans clock, free-run.
 - **clock** : Levl = 50 % → carré 50 % à la fréquence du LFO ; Levl min →

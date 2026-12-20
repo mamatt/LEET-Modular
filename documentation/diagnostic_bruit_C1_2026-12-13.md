@@ -843,6 +843,24 @@ Build clean : RAM 53,9 % / Flash 40,0 %. Version **MT.1.4.5**.
 À valider au banc : tri morph (CV 0→+5 V = triangle→saw complet, Levl =
 niveau), Leng (sens horaire = plus long), delay (traine encore plus sombre).
 
+### Audit CV tous modules (norme Eurorack)
+
+Norme vérifiée sur le net : Eurorack = **deux** conventions coexistent —
+bipolaire ±5 V (LFO, modulation) et unipolaire 0→+5/10 V (envelopes,
+séquenceurs, CV de quantité : 0 V = neutre, +5 V = max). Audit de tous les
+CV du firmware :
+
+- **LFO morph** : même problème que le tri morph (bipolaire, échelle par
+  Levl) → corrigé en unipolaire (0 V = triangle, +5 V = saw).
+- **LFO 3x** : détune bipolaire (−5 V = unison) → un CV 0→+5 V partait à
+  mi-largeur sans jamais atteindre l'unison → corrigé en unipolaire
+  (0 V = unison, +5 V = max), comme le VCO 3x.
+- OK dès le départ : VCO (fm/3x/fold), Chorus width, Noise darkening,
+  VCA gain (tous unipolaires) ; VCF cutoff, Delay time, LFO rate FM
+  (modulations bipolaires, correct).
+- Conception conservée : LFO duty + VCO pw centrés sur 50 % (évite le DC),
+  Phaser depth = offset bipolaire sur le potard.
+
 ## Prochaines étapes
 
 1. **Flasher MT.1.4.1** sur la flotte (C1..C6) — vérifier le boot

@@ -77,6 +77,10 @@ autres modules. Aucun changement DSP, juste la position du potard.
 - [ ] **Delay (plus sombre)** : la traîne est **encore plus sombre/chaude**
   qu'en MT.1.4.3 (échos assombris à ~630 Hz au lieu de ~1,2 kHz) — le «
   métallique » restant devrait être parti, style « tape ».
+- [ ] **LFO tri morph** : CV **0→+5 V** sur IN 1 → morph **complet**
+  triangle → saw (comme le VCO tri morph).
+- [ ] **LFO 3x** : CV **0→+5 V** sur IN 1 → 0 V = **unison** (atteignable),
+  +5 V = battement max (avant : 0 V = mi-largeur, unison inaccessible).
 
 ## 0. Flash de la carte de test
 
