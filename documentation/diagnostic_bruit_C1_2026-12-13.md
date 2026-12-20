@@ -783,9 +783,11 @@ Cartes #5, #6 et #7 flashées en **MT.1.4.3** (A/B à 3 cartes pour isoler
 firmware vs anomalie analogique).
 
 - [x] **Env** : release allongée validée au banc — « nickel » (max ~3 s).
+- [x] **VCF CV** : CV manuel sur IN 1 → balayage net du cutoff (±4 octaves)
+  validé (le `>> 4` résiduel est bien corrigé).
 
 En attente : Phaser (whoosh médium), Delay (dé-métallisé), pots niveau/mix
-(LR bleu), VCF CV (balayage net).
+(LR bleu).
 
 ## Prochaines étapes
 
