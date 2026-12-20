@@ -611,6 +611,45 @@ triangle 3x → saw 3x), PDFs régénérés.
 FM (index bas = cloche, haut = métal), pwm 0 V = 50 % centré, 3x battement
 ~±25 cents stable sur toute la plage, saw fold 0 V = scie plain.
 
+## VCF : saturation confirmée et corrigée + potard Wobl (19/12)
+
+Plainte utilisateur : « le VCF sature (peut-être juste une impression) » et
+« le wobble est un peu trop prononcé ».
+
+**Saturation — confirmée par simulation** (port fixed-point fidèle,
+`/tmp/opencode/leet_vcf.py`) : le clamp de sortie `vcfOut12` était à
+**±2047 LSB = ±10,7 V** (rail DAC), soit 2,13× le plafond de la chaîne
+(1088..3008 = ±960 LSB, comme tous les autres modules). Avec un signal
+VCO ±5 V et Reso > moitié, le pic de gain (≈ Q ≈ 8×) poussait la sortie au
+rail : scie 440 Hz + Reso max → sortie plate à 0/4095. Le VCA (atténuateur,
+gain ≤ 1) laisse passer les ±10,7 V tels quels → l'étage d'entrée du module
+suivant (conçu ±5 V) sature en analogique. Pas de débordement int32
+(marge ×55 000) : c'était une question d'échelle de sortie, pas de
+débordement numérique.
+
+**Fix** : `vcfOut12` clamp à **±960 LSB** (plafond de la chaîne). Le boost
+résonant reste (c'est le caractère du filtre), il clippe maintenant au
+plafond standard au lieu de surcharger la chaîne. Cas sans boost
+(Reso faible) : sortie **bit-identique** à l'ancien code (1261..2669 sur
+scie 440 Hz) — seul le pic qui frappait le rail change.
+
+**Wobble** : le potard rose UR (`anAvg[2]`), libre en mode VCF
+(`potsName[0]` = `"    "`), est maintenant **Wobl** = intensité du wobble
+(0 = aucun, 100 % = profondeur max = comportement d'avant). À fond de Reso
+l'ancien wobble balayait ±0,56 octave à 2,5 Hz — d'où le « trop prononcé ».
+`depth = vcfWobDepth[res8] × wob8 >> 8` (0..19 pas de table).
+
+Valide par simulation : sortie dans 1088..3008 sur tout l'espace des pots
+(cut × reso × Wobl), Wobl = 0 → cutoff pile à la valeur du potard.
+Build clean : RAM 53,7 % / Flash 39,5 %.
+
+Docs : `vcf.md` (formules obsolètes corrigées en route : `r = 1-u` au lieu
+de `sqrtTab`, lissage CV déjà fait), guide FR/EN (potard Wobl) + PDFs.
+
+À valider au banc : flasher, Reso max + VCO fort → plus de saturation
+(sortie bornée, le « ring » clippe au niveau standard), Wobl à 0 = wobble
+éteint, Wobl à fond = comportement d'avant.
+
 ## Prochaines étapes
 
 1. **Flushe MT.1.4.0** sur la flotte (C1..C6) — vérifier le boot

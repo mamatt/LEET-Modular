@@ -29,7 +29,11 @@ extern "C" {
  *  - Peak gain ~= Q (18 dB at max reso, 2-pole), -3 dB tracks fc,
  *    DC gain = 1.
  *  - cutoff : 8 octaves, 30 Hz .. 7.5 kHz, 256-entry table, log spaced.
- *  - wobble LFO (0.1 .. 2.5 Hz, grows with Reso) modulates the cutoff.
+ *  - wobble LFO (0.1 .. 2.5 Hz, grows with Reso) modulates the cutoff;
+ *    the Wobl pot (anAvg[2]) scales the depth, 0 = no wobble.
+ *  - output is limited to the chain ceiling +-960 LSB (1088..3008), the
+ *    same as every other module (the old +-2047 clamp overdrove the
+ *    next stage at high Reso).
  *  - Moog-style slope drive (phase detector on the input edge) for the
  *    4-pole "grunt" character.
  *
@@ -104,7 +108,8 @@ static inline void vcfCoeffs(uint8_t idx, int32_t inv2Q,
 }
 
 // Wobble LFO: returns the (clamped) cutoff index to use this sample.
-static inline uint8_t vcfWobbleIdx(module_vcf::VcfState *st, uint16_t cutoff, uint8_t res8)
+// wob8 (0..255) = Wobl pot: 0 = no wobble, 255 = full depth.
+static inline uint8_t vcfWobbleIdx(module_vcf::VcfState *st, uint16_t cutoff, uint8_t res8, uint8_t wob8)
 {
     int32_t resN15 = (int32_t)res8 << 7;                          // Q15 of res8/255
     int32_t freq15 = 3277 + (int32_t)(((int64_t)resN15 * 78643) >> 15); // f = 0.1..2.5 Hz
@@ -112,8 +117,9 @@ static inline uint8_t vcfWobbleIdx(module_vcf::VcfState *st, uint16_t cutoff, ui
     st->lfoPh += adv;
     if (st->lfoPh >= 65536)
         st->lfoPh -= 65536;
-    int32_t w   = sinTab256[st->lfoPh >> 8];
-    int32_t idx = (cutoff >> 4) + (int32_t)(((int64_t)w * vcfWobDepth[res8]) >> 15);
+    int32_t w     = sinTab256[st->lfoPh >> 8];
+    int32_t depth = ((int32_t)vcfWobDepth[res8] * (int32_t)wob8) >> 8;  // 0..19 steps
+    int32_t idx   = (cutoff >> 4) + (int32_t)(((int64_t)w * depth) >> 15);
     if (idx < 0) idx = 0;
     else if (idx > 255) idx = 255;
     return (uint8_t)idx;
@@ -139,12 +145,18 @@ static inline uint16_t vcfCutoff(module_vcf *m, uint16_t cutoff, uint16_t cv)
     return (uint16_t)cf;
 }
 
-// Q15-ish filter out -> 12-bit DAC. Nominal full scale = +-2048 in (y>>2).
+// Q15-ish filter out -> 12-bit DAC. The ceiling is the CHAIN level +-960 LSB
+// (1088..3008, same as every other module). The old +-2047 clamp ran to the
+// DAC rails (+-10.7 V), 2x the chain level: with a +-5 V input and Reso >
+// ~half, the resonant peak (~8x) pushed the output to the DAC max,
+// overdriving the next module's input stage (measured: a 440 Hz saw at max
+// Reso clipped flat at 0/4095). The resonance boost is still there - it now
+// clips at the standard bus ceiling instead of overdriving the chain.
 static inline uint16_t vcfOut12(int32_t y)
 {
     int32_t o = y >> 2;
-    if (o > 2047)  o = 2047;
-    else if (o < -2048) o = -2048;
+    if (o > 960)   o = 960;
+    else if (o < -960) o = -960;
     return (uint16_t)(o + 2048);
 }
 
@@ -155,14 +167,14 @@ static inline void vcfTrig(module_vcf *m, uint16_t sample)
 }
 
 // ================= 2-pole : classic resonant low-pass (no drive) ============
-uint16_t module_vcf::r2pole1(uint16_t sample, uint16_t cutoff, uint16_t resonance, uint16_t cv)
+uint16_t module_vcf::r2pole1(uint16_t sample, uint16_t cutoff, uint16_t resonance, uint16_t cv, uint16_t wobble)
 {
     cutoff = vcfCutoff(this, cutoff, cv);
     int32_t in15 = vcfIn15(sample);
     int32_t xq   = in15 >> 1;                                  // 1 headroom bit
 
     uint8_t res8 = (uint8_t)(resonance >> 4);
-    uint8_t idx  = vcfWobbleIdx(&st2, cutoff, res8);
+    uint8_t idx  = vcfWobbleIdx(&st2, cutoff, res8, (uint8_t)(wobble >> 4));
 
     int32_t b0, b1, a1, a2;
     vcfCoeffs(idx, vcfInv2Q2[res8], &b0, &b1, &a1, &a2);
@@ -176,7 +188,7 @@ uint16_t module_vcf::r2pole1(uint16_t sample, uint16_t cutoff, uint16_t resonanc
 }
 
 // ================= 4-pole moog : two cascaded biquads + slope drive =========
-uint16_t module_vcf::r4pole1(uint16_t sample, uint16_t cutoff, uint16_t resonance, uint16_t cv)
+uint16_t module_vcf::r4pole1(uint16_t sample, uint16_t cutoff, uint16_t resonance, uint16_t cv, uint16_t wobble)
 {
     cutoff = vcfCutoff(this, cutoff, cv);
     int32_t in15 = vcfIn15(sample);
@@ -190,7 +202,7 @@ uint16_t module_vcf::r4pole1(uint16_t sample, uint16_t cutoff, uint16_t resonanc
 
     int32_t xq = (in15 + drive) >> 1;                          // 1 headroom bit
 
-    uint8_t idx = vcfWobbleIdx(&st4, cutoff, res8);
+    uint8_t idx = vcfWobbleIdx(&st4, cutoff, res8, (uint8_t)(wobble >> 4));
 
     int32_t b0, b1, a1, a2;
     vcfCoeffs(idx, vcfInv2Q4[res8], &b0, &b1, &a1, &a2);
@@ -205,9 +217,9 @@ uint16_t module_vcf::r4pole1(uint16_t sample, uint16_t cutoff, uint16_t resonanc
 }
 
 // ================= test : raw passthrough (filter development) ==============
-uint16_t module_vcf::test(uint16_t sample, uint16_t cutoff, uint16_t resonance, uint16_t cv)
+uint16_t module_vcf::test(uint16_t sample, uint16_t cutoff, uint16_t resonance, uint16_t cv, uint16_t wobble)
 {
-    (void)cutoff; (void)resonance; (void)cv;
+    (void)cutoff; (void)resonance; (void)cv; (void)wobble;
     vcfTrig(this, sample);
     return sample;
 }

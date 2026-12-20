@@ -136,9 +136,10 @@ TEXT = {
                      "haute, plus le pic au-dessus de la coupure est marqué ; "
                      "à fond, le filtre « ring » (stabilisé, il ne "
                      "s'auto-oscille pas)."),
-        "vcf_wobble": ("Un wobble interne (0,1 à 2,5 Hz, plus marqué quand la "
-                       "résonance est haute) module légèrement la coupure : "
-                       "le filtre « vibre » naturellement."),
+        "vcf_wobble": ("Potard rose (haut-droite) Wobl : intensité du "
+                       "wobble interne (0,1 à 2,5 Hz, plus rapide quand "
+                       "la résonance est haute). 0 = aucun wobble ; plus "
+                       "on tourne, plus le filtre « vibre »."),
         "vcf_cv": ("CV (IN 1) : module la fréquence de coupure "
                    "(0 V = valeur du potard, ±5 V = ±4 octaves)."),
         "vcf_sub2": ("Sous-mode « 2 poles » : filtre classique, lisse, sans "
@@ -453,9 +454,10 @@ TEXT = {
                      "the "
                      "sharper the peak above the cutoff; at maximum the "
                      "filter « rings » (stable - it never self-oscillates)."),
-        "vcf_wobble": ("An internal wobble (0.1 to 2.5 Hz, more pronounced "
-                       "at high resonance) gently modulates the cutoff, so "
-                       "the filter « vibrates » naturally."),
+        "vcf_wobble": ("Pink pot (top-right) Wobl: intensity of the "
+                       "internal wobble (0.1 to 2.5 Hz, faster at high "
+                       "resonance). 0 = no wobble; further right, the "
+                       "filter « vibrates » more."),
         "vcf_cv": ("CV (IN 1): modulates the cutoff frequency "
                    "(0 V = pot value, ±5 V = ±4 octaves)."),
         "vcf_sub2": ("Sub-mode « 2 poles »: classic, smooth filter, no "

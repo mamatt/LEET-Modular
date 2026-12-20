@@ -1,10 +1,11 @@
 # VCF — Voltage Controlled Filter (mode 3)
 
 Filtre passe-bas résonant piloté en tension : le signal audio **IN 0** est
-filtré, la fréquence de coupure est pilotée par le potard **Cutf** (+ wobble),
-la résonance par le potard **Reso**. Implémenté comme un **biquad entier à
-placement de pôles** (RBJ), 100 % math fixe — la puce n'a pas de FPU et l'ancien
-code flottant gelait l'écran.
+filtré, la fréquence de coupure est pilotée par le potard **Cutf** (+ wobble
+dont l'intensité est réglée par le potard **Wobl**), la résonance par le
+potard **Reso**. Implémenté comme un **biquad entier à placement de pôles**
+(RBJ), 100 % math fixe — la puce n'a pas de FPU et l'ancien code flottant
+gelait l'écran.
 
 - Code DSP : `src/modules/module_vcf.cpp` / `.h` (classe `module_vcf`)
 - Appel audio : `src/main.cpp` (case `modeVCF`, fonction `OnTimer`, 44,4 kHz)
@@ -27,7 +28,8 @@ code flottant gelait l'écran.
 | Audio | **IN 0** (`anRaw[0]`, brut) | signal à filtrer, 0 V = 2048 |
 | CV cutoff | **IN 1** (`anRaw[1]`, brut) | module le cutoff : 0 V = valeur du potard, ±5 V = ±4 octaves |
 | Cutoff | potard **Cutf** (`anAvg[4]`) | fréquence de coupure, 8 octaves |
-| Reso | potard **Reso** (`anAvg[3]`) | résonance (Q) + profondeur du wobble |
+| Reso | potard **Reso** (`anAvg[3]`) | résonance (Q) + fréquence du wobble |
+| Wobl | potard **Wobl** (`anAvg[2]`) | intensité du wobble, 0 = aucun |
 | Sortie | **OUT 0 + OUT 1** | identiques (mono dupliqué) |
 
 > Le routage des 3 pots (rose UR / jaune LL / bleu LR) vers `anAvg[2..4]` est
@@ -42,7 +44,7 @@ Le biquad place ses pôles **directement** à `r·e^{±jω₀}` :
 
 ```
 u  = sin(ω₀) / (2Q)                // 0 <= u < 1
-r  = sqrt(1 - u)                   // module du pôle
+r  = 1 - u                         // module du pôle (RBJ, pic ≈ Q)
 a1 = 2·r·cos(ω₀)      a2 = r²       // pôles complexes (sin > 0)
 b0 = (1 - a1 + a2)/4      b1 = 2·b0 // zéros en z = -1
 ```
@@ -71,8 +73,10 @@ Q' = max(0.5, Q / 2)  par section         // 4 pôles (cascade)
 - **8 octaves**, 30 Hz → 7,5 kHz, table de 256 entrées **espaceées en log**
   (l'octave grave est fine, l'aigu est grossier — naturel pour un cutoff).
 - **Wobble** : un LFO **0,1 → 2,5 Hz** (la fréquence croît avec Reso) module le
-  cutoff. La profondeur dépend aussi de Reso (4 → 19 pas de table, soit
-  ~±0,125 → ±0,6 octave). Résultat : Reso élevé = ring + wobble plus marqué.
+  cutoff. La profondeur = `vcfWobDepth[res8]` (4 → 19 pas de table, soit
+  ~±0,125 → ±0,6 octave à fond de Reso) **× potard Wobl** (0 = aucun wobble,
+  100 % = profondeur max). Résultat : Reso élevé = ring + wobble plus
+  rapide ; le potard Wobl règle l'intensité.
 - **CV** (`IN 1`) : le cutoff effectif = `potard + (CV − 2048) >> 4`, borné à
   0…4095. **0 V** = valeur du potard, **+5 V** = +4 octaves, **−5 V** = −4
   octaves (1 V = 1 octave, `>> 4` car 4096 pas de potard = 8 octaves).
@@ -106,17 +110,21 @@ entrées/sorties  : 12 bits (2048 = 0 V)
   - 2 pôles : état interne max ~280 k → marge ×7700 sur int32.
   - 4 pôles : état interne max ~18 M → marge ×120 sur int32.
   - Aucun débordement trouvé.
-- **Clip sortie** : `vcfOut12` clamp l'état Q15 sur ±2048 (1 bit de garde)
-  avant le DAC.
+- **Clip sortie** : `vcfOut12` clamp la sortie sur **±960 LSB**
+  (1088..3008, le plafond de la chaîne, comme tous les autres modules) avant
+  le DAC. L'ancien clamp ±2047 (rail DAC, ±10,7 V) surchargeait l'étage
+  d'entrée du module suivant dès Reso > moitié avec un signal ±5 V (pic de
+  gain ≈ Q ≈ 8×) : saturation mesurée, sortie plate à 0/4095.
 
 ## Formule complète (1 échantillon, 2 pôles)
 
 ```
 in15  = (sample - 2048) << 3                    // Q15, 1 bit de garde
-idx   = wobble( cutoff>>4, res8 )               // + clamp 0..255
-      // idx : index de la table de cutoff (modulé par le LFO)
+idx   = wobble( cutoff>>4, res8, wobl8 )        // + clamp 0..255
+      // idx : index de la table de cutoff (modulé par le LFO,
+      //       profondeur × potard Wobl)
 u     = (sinW0[idx] × inv2Q2[res8]) >> 23
-r     = sqrtTab[ u >> 14 ]                       // = sqrt(1 - u), Q23
+r     = 2^23 - u                                // = 1 - u, Q23
 a1    = (r × (cosW0[idx] << 1)) >> 23            // 2 r cos
 a2    = (r × r) >> 23                            // r²
 b0    = (2^23 - a1 + a2) >> 2                    // (1 - a1 + a2)/4
@@ -125,7 +133,7 @@ x     = in15 >> 1
 y     = (b0·x >> 23) + d1
 d1    = (b1·x >> 23) + (a1·y >> 23) + d2
 d2    = (b0·x >> 23) - (a2·y >> 23)
-out   = clamp(y >> 2, -2048, 2047) + 2048
+out   = clamp(y >> 2, -960, 960) + 2048          // plafond chaîne 1088..3008
 ```
 
 Le 4 pôles cascade la même section deux fois (deux jeux d'états `d1,d2` /
@@ -135,7 +143,8 @@ Le 4 pôles cascade la même section deux fois (deux jeux d'états `d1,d2` /
 
 - Logo VCF en haut, couleur `#61ff79`.
 - Ligne sous-menu : `2 poles` / `4 poles moog` / `test`.
-- Étiquettes des pots (bas d'écran) : `Cutf`, `Reso` (+ une case vide).
+- Étiquettes des pots (bas d'écran) : `Wobl` (rose UR), `Cutf` (jaune LL),
+  `Reso` (bleu LR).
 - Oscilloscope : canal 0 = IN 0, canal 1 = sortie VCF.
 
 ## Connaissances
@@ -154,9 +163,10 @@ Le 4 pôles cascade la même section deux fois (deux jeux d'états `d1,d2` /
    sur les 8 bits hauts du potard 12 bits (256 entrées). Résolution de résonance
    volontairement grossière (lisse le bruit du potard).
 
-4. **Wobble pas encore validé à l'oreille** : la profondeur (4 → 19 pas) est un
-   choix musical, pas mesurée. À ajuster via `vcf_wobdepth.inc` (une table)
-   si le wobble est trop/moins présent.
+4. **Wobble réglable** : la profondeur (4 → 19 pas de `vcf_wobdepth.inc` ×
+   potard Wobl) a été jugée « trop prononcée » à fond de Reso → le potard
+   rose (Wobl, `anAvg[2]`) règle l'intensité de 0 à 100 %. La forme de la
+   table reste un choix musical (`vcf_wobdepth.inc`).
 
 5. **Sous-modes persistés** : la valeur `Menu.subMode` sauvegardée (quand la
    persistance sera remise) doit rester < `vcfSubMenuMax` (3) ; un ancien
@@ -170,8 +180,12 @@ Le 4 pôles cascade la même section deux fois (deux jeux d'états `d1,d2` /
 - **Résonance** : Reso à fond, cutoff fixé → pic ≈ 18 dB (2 pôles) / ~24 dB
   (4 pôles) qui ring puis décroît (stabilité : il ne doit **pas** s'auto-
   osciller indéfiniment).
-- **Wobble** : Reso élevé, cutoff médian → le cutoff doit « onduleer » lentement
+- **Wobble** : Wobl = 0 → aucun wobble (cutoff pile à la valeur du potard) ;
+  Wobl max + Reso élevé, cutoff médian → le cutoff doit « onduleer »
   (0,1 → 2,5 Hz).
+- **Plafond de sortie** : Reso max + signal fort (VCO ±5 V, cutoff sur le
+  signal) → la sortie doit rester dans 1088..3008 (le pic résonant clippe au
+  plafond de la chaîne), **jamais** au rail DAC 0/4095 (±10,7 V).
 - **Drive Moog** : 4 pôles, Reso élevé, IN 0 = carré → « grunt » accentué sur
   les attaques, absent en régime permanent.
 - **Écran** : le mode VCF doit se dessiner sans freeze (LED verte qui clignote
@@ -179,10 +193,9 @@ Le 4 pôles cascade la même section deux fois (deux jeux d'états `d1,d2` /
 
 ## Améliorations à prévoir (suite)
 
-- **Clip sortie doux** : `vcfOut12` clippe dur à ±2048. Si le overdrive (Reso
-  max + signal fort) est trop agressif, ajouter un genou doux (soft-clip).
-- **Wobble** : valider à l'oreille la profondeur, et éventuellement une
-  profondeur/CV dédiée.
-- **CV sur cutoff** : fait (`IN 1`, ±5 V = ±4 octaves). À prévoir : un lissage
-  du CV (actuellement `anRaw[1]` brut, sensible au bruit du câble) et une
-  sensibilité réglable.
+- **Clip sortie doux** : `vcfOut12` clippe dur au plafond de la chaîne
+  (±960 LSB). Si l'overdrive (Reso max + signal fort) est trop agressif,
+  ajouter un genou doux (soft-clip) à la place du clip dur.
+- **CV sur cutoff** : fait (`IN 1`, ±5 V = ±4 octaves) + lissé (one-pole
+  tau = 256, tue le jitter du jack flottant). À prévoir : une sensibilité
+  réglable.

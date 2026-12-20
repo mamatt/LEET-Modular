@@ -310,20 +310,20 @@ void OnTimer()
        // CV 1 (IN 1) modulates the cutoff (smoothed in the VCF module)
        switch(Menu.subMode) {
         case mode_4_pole_moog:                                              // VCF (Voltage Controled Filter)
-          tmp = vcf.r4pole1(ADC.anRaw[0], ADC.anAvg[4], ADC.anAvg[3], ADC.anRaw[1]); // sample, cutoff, resonance, cv
+          tmp = vcf.r4pole1(ADC.anRaw[0], ADC.anAvg[4], ADC.anAvg[3], ADC.anRaw[1], ADC.anAvg[2]); // sample, cutoff, resonance, cv, wobble
           DACS.dac_out(tmp, tmp);                                      // output level on DAC0 & DAC1
           addScope(ADC.anRaw[0], tmp, vcf.phaseTrig);                  // store levels in scope buffer
           break;
 
         case mode_2_pole:                                           // VCF (Voltage Controled Filter)
-          tmp = vcf.r2pole1(ADC.anRaw[0], ADC.anAvg[4], ADC.anAvg[3], ADC.anRaw[1]); // sample, cutoff, resonance, cv
+          tmp = vcf.r2pole1(ADC.anRaw[0], ADC.anAvg[4], ADC.anAvg[3], ADC.anRaw[1], ADC.anAvg[2]); // sample, cutoff, resonance, cv, wobble
           DACS.dac_out(tmp, tmp);                                      // output level on DAC0 & DAC1
           addScope(ADC.anRaw[0], tmp, vcf.phaseTrig);                  // store levels in scope buffer
           break;
 
 
         case mode_test:                                             // VCF (Voltage Controled Filter)
-          tmp = vcf.test(ADC.anRaw[0], ADC.anAvg[4], ADC.anAvg[3], ADC.anRaw[1]); // sample, cutoff, resonance, cv
+          tmp = vcf.test(ADC.anRaw[0], ADC.anAvg[4], ADC.anAvg[3], ADC.anRaw[1], ADC.anAvg[2]); // sample, cutoff, resonance, cv, wobble
           DACS.dac_out(tmp, tmp);                                   // output level on DAC0 & DAC1
           addScope(ADC.anRaw[0], tmp, vcf.phaseTrig);               // store levels in scope buffer
           break;
