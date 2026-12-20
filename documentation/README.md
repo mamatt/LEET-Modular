@@ -95,9 +95,9 @@ logiciellement sans toucher au hardware.
 | ![](../firmware/tools/in-lfo.png) | 4 | LFO — basses fréquences (10 sous-modes : sine/square/saw/triangle FM, duty, morph, 3x, sync, clock, random) | [modules/lfo.md](modules/lfo.md) |
 | ![](../firmware/tools/in-env.png) | 5 | Env — enveloppe AD(S)R (gate + A/D/R linéaires, sustain fixe, OUT 1 = env × CV) | [modules/env.md](modules/env.md) |
 | ![](../firmware/tools/in-dly.png) | 6 | Delay — écho / répétition | [modules/delay.md](modules/delay.md) |
-| ![](../firmware/tools/in-rnd.png) | 7 | Noise — générateur de bruit blanc (gate + assombrissement CV) | [modules/noise.md](modules/noise.md) |
-| ![](../firmware/tools/in-phs.png) | 8 | Phaser — all-pass balayé (8 stades, notch mobile, sweep LFO interne) | [modules/phaser.md](modules/phaser.md) |
-| ![](../firmware/tools/in-ch.png) | 9 | Chorus — 4 voix stéréo sur DDL partagée (LFO sinus, L/R antiphase) | [modules/chorus.md](modules/chorus.md) |
+| ![](../firmware/tools/in-phs.png) | 7 | Phaser — all-pass balayé (4 stades biquad, notch mobile, sweep LFO interne) | [modules/phaser.md](modules/phaser.md) |
+| ![](../firmware/tools/in-ch.png) | 8 | Chorus — 4 voix stéréo sur DDL partagée (LFO sinus, L/R antiphase) | [modules/chorus.md](modules/chorus.md) |
+| ![](../firmware/tools/in-rnd.png) | 9 | Noise — générateur de bruit blanc (gate + assombrissement CV) | [modules/noise.md](modules/noise.md) |
 
 ## Configuration persistante (flash)
 

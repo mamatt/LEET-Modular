@@ -1,0 +1,27 @@
+# Flotte — cartes LEET-Modular
+
+Référence physique des cartes : numéro ↔ **couleur de la façade**, pour les
+reconnaître une fois montées dans le rack.
+
+## Couleurs des façades
+
+| Carte | Couleur façade | Carte | Couleur façade |
+|-------|----------------|-------|----------------|
+| 1 | rose | 6 | vert pomme |
+| 2 | noir | 7 | rose saumon |
+| 3 | blanc | 8 | bleu |
+| 4 | verte | 9 | gris |
+| 5 | rouge | 10 | jaune |
+
+> À mettre à jour au fil de la campagne : firmware flashé, état (validée /
+> suspecte), position dans le rack, trim-pots.
+
+## Statut (campaign MT.1.4.x, 20/12)
+
+- **HEAD final** : `bed8716` (MT.1.4.6).
+- Carte #6 (vert pomme) : **MT.1.4.6** — carte de test, phaser + Delay + pots
+  validés au banc.
+- Cartes #5 (rouge) / #7 (rose saumon) : MT.1.4.3 (à re-flasher au HEAD final).
+- Flash de flotte C1..C6 à faire **une seule fois** au HEAD final, puis
+  trim-pots par carte (`modules/calibration.md`) → `in rms` → rapport PDF par
+  carte. **C5 (rouge) reste le plus suspect.**
