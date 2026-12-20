@@ -225,30 +225,28 @@ les LFO. Cas de conception conservés : LFO duty et VCO pw centrés sur 50 %
 - **VCA** : lissage anti-click du gain, gain Q14, potards Gain/Offt
   fonctionnels, dither.
 - **Noise** : fix clip DAC, CV d'assombrissement (IN 1).
+- **Phaser** (mode 8) et **Chorus** (mode 9) : deux nouveaux modules —
+  Cal repositionné toujours en dernier.
+- **VCO** : cœur 100 % fixed-point (phase Q16, LUT uint32).
+- **VCF** : placement de pôles linéaire (RBJ), lissage CV 1-pôle.
+- **Delay** : topologie 303/606 (line + feedback, echo LP dans la boucle).
+- **DAC** : déclenchement matériel par TIMER6 TRGO (fini le trigger software).
 - **Mode principal persisté au boot** (auto-save flash, remplacé par la
   sauvegarde manuelle en MT.1.0.0).
 
 ### Améliorations / corrections
 
-- **Affichage** : barres de valeur, VCA Offt → jaune, Env dans le cadre.
+- **Affichage** : barres de valeur, VCA Offt → jaune, Env dans le cadre,
+  labels IN 0 / IN 1 sémantiques par mode.
 - **Build** : reproductible (SDK/toolchain localisés), `platformio.ini`
   nettoyé (env commun + `build_src_filter`).
 - **Docs** : user guide FR/EN (PDF avec faceplate rendue), documentation
   par module (`documentation/modules/`).
+- **Outils** : `tools/flash_rack.py` — flash en chaîne d'un rack de cartes
+  en DFU.
 
 ## VK.0.9.0 — version originale *(tag `VK.0.9.0`, `7ec0bc3`)*
 
 - Firmware d'origine de Johan von Konow (import 2022, dernier commit
   `7ec0bc3` avant tout modification locale) : VCO, VCF, VCA, LFO, Env,
   Delay, Noise + calibration.
-
-## En développement *(branche `modules`, non inclus dans MT.1.0.0)*
-
-- **Phaser** (mode 8, all-pass 8 stades balayé) et **Chorus** (mode 9,
-  4 voix stéréo) — Cal repositionné toujours en dernier (mode 10).
-- **VCO** : cœur 100 % fixed-point (phase Q16, LUT uint32).
-- **VCF** : placement de pôles linéaire (RBJ), lissage CV 1-pôle.
-- **Delay v3** : topologie 303/606 (line + feedback, echo LP dans la boucle).
-- **DAC** : déclenchement matériel par TIMER6 TRGO (fini le trigger software).
-- Affichage : labels IN 0 / IN 1 sémantiques par mode.
-- `tools/flash_rack.py` : flash en chaîne d'un rack de cartes en DFU.
