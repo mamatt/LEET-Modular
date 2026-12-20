@@ -136,7 +136,12 @@ static inline int32_t vcfIn15(uint16_t sample)
 // otherwise wobble the cutoff at audio rate (audible hiss).
 static inline uint16_t vcfCutoff(module_vcf *m, uint16_t cutoff, uint16_t cv)
 {
-    int32_t cvT = ((int32_t)cv - 2048) >> 4;                    // +-4 octaves
+    // +-5 V = +-4 octaves. The cutoff table spans 8 octaves over 256 log
+    // steps (32 steps/octave); the CV must move +-128 steps = +-2048 in the
+    // 0..4095 cf domain to cover +-4 octaves. (An old >> 4 shrank the CV to
+    // +-128 = +-0.25 octave, so a manual CV pot barely moved the cutoff -
+    // "peu d'influence" at the bench.)
+    int32_t cvT = (int32_t)cv - 2048;                           // +-4 octaves
     int32_t dlt = cvT - m->cvSm;
     m->cvSm += (dlt >> 8) + (dlt > 0) - (dlt < 0);
     int32_t cf = (int32_t)cutoff + m->cvSm;

@@ -721,6 +721,20 @@ Build clean : RAM 53,7 % / Flash 39,5 %. Version bump **MT.1.4.3**.
 À valider au banc : les 3 potards du Delay (Leng/Mix) et du Noise (Levl)
 tournent dans le sens attendu (horaire = plus/plus long/plus fort).
 
+## MT.1.4.3 (suite) : VCF — plage du CV cutoff (20/12)
+
+Validation banc MT.1.4.2 : VCA **validé** (clean). VCF clean **MAIS** le CV
+manuel sur IN 1 « n'a pas beaucoup d'influence ». Cause : dans
+`vcfCutoff()`, le CV était réduit par `>> 4` → ±5 V ne déplaçait le cutoff
+que de **±0,25 octave** (±128 LSB sur la plage 0..4095) au lieu des **±4
+octaves** documentés (±2048). Un potard CV manuel (0..5 V) ne faisait donc
+qu'un tout petit mouvement. Fix : `cvT = cv - 2048` (sans le `>> 4`).
+Sim bit-exact : ±5 V → ±4 octaves (−4.00 / 0 / +3.97), un potard manuel
+0..5 V balaye −4..0 octave, smoothing converge en ~19 ms sans débordement.
+
+Build clean : RAM 53,7 % / Flash 39,5 %. Version reste **MT.1.4.3**.
+À valider au banc : CV manuel sur IN 1 du VCF → balayage net du cutoff.
+
 ## Prochaines étapes
 
 1. **Flasher MT.1.4.1** sur la flotte (C1..C6) — vérifier le boot

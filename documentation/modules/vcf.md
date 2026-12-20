@@ -77,9 +77,9 @@ Q' = max(0.5, Q / 2)  par section         // 4 pôles (cascade)
   ~±0,125 → ±0,6 octave à fond de Reso) **× potard Wobl** (0 = aucun wobble,
   100 % = profondeur max). Résultat : Reso élevé = ring + wobble plus
   rapide ; le potard Wobl règle l'intensité.
-- **CV** (`IN 1`) : le cutoff effectif = `potard + (CV − 2048) >> 4`, borné à
+- **CV** (`IN 1`) : le cutoff effectif = `potard + (CV − 2048)`, borné à
   0…4095. **0 V** = valeur du potard, **+5 V** = +4 octaves, **−5 V** = −4
-  octaves (1 V = 1 octave, `>> 4` car 4096 pas de potard = 8 octaves).
+  octaves (le CV de ±2048 couvre ±128 pas de table = ±4 octaves sur la plage de 8). *Bug MT.1.4.x* : un `>> 4` résiduel réduisait le CV à ±128 = ±0,25 octave, donc un potard CV manuel à peine perceptible — corrigé MT.1.4.3.
 
 ### Drive Moog (4 pôles seulement)
 

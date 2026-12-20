@@ -43,6 +43,9 @@ autres modules. Aucun changement DSP, juste la position du potard.
 - [ ] **Noise** : le potard **Levl** (LR bleu) = niveau → horaire = plus fort.
 - [ ] Cross-check cohérence : sur Chorus, Phaser, VCO, LFO, VCA, Noise, Delay
   → le potard « niveau/mix » est bien le **même potard physique (LR bleu)**.
+- [ ] **VCF** : un **CV manuel** sur IN 1 → le cutoff balaye **nettement**
+  (±5 V = ±4 octaves). Avant MT.1.4.3 le CV ne déplaçait que ±0,25 octave
+  (« peu d'influence »).
 
 ## 0. Flash de la carte de test
 
