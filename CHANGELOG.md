@@ -22,9 +22,19 @@ du hardware (`HW: 1.0` = PCB rev1, `pcb_version 1`).
   moins de « whoosh ». Le banc préférait déjà les notches **larges** de 4
   stades (MT.1.4.3 « mieux » que 8) : retour à **4 stades biquad** (3 notches
   larges). Sim bit-exact : le swing du niveau d'un saw passe de 166 à 242 LSB.
-- **Phaser Rate sans effet** : la plage du potard Rate était 0..~3,4 Hz
-  (`rate*6>>12`) — trop étroite pour être perçue. Élargie à **0..~8 Hz**
-  (`rate*6>>11`) : de quasi-statique à wobble rapide, l'effet est clair.
+- **Phaser Rate sans effet (bug d'échelle 65 536×)** : la phase du sweep `ph`
+  est un `uint32_t` qui wrap à **2³²**, et un cycle complet du triangle
+  (montée + descente) fait **2³² pas**. L'ancien step (`rate*6>>12` = 0..6,
+  puis `1 + rate*11>>12` = 1..12) donnait un sweep qui tournait **une fois
+  toutes les 22 à 226 h** — quasi statique. Au banc : « Rate ne fait rien »,
+  et seul le potard Depth semblait bouger le notch (en réalité il déplaçait un
+  notch **statique**). Corrigé : `step = rate*189` → **0..~8 Hz** réels
+  (~96 734 pas/Hz, comme le Chorus `rate*141` → 0..5,9 Hz).
+- **Mode Noise (rnd) déplacé juste avant Cal** : l'ordre des modes passe de
+  `… Delay, Noise, Phaser, Chorus, Cal` à `… Delay, **Phaser, Chorus, Noise**,
+  Cal` — le Noise (générateur) n'est plus entre Phaser/Delay/Chorus, on ne
+  tombe plus dessus en naviguant. Renuméro `modes.h` : Phaser 7, Chorus 8,
+  Noise 9, Cal 10 (inchangé).
 
 ## MT.1.4.5 — CV unipolaires + Delay Leng + Delay plus sombre *(main, validée banc #6 : Leng OK)*
 

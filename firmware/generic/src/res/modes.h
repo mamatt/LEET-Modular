@@ -6,9 +6,9 @@
 #define modeLFO 4
 #define modeEnv 5
 #define modeDelay 6
-#define modeNoise 7
-#define modePhaser 8
-#define modeChorus 9
+#define modePhaser 7
+#define modeChorus 8
+#define modeNoise 9
 #define modeCalibrate 10  // always last: it is a setup mode
 #define maxMode 10
 

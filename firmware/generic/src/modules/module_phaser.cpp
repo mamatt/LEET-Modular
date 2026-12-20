@@ -36,8 +36,9 @@
           |H| = 1 exactly (the numerator is the palindrome of the
           denominator) -> always stable; pole radius 0.9 -> the transient
           decayed in ~6 samples.
-      - the sweep is a triangle from a Q16 phase (step from the Rate pot);
-        it moves theta between 0.03 and 0.55 rad (the notch band), the width
+      - the sweep is a triangle from a 32-bit phase (p = ph>>16, one full
+        triangle cycle = 2^32 steps of ph); step = rate*189 -> 0..~8 Hz.
+        It moves theta between 0.03 and 0.55 rad (the notch band), the width
         scaled by the Depth pot. depth 0 -> theta constant -> static notch.
         The 256-entry table maps the sweep position (centered on 128) to
         C2RC = 2*r*cos(theta)*4096 for theta in 0.03..0.55 rad.
@@ -93,8 +94,14 @@ static const int16_t phaserC2rc[256] = {
 uint16_t module_phaser::process(uint16_t in0, uint16_t rate, uint16_t depth, uint16_t mix, uint16_t in1)
 {
     // ---- internal sweep LFO (triangle 0..4095) ----
-    uint32_t stepQ16 = ((uint32_t)rate * 6) >> 11;   // 0..12 -> 0..~8 Hz
-    ph += stepQ16;
+    // ph is a 32-bit phase (wraps at 2^32); p = ph>>16 is the 16-bit
+    // triangle phase, so ONE full triangle cycle (up + down) = 2^32 steps
+    // of ph. The step must therefore be ~2^32/44400 = 96734 per Hz, NOT a
+    // small Q16 step (the old 'rate*6>>12' = 0..6 gave a sweep period of
+    // HOURS - "le rate ne fait rien" at the bench: the notch was static and
+    // only the Depth pot moved it). step = rate*189 -> 0..~8 Hz, CW = faster,
+    // rate 0 = static notch.
+    ph += (uint32_t)rate * 189;
     uint16_t p = ph >> 16;
     uint16_t tri12 = (p < 32768) ? (p >> 3) : ((65535 - p) >> 3);
 

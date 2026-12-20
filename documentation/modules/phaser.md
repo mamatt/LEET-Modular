@@ -1,4 +1,4 @@
-# Phaser — all-pass balayé (mode 8)
+# Phaser — all-pass balayé (mode 7)
 
 Effet de modulation de phase sur le signal audio **IN 0** : un réseau de
 **4 all-pass du 2ᵉ ordre (biquad) en cascade** dont la fréquence de résonance
@@ -13,8 +13,10 @@ soft-float), dans l'esprit du module Delay.
 - Sous-modes : aucun (1 seul, `mode_Phaser`)
 - Logo : `in-phs.png` (double-sine déphasée + « PHS » Verdana Bold Italic)
 
-> **Ordre des modes** : le Phaser est le mode **8** ; **Cal reste le dernier
-> (mode 9)** car c'est un mode de setup (`res/modes.h`).
+> **Ordre des modes** (MT.1.4.6) : le Phaser est le mode **7** ; la suite est
+> `… Delay(6), Phaser(7), Chorus(8), Noise(9), Cal(10)`. Le Noise (rnd) a été
+> déplacé juste avant Cal pour ne plus tomber dessus en naviguant entre
+> Phaser/Delay/Chorus (`res/modes.h`).
 
 ## Connexions
 
@@ -86,10 +88,14 @@ C2RC = phaserC2rc[idx]                      // = 2·r·cos(θ)·4096
   sur `C2RC = 2·r·cos(θ)·4096` pour `θ` dans 0,03..0,55 rad.
 - **Depth = 0** → `off = 0` → `θ` constant → notch **statique** (bypassable
   avec Mix = 0). **Depth max** → sweep complet 0,03..0,55 rad.
-- Le triangle vient d'une **phase Q16** (`ph`, wrap à 2³²) :
-  `step = rate × 6 >> 11` → **0..~8 Hz** sur le potard Rate (plage élargie
-  MT.1.4.6 : le Rate a désormais un effet clair, de quasi-statique à wobble
-  rapide).
+- Le triangle vient d'une **phase 32 bits** (`ph`, wrap à 2³² ; `p = ph>>16`,
+  un cycle complet du triangle = **2³² pas** de `ph`). Le step doit donc être
+  ~96 734 par Hz :
+  `step = rate × 189` → **0..~8 Hz** sur le potard Rate (CW = plus rapide,
+  rate 0 = notch statique). *Bug corrigé MT.1.4.6* : l'ancien step
+  (`rate×6>>12` puis `1 + rate×11>>12`) était **65 536× trop petit** → le
+  sweep tournait une fois toutes les 22 à 226 h (« Rate ne fait rien » ; seul
+  Depth semblait bouger le notch, en réalité il déplaçait un notch statique).
 
 ### Position du notch
 
@@ -136,7 +142,7 @@ sortie = clamp( sec + (mouillé × mix >> 12), 1088, 3008 )
 signal    : 12 bits (2048 = 0 V), calcul centré sur 0 (int32)
 all-pass  : 4 stades biquad, r = 0,9, θ balayé 0,03..0,55 rad
 coeff     : CR2 = 3318 (const), C2RC = 6285..7369 (tableau 256 entrées)
-LFO       : triangle, phase Q16, 0..~8 Hz
+LFO       : triangle, phase 32 bits, step = rate × 189, 0..~8 Hz
 mix       : sec + (wet × Mix >> 12), clampée 1088..3008 (plafond chaîne)
 ```
 
@@ -150,7 +156,7 @@ mix       : sec + (wet × Mix >> 12), clampée 1088..3008 (plafond chaîne)
 ## Formule complète (1 échantillon)
 
 ```
-step   = rate × 6 >> 11
+step   = rate × 189                 # 0..~8 Hz (CW = plus rapide)
 ph    += step ;  p = ph >> 16
 tri12  = (p < 32768) ? p >> 3 : (65535 − p) >> 3        // 0..4095
 cvT    = in1 − 2048 ;  si |cvT| < 64 : cvT = 0          // deadzone ±0,33 V
