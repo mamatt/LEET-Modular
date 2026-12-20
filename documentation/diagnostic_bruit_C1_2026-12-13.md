@@ -650,10 +650,23 @@ de `sqrtTab`, lissage CV déjà fait), guide FR/EN (potard Wobl) + PDFs.
 (sortie bornée, le « ring » clippe au niveau standard), Wobl à 0 = wobble
 éteint, Wobl à fond = comportement d'avant.
 
+## Check-list banc + bump MT.1.4.1 (19/12)
+
+Les 5 commits VCO/VCF/bruit ne bumpaient pas la version → après flash la
+carte affichait `MT.1.4.0` comme avant, impossible de vérifier le flash au
+boot. **Bump en MT.1.4.1** (`3c8f4e3`) pour que le flash de flotte soit
+vérifiable à l'écran.
+
+Check-list de validation au banc (carte de test **avant** le flash de
+flotte) : **`documentation/checklist_banc_MT.1.4.1.md`** — bruit
+chorus/delay/phaser (IN 1 débranché), VCO (FM/PWM/3x/fold), VCF
+(saturation + potard Wobl), VCA (Sens), scope, régression, puis la
+procédure de flash de flotte carte par carte.
+
 ## Prochaines étapes
 
-1. **Flushe MT.1.4.0** sur la flotte (C1..C6) — vérifier le boot
-   (`FW: MT.1.4.0`) et le mode Cal (11 sous-modes, plus de pot cal / self-cal).
+1. **Flasher MT.1.4.1** sur la flotte (C1..C6) — vérifier le boot
+   (`FW: MT.1.4.1`) et le mode Cal (11 sous-modes, plus de pot cal / self-cal).
 2. **Réglage trimpots** carte par carte selon
    `documentation/modules/calibration.md` (sorties au multimètre, entrées en
    superposant les triangles), validation `in rms` (DC ≤ ±30 mV, rms < 20 mV).

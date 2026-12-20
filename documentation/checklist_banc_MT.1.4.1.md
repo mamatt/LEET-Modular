@@ -1,0 +1,174 @@
+# Check-list banc — MT.1.4.1 (carte de test, avant flash de flotte)
+
+> Objectif : valider **tout ce qui n'a jamais été testé au banc** (5 commits)
+> sur **une seule carte** (la carte de test, actuellement en MT.1.4.0 /
+> `88ec237`), pour que la flotte soit flashée **une seule fois** au HEAD final.
+>
+> Rappels : 2048 LSB = 0 V, 192 LSB/V, 0 dBFS = 1920 LSB = 10 V crête.
+> Sortie des modules de la chaîne : bornée 1088..3008 (±5 V).
+> Mapping OUT (vérifié C2) : jack faceplate « OUT 0 » (jack 7) = DAC1,
+> « OUT 1 » (jack 8) = DAC0.
+>
+> Cocher `[x]` au fil. Un point KO → arrêt, remontée, correction, re-flash
+> de la carte de test, re-validation depuis ce point.
+
+## 0. Flash de la carte de test
+
+- [ ] Carte en DFU (USB + bouton), `pio run -t upload` depuis `firmware/generic/`
+- [ ] Boot : l'écran d'accueil affiche **`FW: MT.1.4.1`** (et `HW: 1.0`)
+  - si `MT.1.4.0` → le flash n'a pas pris, recommencer le DFU
+- [ ] Boot normal, menu navigable, pas de gel écran
+
+## 1. Bruit — Chorus / Delay / Phaser (priorité, `c349c69`)
+
+C'est le fix bruit principal. Méthode : signal 1 kHz ~1 V sur IN 0, **IN 1
+débranché** (jack flottant = le cas qui faisait du bruit), écouter + scope.
+
+### Chorus
+- [ ] **IN 1 débranché** : chorus stable, **pas de warble** lent (déviation de
+  largeur qui oscille). Avant : warble audible (bandes latérales -12 dB,
+  c'est le « bcp de bruit » signalé). Après : -31,8 dB.
+- [ ] **LFO sur IN 1** (mode LFO → IN 1 du chorus) : la modulation de largeur
+  **fonctionne toujours** (pas de régression du lissage)
+- [ ] Shimmer **plus large et plus riche** que l'ancien : les 4 voix étaient
+  en fait en phase 0 (bug ¼ de cycle) → l'ancien son était une seule copie
+  décalée. Le nouveau doit sonner visiblement plus « chorale ».
+
+### Delay
+- [ ] **IN 1 débranché** : la traînée (tails) **ne warble pas** (le temps de
+  délai ne « flotte » plus). Avant : -4,3 dB de bandes latérales.
+- [ ] CV/LFO sur IN 1 : le temps de délai reste modulable.
+
+### Phaser
+- [ ] **IN 1 débranché** : pas de variation lente de profondeur (depth
+  stable).
+- [ ] CV/LFO sur IN 1 : modulation conservée.
+
+### Mesure (optionnel mais recommandé)
+- [ ] `capture_noise.py` (venv `.venv-audio`) : silence, IN 1 shorté
+  tip↔ring → fond de bruit dans la plage « sain » **4–15 mV rms**
+  (cf. `documentation/diagnostic_bruit_C1_2026-12-13.md`)
+
+## 2. VCO (`d6683c1`)
+
+À l'oreille + scope. Signal VCO seul sur OUT, IN 1 piloté à 0 V puis ±5 V.
+
+### FM (IN 1 = index) — sous-modes *_fm seulement
+- [ ] IN 1 = **0 V** (Levl n'importe quoi) : son **identique** à la forme
+  de base (sine/square/saw), aucune FM. C'est le cas « pas de modulation ».
+- [ ] IN 1 = +5 V, Levl max : FM max (index ~3840, ×~1,9 le step) → timbre
+  métallique/métal, pas une modulation de volume
+- [ ] IN 1 négatif : index nul → retour à la forme de base
+- [ ] Pas de drift de fréquence, pas d'instabilité (modulateur 1:1 en phase)
+- [ ] **Ne pas tester la FM sur les sous-modes non-_fm** (sine/square/saw/
+  triangle simples) : là IN 1 = **AM** (0..100 %), pas de FM. Ce n'est pas
+  un bug, c'est le design (12 sous-modes, la FM est un sous-mode dédié).
+
+### PWM (IN 1 = largeur, sous-mode square pw) — Levl max
+- [ ] IN 1 = **0 V** : carré **50 %** (vérifiable scope : demi-période)
+- [ ] IN 1 = +5 V : ~100 % (quasi plein, jamais 100 % absolu → pas de DC)
+- [ ] IN 1 = −5 V : ~0 % (quasi vide, jamais 0 % absolu)
+- [ ] Levl = 0 : retour au 50 % fixe (l'échelle ±100 % est fermée)
+
+### 3x unison (musical) — sous-modes square 3x / saw 3x
+- [ ] IN 1 = **0 V** : les 3 oscillateurs **à l'unisson** (pas de dérive),
+  son net
+- [ ] IN 1 = +5 V, Levl max : accord épais **±25 cents**, **toujours devant**
+  le fondamental (jamais un oscillateur extérieur qui « recule » — c'était le
+  bug : l'ancien détune absolu faisait tourner les oscillateurs en reverse à
+  basse fréquence)
+- [ ] Même caractère à **65 Hz et à 440 Hz** (le détune est en cents,
+  fraction du step → indépendant de la fréquence)
+- [ ] IN 1 négatif : retour à l'unison (dist = 0)
+
+### Saw fold (remplace le tri 3x)
+- [ ] Menu : 12 entrées, « saw 3x » (fold) **à la place** de « tri 3x »
+- [ ] IN 1 = 0 V : scie normale (fold ×1)
+- [ ] IN 1 = +5 V : fold ×8 → scie très dense, timbre sombre/rich
+
+### Menu
+- [ ] 12 sous-modes, navigation OK, logos/couleurs corrects
+
+## 3. VCF (`06932a0`)
+
+Chaîne : VCO fort (±5 V) → VCF. Scope sur OUT.
+
+### Saturation (le point que tu avais entendu)
+- [ ] **Reso max, cutoff sur le signal** (le VCO passe bien) : le « ring »
+  est présent mais la sortie **ne clippe plus au rail DAC**
+  - scope : sortie bornée **1088..3008**, jamais à 0/4095
+  - avant : sortie plate à 0/4095 (±10,7 V), surcharge de l'étage suivant
+- [ ] **Reso faible** : niveau **inchangé** vs avant (cas sans boost
+  bit-identique — comparer à l'oreille avec l'ancienne carte de test si dispo)
+- [ ] Module en aval (VCA) : ne « crunch » plus (l'entrée VCA est conçue ±5 V)
+
+### Potard Wobl (nouveau, rose UR)
+- [ ] **Wobl = 0** : **aucun wobble**, cutoff parfaitement stable
+  (scope : pas d'ondulation de la coupure)
+- [ ] **Wobl = 100 %** : wobble max = comportement d'avant (±0,56 octave à
+  2,5 Hz à fond de Reso) — « le trop prononcé » que tu avais signalé
+- [ ] **Wobl = 50 %** : wobble environ moitié
+- [ ] Étiquette « Wobl » affichée sur le potard rose à l'écran
+- [ ] Wobl 0 + Reso élevé : le ring reste (seul le wobble est coupé)
+
+### Sous-modes
+- [ ] 2 pôles et 4 pôles moog : le ring est propre, pas d'auto-oscillation
+  (Reso max = ring stable)
+- [ ] test : passage brut OK
+
+## 4. VCA (`88ec237` + `5ca5fdc`)
+
+### Sens = seuil de déclenchement CV (genou doux)
+- [ ] CV IN 1 = **0 V** : VCA **fermé** (pas de fuite de signal — c'était le
+  bruit de fuite signalé)
+- [ ] CV = +5 V : VCA **ouvert à fond**
+- [ ] **Genou doux** : la montée autour de 0 V est progressive, pas de coupure
+  dure de la fin de release (écouter la release d'un Env → VCA : la queue est
+  complète, pas « coupée »)
+- [ ] Potard Sens tourne : le seuil de déclenchement se déplace (±~1,3 V)
+
+### Gain / anti-click
+- [ ] Gain (potard) : 0 = silencieux, 100 % = unit gain
+- [ ] Pas de click sur un gate d'Env (le gain est lissé τ=256)
+
+## 5. Scope (`37246a5`)
+
+- [ ] Canal 0 (entrée) tracé **vert** (correspond à la couleur d'entrée)
+- [ ] Canal 1 (sortie) : couleur inchangée
+- [ ] Affichage correct sur les 2 canaux
+
+## 6. Régression générale
+
+- [ ] **Tous les modes** passent sans gel écran (VCO/VCF/VCA/LFO/Env/Delay/
+  Noise/Cal)
+- [ ] **LFO** : tous les sous-modes (sine/square/saw/tri/fm/duty/morph/3x/
+  sync/clock/random) OK
+- [ ] **Cal** : 11 sous-modes, écran anti-scintillement OK (MT.1.3.1)
+- [ ] **in rms** (mode Cal) : valeur cohérente, pas de régression
+- [ ] Boot/reboot propres, pas de freeze
+- [ ] Encodeur + pots + push : tous réactifs
+
+## 7. Décision
+
+- [ ] **Tout OK** → passer au flash de la flotte (§8)
+- [ ] **Point KO** → documenter, corriger sur `main`, re-bumper la version
+  (MT.1.4.2), re-flasher **la carte de test seulement**, re-valider depuis ce point
+
+## 8. Flash de la flotte (une seule fois, après validation complète)
+
+Pour chaque carte **C1..C6**, dans l'ordre :
+
+1. [ ] DFU, `pio run -t upload` (MT.1.4.1)
+2. [ ] Boot : **`FW: MT.1.4.1`** à l'écran
+3. [ ] `in rms` → plage « sain » 4–15 mV rms (sinon : carte en état dégradé,
+   noter)
+4. [ ] **Réglage trimpots** selon `documentation/modules/calibration.md`
+   (les trimpots sont la référence unique — la stack de compo logicielle est
+   supprimée, les pages comp existantes sont **ignorées**, pas besoin de les
+   effacer)
+5. [ ] Vérification finale : sorties 0 V / 5 V, `in rms`, bruit
+6. [ ] **Rapport PDF** par carte (réf carte dans le nom de fichier), captures
+   dans `firmware/tools/reports/`
+
+> C5 : toujours soupçonnée défectueuse — re-tester **après** le réglage
+> trimpots (cf. journal).
