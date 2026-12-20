@@ -86,14 +86,20 @@ autres modules. Aucun changement DSP, juste la position du potard.
 
 ## 0sexies. Re-flash MT.1.4.6 — Phaser v3 (whoosh prononcé + Rate efficace)
 
-- [ ] Boot : l'écran affiche **`FW: MT.1.4.6`**
-- [ ] **Phaser (whoosh)** : Mix ~50–75 %, Dpth à fond → le « whoosh » est
-  **nettement plus prononcé** qu'en MT.1.4.5, et le notch balaie le **médium**
-  (~380 Hz..3,3 kHz) au lieu des aigus. Visible à l'oscillo sur un sinus ~1 kHz.
-- [ ] **Phaser Rate** : le potard **Rate** (rose UR) a désormais un **effet
-  clair** — de quasi-statique (bas) à wobble rapide ~8 Hz (haut).
-- [ ] **Phaser stabilité** : Rate + Dpth à fond → pas de grésillement /
-  auto-oscillation.
+- [x] Boot : l'écran affiche **`FW: MT.1.4.6`**
+- [x] **Phaser (whoosh)** : validé banc #6 (20/12) — « le whoosh est bien
+  audible ». Le notch balaie le médium, bien plus prononcé qu'en MT.1.4.5.
+- [x] **Phaser Rate** : validé banc #6 (20/12) — « cette fois le phaser
+  c'est bon ». Le potard Rate pilote la vitesse du sweep (0..~8 Hz).
+  *(Bug corrigé : erreur d'échelle 65 536× sur la phase du sweep — le sweep
+  tournait une fois toutes les 22 à 226 h.)*
+- [x] **Phaser stabilité** : pas de grésillement (joué à Dpth + Mix élevés).
+- [x] **Ordre des modes** : Noise (rnd) déplacé juste avant Cal →
+  `… Delay, Phaser, Chorus, Noise, Cal` (on ne tombe plus dessus en naviguant).
+- Note : le **souffle** du phaser (plus fort quand le Mix monte) est le ×2 de
+  la somme sec+mouillé — attendu, pas un bug (un vrai phaser fait pareil).
+- Note : le **Rate chorus** semble mort si IN 1 n'est pas branché (le LFO ne
+  module que la width, pilotée par le CV IN 1) — comportement attendu.
 
 ## 0. Flash de la carte de test
 

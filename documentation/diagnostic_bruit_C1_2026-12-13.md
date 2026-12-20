@@ -891,8 +891,40 @@ Corrections (v3) :
   rapide), l'effet du Rate devient clair.
 
 Build clean : RAM 53,9 % / Flash 40,0 %. Version **MT.1.4.6**.
-À valider au banc #6 : qui du whoosh (plus prononcé, dans le médium), Rate
-(clair de 0 à 8 Hz), pas de grésillement à Rate+Dpth à fond.
+
+**Validation banc #6 (20/12) — le phaser est bon** : le whoosh est « bien
+audible » (notch dans le médium, bien plus prononcé qu'en MT.1.4.5). Mais le
+**Rate ne faisait strictement rien** (vérifié à l'oscillo : aucune variation
+quand on touche au potard, alors que la barre rose = anAvg[2] bouge bien).
+Le Chorus montrait le même symptôme.
+
+**Vrai bug trouvé (erreur d'échelle 65 536×)** : la phase du sweep `ph` est un
+`uint32_t` qui wrap à **2³²**, et un cycle complet du triangle (montée +
+descente) fait **2³² pas** de `ph`. L'ancien step (`rate*6>>12` = 0..6, puis
+`1 + rate*11>>12` = 1..12) donnait un sweep qui tournait **une fois toutes
+les 22 à 226 h** → quasi statique. C'est pour ça que : (a) le Rate ne faisait
+rien (vitesse imperceptible), et (b) seul le Depth semblait bouger le notch —
+en réalité il déplaçait un notch **statique** (off = (tri12−2048)×depth, avec
+tri12 figé). Fix : `step = rate*189` → **0..~8 Hz** réels (~96 734 pas/Hz,
+même famille que le Chorus `rate*141` → 0..5,9 Hz).
+
+**Chorus** : le code rate est **correct** (0..5,9 Hz). Son « rate mort » vient
+du fait que le LFO ne module que la **width**, pilotée **uniquement par le CV
+IN 1** : IN 1 non branché → width 0 → LFO inerte → le Rate semble mort.
+Comportement attendu, pas un bug.
+
+**Souffle du phaser** : confirmé « plus fort quand le Mix monte » = le ×2 de
+la **somme sec + mouillé** (gain jusqu'à ×2). Le Chorus fait un mélange
+convexe (gain ≤ 1), il n'amplifie pas le bruit. Attendu — un vrai phaser fait
+pareil. Pas de bug.
+
+**Mode Noise (rnd) déplacé juste avant Cal** : l'ordre passe de
+`… Delay, Noise, Phaser, Chorus, Cal` à `… Delay, **Phaser, Chorus, Noise**,
+Cal` pour ne plus tomber sur le Noise en naviguant entre Phaser/Delay/Chorus.
+Renuméro `modes.h` : Phaser 7, Chorus 8, Noise 9, Cal 10 (inchangé).
+
+**Verdict banc #6** : phaser complet et validé (whoosh + Rate). C'était le
+dernier point en suspens de la campagne → prêt pour le flash de flotte C1..C6.
 
 ## Prochaines étapes
 

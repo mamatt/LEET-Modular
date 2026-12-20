@@ -8,7 +8,7 @@ Convention de versionnage :
 Le numéro est affiché à l'écran de chargement (`FW: X.Y.Z`) avec la version
 du hardware (`HW: 1.0` = PCB rev1, `pcb_version 1`).
 
-## MT.1.4.6 — Phaser v3 : whoosh prononcé + Rate efficace *(main, en validation banc)*
+## MT.1.4.6 — Phaser v3 : whoosh prononcé + Rate efficace *(main, validée banc #6)*
 
 ### Corrections
 
