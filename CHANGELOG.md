@@ -112,6 +112,84 @@ les LFO. Cas de conception conservés : LFO duty et VCO pw centrés sur 50 %
 - **VCA Sens** : c'est un **seuil de déclenchement** du CV (et non un gain
   du CV), avec **genou doux** (soft knee).
 
+## MT.1.3.2 — mapping OUT faceplate + push explicite *(main)*
+
+### Corrections
+
+- **Mapping OUT inversé** : vérifié sur C2, le jack faceplate « OUT 0 »
+  (jack 7) est câblé au **DAC1** du firmware et « OUT 1 » (jack 8) au
+  **DAC0** — le self-cal pilotait le DAC opposé du libellé affiché (« no
+  signal » systématique en suivant l'écran). Le sous-mode suit désormais le
+  libellé faceplate.
+- **Push explicite** : « 0V/1V window (push: retry) » — le push pendant une
+  fenêtre est facultatif (auto-retry) ; seul « push: WRITE page » est
+  obligatoire.
+
+## MT.1.3.1 — anti-scintillement Cal + self-cal guidé *(main)*
+
+### Améliorations
+
+- **Anti-scintillement** : cache par ligne (`scRow`/`scInvalidate`) — la
+  zone est effacée une fois par (re)entrée et chaque ligne n'est réécrite
+  que si son texte/couleur a changé (plus de blink à chaque tour de boucle).
+- **Self-cal auto-explicite** : instructions de câblage par sous-mode
+  (unplug any cable / short IN1 / cable OUT0→IN1 / remove short first).
+- **Avertissement live** : si le niveau ne bouge pas d'~1 V dans la fenêtre
+  +1 V → « no +1V: check cable! » (mauvais jack / short pas retiré).
+
+## MT.1.3.0 — auto-calibration I/O par carte (self-cal) *(main)*
+
+### Nouvelles fonctionnalités
+
+- **Self-cal dans le mode Cal** : la calibration d'une carte ne passe plus
+  par le firmware usbaudio ni par deux DFU. 3 nouveaux sous-modes Cal
+  (**in1 short** / **out0 cal** / **out1 cal**) mesurent et écrivent la page
+  de compo par carte directement.
+  - IN1 : 1 fenêtre 1 s au short → offset d'entrée.
+  - OUT0/OUT1 : 2 fenêtres 1 s (0 V puis +1 V), câble OUT→IN1 → offset +
+    gain Q14. Garde-fou delta ≥ 128 LSB, sinon auto-retry.
+- **`calp.save()`** : 7 mots + checksum identiques à la commande W usbaudio
+  (page `0x0801F800`, v2) → les deux voies sont interchangeables. La write
+  passe par le main loop (fade off → erase + program → read-back → fade on),
+  jamais l'ISR.
+
+## MT.1.2.0 — fond de bruit d'entrée *(main)*
+
+### Corrections
+
+- **Fond de bruit d'entrée** (~60 mV mesuré sur IN1 shorté, vs ~5,5 mV en
+  usbaudio) : trois facteurs identifiés et corrigés pour aligner le prod sur
+  la config de banc éprouvée :
+  - cœur **96 MHz** (au lieu de 108 MHz, le plus gros facteur, ~8×) ;
+  - **44,444 kHz** exact (le timer oubliait le divide-by-period+1 → l'audio
+    tournait **une octave en dessous**, ~4×) ;
+  - horloge ADC **48 MHz** (au lieu de 13,5 MHz, ~6×).
+- Résultat sur C2 : IN1 shorté **55–70 mV → 10–26 mV**, sifflement nettement
+  réduit à l'oreille.
+
+## MT.1.1.x — jauge RMS itérations (diagnostic bruit) *(main)*
+
+### Améliorations
+
+- Série d'itérations de la jauge **RMS IN** (mode Cal) pour isoler le bruit
+  du prod : page redessinée à chaque frame, fix overflow du carré sur
+  échantillons négatifs, layout écran (IN1 vert / IN0 blanc), et A/B
+  (d'abord backlight on/off, puis **compensation d'entrée on/off** — le
+  test utile).
+
+## MT.1.1.0 — compensation par carte + jauge RMS IN *(main)*
+
+### Nouvelles fonctionnalités
+
+- **Compensation par carte** (`lib/calpage`) : lecture de la page
+  `0x0801F800` (magic LEET, v2, gain Q14 signé) écrite par le firmware de
+  test usbaudio ; sans page valide = identité (carte non mesurée).
+  - IN0/IN1 corrigés dans `OnTimer` (offset + gain Q14, clamp 0..4095).
+  - OUT0/OUT1 corrigés dans `dac_out` (avant le fade) ; **BYPASS en mode
+    Cal** pour garder les références −10 V/0 V/3 V3/10 V exactes.
+- **Sous-mode Cal « in rms »** : RMS + DC de IN0/IN1 (fenêtre 1 s) — mesure
+  du fond de bruit directement à l'écran, sans USB.
+
 ## MT.1.0.0 — persistance config *(sortie, validée carte)*
 
 ### Ajout
