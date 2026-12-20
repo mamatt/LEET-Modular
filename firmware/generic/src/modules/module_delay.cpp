@@ -24,10 +24,11 @@ extern "C"
         the delay time by design, like a 303.)
       - Feedback fb = min(Mix, 0.854) stays below 1: the tail always decays
         (no self-oscillation).
-      - Wet = min(Mix, 0.5): capped at half so that with a +-5 V input the
-        output can never overflow (max = x + 0.5*echo <= 2048). With a hotter
-        input at high Mix the line saturates 303-style (musical) and the
-        output clips gently at +-2048.
+      - Wet = min(Mix, 0.5): capped at half. The OUTPUT is clamped at the
+        chain ceiling +-960 LSB (see the clamp below): dry at unity + the
+        echo on top clips at the standard bus level instead of running to
+        the DAC rails (+-10.7 V) and overdriving the next module (the old
+        behavior, "saturation + crackle at full mix").
       - No int64, no division: fb*echo and wet*echo are bounded by
         3500*2048 each.
 */
@@ -105,10 +106,20 @@ uint16_t module_delay::delay(uint16_t sample, uint16_t mix, uint16_t length, uin
     int32_t wet = mix ;
     if (wet > DELAY_WET_CAP) wet = DELAY_WET_CAP ;
 
-    // out = x + wet*echo (DRY ALWAYS AT UNITY), safety-clipped at +-2048.
+    // out = x + wet*echo (DRY ALWAYS AT UNITY).
+    //
+    // CLAMP AT THE CHAIN CEILING (+-960 LSB = +-5 V, 1088..3008), like every
+    // other module. The old +-2048 clamp ran to the DAC rails (+-10.7 V):
+    // dry at unity + the echo on top pushed the output to +-6.4 V at full Mix
+    // (measured), 2.7x the chain ceiling - the next module's input stage
+    // (designed +-5 V, and the VCA is an attenuator, gain <= 1) then
+    // overdrove and crushed: the "saturation + crackle at full mix" heard at
+    // the bench. With the ceiling clamp the tail clips at the standard bus
+    // level instead of overdriving the chain (Mix 0 stays bit-identical: a
+    // +-5 V input already spans the whole ceiling).
     int32_t o = w + (wet * oldF >> 12) ;
-    if (o >  2048) o =  2048 ;
-    if (o < -2048) o = -2048 ;
+    if (o >  960) o =  960 ;
+    if (o < -960) o = -960 ;
 
     anHistory[anPos] = (uint16_t)(wline + 2048) ;
     anPos            = (anPos + 1) & 4095 ;

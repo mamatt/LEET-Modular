@@ -12,6 +12,24 @@
 > Cocher `[x]` au fil. Un point KO → arrêt, remontée, correction, re-flash
 > de la carte de test, re-validation depuis ce point.
 
+## 0bis. Re-flash MT.1.4.2 (carte #7) — 3 fixes à re-valider
+
+La carte #7 (testée en MT.1.4.1 : chorus + VCF OK) est re-flashée en
+**MT.1.4.2** pour 3 fixes diagnostiqués au banc :
+
+- [ ] Boot : l'écran affiche **`FW: MT.1.4.2`**
+- [ ] **Delay** : entrée forte (VCO ±5 V) + **Mix à fond** → plus de
+  saturation / craquements en aval (la sortie est bornée à ±5 V, pas à
+  ±10,7 V). Le « ring »/la traîne restent, mais le module suivant (VCA) ne
+  « crunch » plus.
+- [ ] **Phaser** : Mix ~50–75 %, Rate milieu, Dpth à fond → le « whoosh » du
+  notch est **nettement audible** (avant : mix convexe = aucun notch à fond
+  de Mix, « effet imperceptible »). Plus le Mix monte, plus le notch est
+  profond.
+- [ ] **VCA** : gain bas (mais > 0) → plus de plancher de bruit de dither
+  (gain = 0 = silence exact). Le repisse signalé venait de la carte #2
+  bugguée, pas du firmware.
+
 ## 0. Flash de la carte de test
 
 - [ ] Carte en DFU (USB + bouton), `pio run -t upload` depuis `firmware/generic/`

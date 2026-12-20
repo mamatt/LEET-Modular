@@ -81,15 +81,30 @@ atan(A/4096 × tan(ω/2)) = 180° / 16 = 11,25°
 Les enroulements de phase ajoutent des notches secondaires (peigne), c'est ce
 qui donne la texture du phaser. *La plage exacte sera affinée à la passe son.*
 
-### Mix sec/mouillé
+### Mix sec/mouillé (v2 : vraie somme, pas un mélange convexe)
 
 ```
-sortie = (sec × (4096 − mix) + mouillé × mix) >> 12 + 2048   // borné 0..4095
+sortie = clamp( sec + (mouillé × mix >> 12), 1088, 3008 ) + ...  // 1088..3008
+       = sec + Mix × mouillé,  clampée au PLAFOND DE LA CHAÎNE (±960 LSB)
 ```
 
-- **Combinaison convexe** (poids qui somment à 1) → sortie bornée **par
-  construction** : pas de clip, pas de `int64`, pas de division.
-- **Mix = 0** → signal sec (bypass). **Mix = 4095** → 100 % mouillé.
+- **Somme sec + wet** (le wet est mis à l'échelle par Mix puis **ajouté** au
+  sec), clampée au **plafond de la chaîne ±960 LSB (1088..3008)**, comme tous
+  les autres modules. **Mix = 0** → bypass exact. **Mix = 4095** → sec + 100 %
+  wet.
+- **Pourquoi pas un mélange convexe** (l'ancienne version) : un mélange
+  `(1−m)·sec + m·wet` **ne peut jamais annuler le sec** — l'all-pass ayant un
+  gain en amplitude = 1, la sortie vaut le signal all-pass tel quel à m = 100 %
+  (amplitude plate, **aucun notch**), et même à 50 % le « notch » n'était qu'un
+  zéro sur un seul bin (inaudible). Mesuré : **0 dB de notch à fond de Mix**,
+  −6 dB max à 25/75 % → « l'effet n'est pas perceptible » entendu au banc.
+  La **somme** sec + wet, elle, annule là où le wet est à 180° du sec : notch
+  de −6 dB à Mix 50 %, −12 dB à 75 %, quasi total à 100 %, et le niveau
+  oscille de −6…+3,5 dB autour de l'unité quand le notch passe — le « whoosh »
+  audible.
+- La somme peut atteindre ±2× l'entrée (sec et wet en phase) → d'où le clamp
+  au plafond de la chaîne : une entrée pleine échelle à 50/50 clippe doucement
+  au niveau de bus standard, une entrée de niveau normal ne clippe jamais.
 
 ## Numérique
 
@@ -97,7 +112,7 @@ sortie = (sec × (4096 − mix) + mouillé × mix) >> 12 + 2048   // borné 0..4
 signal    : 12 bits (2048 = 0 V), calcul centré sur 0 (int32)
 all-pass  : 8 stades, coeff A en Q12 (0,125..0,875)
 LFO       : triangle, phase Q16, 0..~4 Hz
-mix       : convexe, >> 12
+mix       : sec + (wet × Mix >> 12), clampée 1088..3008 (plafond chaîne)
 ```
 
 - **Aucune division, aucun soft-float** (assemblage `mul`/`mulh` uniquement).
@@ -121,7 +136,7 @@ sig    = in0 − 2048 ;  sec = sig
 for i in 0..7:
     yn = (A × (sig − yp[i]) + 4096 × xp[i]) >> 12
     xp[i] = sig ;  yp[i] = yn ;  sig = yn
-sortie = clamp((sec × (4096 − mix) + sig × mix) >> 12 + 2048, 0, 4095)
+sortie = clamp( sec + (sig × mix >> 12), −960, +960 ) + 2048   // 1088..3008
 ```
 
 ## Repérage écran
@@ -163,11 +178,25 @@ sortie = clamp((sec × (4096 − mix) + sig × mix) >> 12 + 2048, 0, 4095)
    réglage du nombre de stades et de la plage `A` est le premier levier de la
    passe son.
 
+6. **Le mix convexe tuait le notch (bug « effet imperceptible »)** : la v1
+   faisait un mélange convexe `(1−m)·sec + m·wet`. Comme l'all-pass a un gain
+   en amplitude = 1, ce mélange ne peut **jamais** annuler le sec : à m = 100 %
+   la sortie est le signal all-pass tel quel (amplitude plate, **zéro notch**),
+   et à m = 50 % le « notch » n'est qu'un zéro sur un bin (inaudible). Sim
+   bit-exact : 0 dB de notch à fond de Mix, −6 dB max à 25/75 %. La v2 fait la
+   **somme** `sec + m·wet` (clampée au plafond de la chaîne) : là où le wet est
+   à 180° du sec, les deux s'annulent → notch réel (−6 dB à 50 %, −12 dB à 75 %,
+   quasi total à 100 %) et le niveau oscille −6…+3,5 dB → le « whoosh » audible.
+
 ## Test / mesure
 
 - **Bypass** : Mix = 0 → sortie = IN 0 (identique, pas de changement de ton).
-- **Sweep** : Mix à fond, Rate ~milieu, Dpth à fond → le « whoosh » du notch
-  qui se déplace.
+- **Notch audible** : Mix ~50–75 %, Rate ~milieu, Dpth à fond → le « whoosh »
+  du notch qui se déplace doit être **nettement audible** (la v1, mix convexe,
+  n'avait aucun notch à fond de Mix → « effet imperceptible », corrigé
+  MT.1.4.2). Plus le Mix monte, plus le notch est profond.
+- **Sweep** : Mix ~75 %, Rate ~milieu, Dpth à fond → balayage du notch dans la
+  bande médium-aiguë.
 - **Profondeur** : Dpth = 0 → notch statique ; Dpth max → balayage complet.
 - **CV** : IN 1 = LFO module → le sweep suit la vitesse du LFO externe.
 - **Stabilité** : Dpth + Rate à fond → pas de grésillement / auto-oscillation.

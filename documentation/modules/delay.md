@@ -57,7 +57,7 @@ réinjectée à intervalle régulier et en décroissance. Contrôle de la durée
 fb    = min(mix, 3500)                   // feedback plafonné à 0.854
 wline = clamp(w + (fb × echoFiltre >> 12), ±2047)   // x + fb·echo (303)
 wet   = min(mix, 2048)                   // wet plafonné à 0.5
-sortie = clamp(w + (wet × echoFiltre >> 12), ±2048)
+sortie = clamp(w + (wet × echoFiltre >> 12), ±960)  // PLAFOND CHAÎNE 1088..3008
 buffer[writeHead] = wline + 2048
 ```
 
@@ -74,10 +74,16 @@ buffer[writeHead] = wline + 2048
   classique 303/606.
 - **Feedback plafonné à 0,854** (< 1) : la traîne **décroît toujours**
   (pas d'auto-oscillation).
-- **Wet plafonné à 0,5** : avec une entrée ±5 V, la sortie ne peut pas
-  déborder (max = x + 0,5·écho ≤ ±2048). Avec une entrée plus chaude à Mix
-  élevé, la **ligne sature à la 303** (écrasement musical, `wline` clampé)
-  et la sortie clippe doucement à ±2048 (±10 V physiques).
+- **Wet plafonné à 0,5 + sortie au plafond de la chaîne** : la sortie est
+  clampée à **±960 LSB (1088..3008, ±5 V)**, comme tous les autres modules —
+  **pas** au rail DAC (±2048 = ±10,7 V). Avant, le sec à l'unité + l'écho en
+  plus poussait la sortie à **−8,8…+6,4 V** à fond de Mix (mesuré, 2,7× le
+  plafond de la chaîne) : l'étage d'entrée du module suivant (conçu ±5 V, et
+  le VCA est un atténuateur gain ≤ 1) surchargeait et crushait → la
+  « saturation + craquements à fond de mix » entendue au banc. Désormais la
+  traîne clippe au niveau de bus standard au lieu de surcharger la chaîne
+  (Mix = 0 reste **bit-identique** : une entrée ±5 V occupe déjà tout le
+  plafond).
 - Note : le delay à feedback est un **peigne résonant** : le niveau d'une
   note soutenue varie avec la longueur (le phase du peigne change) — c'est
   le comportement d'un 303, pas un bug.
@@ -108,10 +114,11 @@ wet       : min(Mix, 2048) = 0.5
 - **Aucune division, aucun soft-float, aucun `int64`** : les produits
   `fb·echo ≤ 3500·2048` et `wet·echo ≤ 2048·2048` tiennent en int32.
 - **Marges** (sim bit-exact, balayage mix × length) :
-  - signal typique ±5 V (amp 1024) : **aucun clip** à Mix ≤ 50 % ; à Mix
-    plein ~1,4 % d'échantillons clip (crêtes seulement) — acceptable.
-  - signal plus chaud (±7,5 V, amp 1536) : clip à Mix élevé (sortie bornée
-    à ±2048 = ±10 V physiques) → baisser le niveau d'entrée.
+  - sortie **toujours** dans 1088..3008 (±5 V) sur tout l'espace du Mix,
+    quelle que soit l'entrée ±5 V (le clip, s'il y a, est au plafond de la
+    chaîne, pas au rail DAC).
+  - la **ligne interne** (`wline`) sature à ±2047 (écrasement 303 musical)
+    avant la sortie ; c'est elle qui donne le caractère à Mix élevé.
 - Init du buffer à **2048** (DC) au démarrage → pas de « ploc » au power-on
   (l'ancienne ligne à zéro jouait une transitoire ~90 ms au démarrage).
 
@@ -130,7 +137,7 @@ w        = sample − 2048
 fb       = min(mix, 3500)                          // feedback ≤ 0.854
 wline    = clamp(w + (fb × echoF >> 12), ±2047)    // x + fb·echo (303)
 wet      = min(mix, 2048)                          // wet ≤ 0.5
-sortie   = clamp(w + (wet × echoF >> 12), ±2048)   // x + wet·echo
+sortie   = clamp(w + (wet × echoF >> 12), ±960)    // x + wet·echo, PLAFOND CHAÎNE
 buffer[writeHead] = wline + 2048 ;  writeHead = (writeHead+1) & 4095
 ```
 
@@ -168,13 +175,15 @@ buffer[writeHead] = wline + 2048 ;  writeHead = (writeHead+1) & 4095
    (RAM totale 65 % → 40 %).
 
 4. **Mix = feedback ET wet (v3)** : un seul potard contrôle à la fois le
-   feedback de la boucle (plafonné 0,854) et le wet (plafonné 0,5). Les deux
-   plafonds jouent des rôles différents : le feedback plafonné garde la boucle
-   stable (décroissance garantie), le wet plafonné garantit qu'une entrée
-   ±5 V ne peut jamais faire déborder la sortie. À Mix élevé et entrée
-   chaude, c'est la **ligne** qui sature en premier (écrasement 303, musical)
-   plutôt que la sortie. Pour un feedback indépendant il faudra casser ce
-   couplage (voir améliorations).
+   feedback de la boucle (plafonné 0,854) et le wet (plafonné 0,5). Le
+   feedback plafonné garde la boucle stable (décroissance garantie). La
+   **sortie** est clampée au **plafond de la chaîne ±960 LSB** (pas au rail
+   DAC ±2048) : c'est le vrai garde-fou anti-surcharge de l'étage suivant
+   (le wet 0,5 seul ne suffisait pas — sec à l'unité + écho dépassait ±5 V à
+   fond de Mix). À Mix élevé et entrée chaude, c'est la **ligne** qui sature
+   en premier (écrasement 303, musical) puis la sortie clippe au plafond de
+   la chaîne. Pour un feedback indépendant il faudra casser ce couplage
+   (voir améliorations).
 
 5. **Longueur max limitée par la RAM** : 4096 échantillons = ~92 ms. Le buffer
    est le plus gros bloc de RAM ; l'étendre coûte 2 Ko par 4096 échantillons.
@@ -191,6 +200,10 @@ buffer[writeHead] = wline + 2048 ;  writeHead = (writeHead+1) & 4095
   (pas de répétition indéfinie).
 - **Anti-bruit** : Mix à fond → le delay doit rester **stable** (pas de
   « grésillement » / auto-oscillation), les échos assombri par le LP.
+- **Plafond de sortie** : entrée forte (VCO ±5 V) + Mix à fond → la sortie
+  doit rester dans **1088..3008 (±5 V)**, jamais au rail DAC (±10,7 V). Le
+  module en aval (VCA) ne doit plus « cruncher » (c'était la saturation +
+  craquements entendue au banc, corrigée MT.1.4.2).
 - **CV négatif** : IN 1 = −5 V → la durée raccourcit (la v1 sautait à la
   durée max, wrap uint32).
 - **Power-on** : au démarrage, pas de « ploc » transitoire (buffer init à DC).

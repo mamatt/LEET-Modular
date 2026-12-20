@@ -51,8 +51,19 @@ int16_t module_vca::process(uint16_t sample, int env, int envAmp, int sens)
     if (gainQ14 > 16384)   gainQ14 = 16384 ;
 
     // --- dither: +-1 LSB uniform (in Q14) to decorrelate the quantization ---
-    rng ^= rng << 13 ; rng ^= rng >> 17 ; rng ^= rng << 5 ;   // xorshift32
-    int32_t dith = (rng & 32767) - 16384 ;
+    // Gated off below a ~2.4 % gain floor: dither is there to decorrelate the
+    // PRODUCT, but when the gain is tiny the dither (a constant +-1 LSB of
+    // OUT, ~5 mV peak) is the signal - a noise floor that grows with the Gain
+    // pot on quiet passages. Below the floor the (now very low) quantization
+    // truncation rounds back instead, which only adds faint harmonics of the
+    // signal itself (inaudible in a 5 V chain), and the floor is exactly
+    // 1/32 of the full gain - the product's LSB is then worth <= 1/32 of an
+    // output LSB, so no visible stepping.
+    int32_t dith = 0 ;
+    if (gainQ14 >= 512) {
+        rng ^= rng << 13 ; rng ^= rng >> 17 ; rng ^= rng << 5 ;   // xorshift32
+        dith = (rng & 32767) - 16384 ;
+    }
 
     // --- multiply (Q14) + round (+8192), clamp to 12 bits ---
     int32_t out = 2048 + (((int32_t)(sample - 2048) * gainQ14 + 8192 + dith) >> 14) ;

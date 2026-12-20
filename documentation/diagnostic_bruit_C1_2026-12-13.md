@@ -663,6 +663,43 @@ chorus/delay/phaser (IN 1 débranché), VCO (FM/PWM/3x/fold), VCF
 (saturation + potard Wobl), VCA (Sens), scope, régression, puis la
 procédure de flash de flotte carte par carte.
 
+## MT.1.4.2 : VCA dither + Delay plafond + Phaser notch (20/12)
+
+Validation au banc de la carte #7 (flashée MT.1.4.1) : **chorus OK**,
+**VCF OK** (plus de saturation, Wobl bon). Trois points remontés, tous
+diagnostiqués par simulation fidèle et corrigés :
+
+**VCA — micro-plancher de dither** : le dither (±1 LSB de sortie, ~5 mV)
+était **toujours actif**, même gain quasi nul → plancher de bruit constant.
+Mise sous plancher de gain (~2,4 %, `gainQ14 >= 512`) : en dessous, le
+produit est infime et le dither serait le signal lui-même. Gain = 0 →
+sortie **exactement 2048** (plus aucun plancher). (Le « repisse » plus
+important que le user entendait au début venait en fait de la carte #2
+avec la compensation bugguée — éliminé par A/B : CV shorté à 0 V =
+silence total, le VCA est propre.)
+
+**Delay — saturation + craquements à fond de mix** : la sortie était
+clampée au **rail DAC ±2048 (±10,7 V)**, pas au plafond de la chaîne
+(±960). Sec à l'unité + écho en plus → sortie à **−8,8…+6,4 V** à fond de
+Mix (mesuré simu, 2,7× le plafond) → surcharge de l'étage suivant
+(conçu ±5 V, le VCA est un atténuateur gain ≤ 1) = saturation +
+craquements. Fix : clamp de sortie à **±960 LSB** (plafond de la chaîne),
+comme le VCF. Mix = 0 bit-identique.
+
+**Phaser — effet imperceptible** : le mix était **convexe**
+`(1−m)·sec + m·wet`. Un all-pass ayant un gain en amplitude = 1, un
+mélange convexe **ne peut jamais annuler le sec** : à m = 100 % la sortie
+est le signal all-pass tel quel (**aucun notch**), à 50 % le « notch » est
+un zéro sur un bin (inaudible). Simu : 0 dB de notch à fond de Mix. Fix :
+vraie **somme** `sec + m·wet` clampée au plafond de la chaîne → notch réel
+(−6 dB à 50 %, −12 dB à 75 %, quasi total à 100 %), niveau qui oscille
+−6…+3,5 dB = le « whoosh » audible.
+
+Build clean : RAM 53,7 % / Flash 39,5 %. Version bump **MT.1.4.2**.
+À valider au banc (carte #7 à re-flasher) : delay à fond de mix = plus de
+surcharge en aval ; phaser = whoosh audible à Mix ~50-75 % ; VCA gain bas
+= plus de plancher de dither.
+
 ## Prochaines étapes
 
 1. **Flasher MT.1.4.1** sur la flotte (C1..C6) — vérifier le boot

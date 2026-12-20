@@ -23,8 +23,11 @@
       - the sweep is a triangle from a Q16 phase (step from the Rate pot);
         it modulates A around PHASER_BASE by +/- (depth * PHASER_SWEEP_MAX).
         depth 0 -> A constant -> static notch (bypass with Mix = 0).
-      - working centered on 0 (int32) so the DC offset never accumulates;
-        the convex dry/wet mix keeps the output in 0..4095.
+      - working centered on 0 (int32) so the DC offset never accumulates.
+      - the mix is a TRUE phaser sum: out = dry + Mix*wet (NOT a convex
+        blend, which cannot cancel the dry -> no notch, the "effect not
+        perceptible" heard at the bench). Clamped at the chain ceiling
+        1088..3008 (+-5 V), the same as every other module.
 */
 
 #define PHASER_STAGES    8
@@ -73,9 +76,20 @@ uint16_t module_phaser::process(uint16_t in0, uint16_t rate, uint16_t depth, uin
         sig = yn;
     }
 
-    // ---- convex dry/wet mix (bounded 0..4095 by construction) ----
-    int32_t out = ((dry * ((int32_t)4096 - mix) + sig * (int32_t)mix) >> 12) + 2048;
-    if (out < 0)    out = 0;
-    if (out > 4095) out = 4095;
+    // ---- phaser mix: dry + wet (NOT a convex blend) ----
+    // A convex blend (1-m)*dry + m*wet can NEVER cancel the dry: at m = 100%
+    // the output is the all-pass signal itself (|H| = 1 -> flat magnitude,
+    // no notch at all) and even at m = 50% the "notch" is a single-bin zero
+    // (inaudible). Measured: 0 dB of notch at full mix, -6 dB at 25/75 %.
+    // The classic phaser SUMS dry + wet: where the swept all-passes are 180
+    // deg out of phase the two cancel (the moving notch, -inf dB at 50/50)
+    // and the level swings -6..+3.5 dB around unity as the notch passes -
+    // the audible "sweep". The sum can reach +-2x the input, so it is
+    // clamped at the chain ceiling (+-960 LSB = +-5 V, like every other
+    // module): a full-scale input at 50/50 clips gently at the standard bus
+    // level, a normal-level input never does.
+    int32_t out = dry + ((int32_t)sig * (int32_t)mix >> 12) + 2048;
+    if (out < 1088)    out = 1088;
+    if (out > 3008)    out = 3008;
     return (uint16_t)out;
 }
