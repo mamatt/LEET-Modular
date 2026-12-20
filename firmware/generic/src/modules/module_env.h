@@ -18,8 +18,8 @@ class module_env
         const char *subMenuText[2] = {"ADSR","ADR"} ;
         const char *potsName[3] = {"Atck","Dcay","Rels"} ;
 
-        uint16_t int_adsr(uint16_t gate, uint16_t pot_a, uint16_t pot_d, uint16_t pot_r, uint8_t noSustain);
-        void draw(display &disp, uint16_t gate, uint16_t pot_a, uint16_t pot_d, uint16_t pot_r, uint8_t noSustain);
+        uint16_t int_adsr(uint16_t gate, uint16_t pot_a, uint16_t pot_d, uint32_t pot_r, uint8_t noSustain);
+        void draw(display &disp, uint16_t gate, uint16_t pot_a, uint16_t pot_d, uint32_t pot_r, uint8_t noSustain);
 
         // Force a full envelope redraw on the next draw(). Called whenever the
         // mode switches to env: drawSkel clears the screen, so the cached
@@ -27,7 +27,7 @@ class module_env
         void reset();
 
     private:
-        uint16_t tCount;
+        uint32_t tCount;   // uint32 so the release can count past the uint16 1.48 s limit
         uint8_t adsrMode;
         uint8_t oldGate;
         uint8_t xorGate;

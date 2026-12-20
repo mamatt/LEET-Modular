@@ -342,13 +342,13 @@ void OnTimer()
     case modeEnv:
       switch (Menu.subMode) {
         case mode_ADSR:                                                                                  // adsr
-          tmp = env.int_adsr(ADC.anRaw[0], ADC.anAvg[2] << 1, ADC.anAvg[4] << 1, ADC.anAvg[3] << 2, 0); // trig, A,D,R,!S
+          tmp = env.int_adsr(ADC.anRaw[0], ADC.anAvg[2] << 1, ADC.anAvg[4] << 1, (uint32_t)ADC.anAvg[3] << 5, 0); // trig, A,D,R,!S (R x32 ~3s)
           cv2 = 2048 + (((tmp - 2048) * (ADC.anRaw[1] - 2048)) >> 9);                                    //
           DACS.dac_out(tmp, cv2);                                                                             // output level on DAC0 & DAC1
           break;
 
         case mode_ADR:                                                                                   // adsr
-          tmp = env.int_adsr(ADC.anRaw[0], ADC.anAvg[2] << 1, ADC.anAvg[4] << 1, ADC.anAvg[3] << 2, 1); // trig, A,D,R,!S
+          tmp = env.int_adsr(ADC.anRaw[0], ADC.anAvg[2] << 1, ADC.anAvg[4] << 1, (uint32_t)ADC.anAvg[3] << 5, 1); // trig, A,D,R,!S (R x32 ~3s)
           cv2 = 2048 + (((tmp - 2048) * (ADC.anRaw[1] - 2048)) >> 9);                                    //
           DACS.dac_out(tmp, cv2);                                                                             // output level on DAC0 & DAC1
           break;

@@ -46,6 +46,8 @@ autres modules. Aucun changement DSP, juste la position du potard.
 - [ ] **VCF** : un **CV manuel** sur IN 1 → le cutoff balaye **nettement**
   (±5 V = ±4 octaves). Avant MT.1.4.3 le CV ne déplaçait que ±0,25 octave
   (« peu d'influence »).
+- [ ] **Env** : la release (potard Rels) est nettement plus longue
+  (max ~3 s au lieu de 369 ms avant).
 
 ## 0. Flash de la carte de test
 

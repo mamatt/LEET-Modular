@@ -9,7 +9,7 @@
 // Operates between 0V to +5V (2048 - 3008)
 // Sustain level is fixed to 50% (2.5V or 2528) since there are only three potentiometers avaliable
 
-uint16_t module_env::int_adsr(uint16_t gate, uint16_t pot_a, uint16_t pot_d, uint16_t pot_r, uint8_t noSustain)
+uint16_t module_env::int_adsr(uint16_t gate, uint16_t pot_a, uint16_t pot_d, uint32_t pot_r, uint8_t noSustain)
 {
     uint16_t out = 2048; // out level (2048 = 0V)
 
@@ -88,7 +88,7 @@ void module_env::reset()
     needRedraw = 1;
 }
 
-void module_env::draw(display &disp, uint16_t gate, uint16_t pot_a, uint16_t pot_d, uint16_t pot_r, uint8_t noSustain)
+void module_env::draw(display &disp, uint16_t gate, uint16_t pot_a, uint16_t pot_d, uint32_t pot_r, uint8_t noSustain)
 {
 
     uint16_t yOffset = 160;

@@ -19,7 +19,7 @@ ADR, percussions).
 | Gain | **IN 1** (`anRaw[1]`, brut) | amplification de la sortie OUT 1 (voir ci-dessous) |
 | Attaque | potard **rose UR** (`anAvg[2] << 1`) | 0..8190 échantillons ≈ 0..184 ms |
 | Décroissance | potard **jaune LL** (`anAvg[4] << 1`) | 0..8190 échantillons ≈ 0..184 ms |
-| Release | potard **bleu LR** (`anAvg[3] << 2`) | 0..16380 échantillons ≈ 0..369 ms |
+| Release | potard **bleu LR** (`(uint32)anAvg[3] << 5`) | 0..131040 échantillons ≈ 0..2,95 s |
 | Sortie | **OUT 0** = enveloppe, **OUT 1** = enveloppe × CV | mono dupliqué seulement en OUT 0 |
 
 > Les 3 potards sont utilisés en mode Env (`potsName =
@@ -43,7 +43,8 @@ Release      : 2528 -> 2048  linéaire sur pot_r échantillons
   (`noSustain = 1`), la courbe finit à 0 V.
 - **Durées** : comptées en échantillons à 44,4 kHz (pas en ms), donc
   indépendantes de la fréquence d'échantillonnage affichée nulle part :
-  le potard à fond vaut 8190 (A/D) ou 16380 (R) échantillons.
+  le potard à fond vaut 8190 (A/D) ou 131040 (R) échantillons — la release
+   est en uint32 (x32) pour aller jusqu'à ~3 s.
 
 ### Sortie OUT 1 : enveloppe × CV IN 1
 
@@ -102,7 +103,9 @@ OUT1 = 2048 + (env − 2048) × (IN1 − 2048) >> 9
 - **Déclenchement** : IN 0 = gate 5 V carré ; OUT 0 sur oscillo → montée
   linéaire jusqu'à +5 V, palier ~2,3 V (ADSR) ou retour à 0 V (ADR),
   release à la fin du gate.
-- **Durées** : potards à fond → A ≈ 184 ms, D ≈ 184 ms, R ≈ 369 ms à
-  l'oscillo (mesure des rampes).
+- **Durées** : potards à fond → A ≈ 184 ms, D ≈ 184 ms, R ≈ 2,95 s à
+  l'oscillo (mesure des rampes). *Note* : la release est en `uint32`
+  (pot_r x32) pour dépasser la limite uint16 (~1,48 s) — allongée MT.1.4.3
+  car elle était trop courte (max 369 ms avant).
 - **CV** : IN 1 = +2,5 V constante → OUT 1 = OUT 0 ; IN 1 = 0 V → OUT 1
   plat à 0 V ; IN 1 = −2,5 V → OUT 1 = −OUT 0 (autour de 0 V).

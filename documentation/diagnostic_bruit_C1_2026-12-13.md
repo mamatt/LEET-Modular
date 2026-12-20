@@ -735,6 +735,18 @@ Sim bit-exact : ±5 V → ±4 octaves (−4.00 / 0 / +3.97), un potard manuel
 Build clean : RAM 53,7 % / Flash 39,5 %. Version reste **MT.1.4.3**.
 À valider au banc : CV manuel sur IN 1 du VCF → balayage net du cutoff.
 
+## MT.1.4.3 (suite 2) : Env — release allongée (20/12)
+
+Demande du user : « la release de l'env est courte, tu peux l'allonger ».
+Avant : `pot_r = anAvg[3] << 2` (max 16380 samples ≈ 369 ms), et `tCount`
+en uint16 plafonnait à 65535 (≈ 1,48 s). Fix : `tCount` et `pot_r` passés
+en **uint32**, release portée à `(uint32)anAvg[3] << 5` → max **~2,95 s**
+(8× plus long, range complet 0..2,95 s). Sim : pas de débordement (max
+tCount·480 = 62,9 M < 4,29 G du uint32). A/D inchangés (max 184 ms).
+
+Build clean : RAM 53,7 % / Flash 39,5 %. Version reste **MT.1.4.3**.
+À valider au banc : release de l'Env nettement plus longue (jusqu'à ~3 s).
+
 ## Prochaines étapes
 
 1. **Flasher MT.1.4.1** sur la flotte (C1..C6) — vérifier le boot
