@@ -195,23 +195,25 @@ TEXT = {
                       "haut à droite ; la courbe se réduit si elle "
                       "déborde du cadre."),
         "s9":  "9. Mode Env (enveloppe AD(S)R)",
-        "vco_desc": ("Le VCO est l'oscillateur du module : sa hauteur suit "
-                     "le CV de l'entrée IN 0 (1 V par octave). Il propose "
-                     "12 sous-modes : 4 formes de base, modulables en "
-                     "amplitude ou en fréquence, plus des variantes "
-                     "(duty cycle, morphing, unisson de 3 oscillateurs)."),
+        "vco_desc": ("Le VCO est l'oscillateur du module : sa hauteur "
+                     "suit le CV de l'entrée IN 0 (1 V par octave). Il "
+                     "propose 12 sous-modes : 4 formes de base, "
+                     "modulables en amplitude (AM) ou en timbre (FM "
+                     "interne), plus des variantes (duty cycle, "
+                     "morphing, unisson de 3 oscillateurs, wavefold)."),
         "vco_in0": ("Note (IN 0) : CV de hauteur (1 V/octave). 0 V = ~24 Hz, "
                     "+2 V = ~65 Hz ; la plage monte jusqu'à ~17 kHz."),
-        "vco_in1": ("CV (IN 1) : CV de modulation. Rôle selon le sous-mode : "
-                    "amplitude (AM), fréquence (FM), duty cycle "
-                    "(square pw), morphing (tri morph) ou largeur de "
-                    "détune (3x)."),
+        "vco_in1": ("CV (IN 1) : CV de modulation. Rôle selon le "
+                    "sous-mode : amplitude (AM), timbre FM interne "
+                    "(sine/square/saw fm), duty cycle (square pw), "
+                    "morphing (tri morph), largeur de détune (3x) ou "
+                    "wavefold (saw fold)."),
         "vco_note": "Potard rose (haut-droite) : accord fin (±1 octave environ).",
         "vco_octv": "Potard jaune (bas-gauche) : octave, +0 à +8 octaves.",
         "vco_levl": "Potard bleu (bas-droite) : profondeur de la modulation IN 1.",
         "vco_modes": ("Sous-modes : sine, sine fm, square, square fm, "
                       "square pw, square 3x, saw, saw fm, saw 3x, "
-                      "triangle, tri morph, tri 3x."),
+                      "triangle, tri morph, saw fold."),
         "vco_shapes": "Formes d'onde (sortie du module) :",
         "wf_sine": "Sine",
         "wf_square": "Carré",
@@ -299,8 +301,8 @@ TEXT = {
         "pt_chain": ("Chaîne principale, jack IN 0 (audio) de chaque "
                      "module : VCO -> VCF -> VCA -> Delay -> Phaser ou "
                      "Chorus."),
-        "pt_pad": ("Patch type 1, « pad » (style Juno) : VCO (triangle 3x) "
-                   "-> VCF (résonance moyenne, cutoff médium) -> VCA -> "
+        "pt_pad": ("Patch type 1, « pad » (style Juno) : VCO (saw 3x) -> "
+                   "VCF (résonance moyenne, cutoff médium) -> VCA -> "
                    "Delay (mix ~30 %, ~40 ms) -> Chorus (stéréo). "
                    "Modulation : le LFO du module sur CV IN 1 du VCF "
                    "(wobble) ; le gate du VCO sur IN 0 de l'Env, la "
@@ -508,23 +510,24 @@ TEXT = {
                       "top-right corner; the curve shrinks when it would "
                       "overflow the frame."),
         "s9":  "9. Env mode (AD(S)R envelope)",
-        "vco_desc": ("The VCO is the module's oscillator: its pitch follows "
-                     "the IN 0 input CV (1 V per octave). It offers 12 "
-                     "sub-modes: 4 base waveforms, amplitude- or "
-                     "frequency-modulable, plus variants (duty cycle, "
-                     "morphing, 3-oscillator unison)."),
+        "vco_desc": ("The VCO is the module's oscillator: its pitch "
+                     "follows the IN 0 input CV (1 V per octave). It "
+                     "offers 12 sub-modes: 4 base waveforms, amplitude- "
+                     "or FM-timbre-modulable, plus variants (duty cycle, "
+                     "morphing, 3-oscillator unison, wavefold)."),
         "vco_in0": ("Note (IN 0): pitch CV (1 V/octave). 0 V = ~24 Hz, "
                     "+2 V = ~65 Hz; the range goes up to ~17 kHz."),
-        "vco_in1": ("CV (IN 1): modulation CV. Role depends on the sub-mode: "
-                    "amplitude (AM), frequency (FM), duty cycle "
-                    "(square pw), morphing (tri morph) or detune width "
-                    "(3x)."),
+        "vco_in1": ("CV (IN 1): modulation CV. Role depends on the "
+                    "sub-mode: amplitude (AM), internal FM timbre "
+                    "(sine/square/saw fm), duty cycle (square pw), "
+                    "morphing (tri morph), detune width (3x) or wavefold "
+                    "(saw fold)."),
         "vco_note": "Pink pot (top-right): fine tune (about ±1 octave).",
         "vco_octv": "Yellow pot (bottom-left): octave, +0 to +8 octaves.",
         "vco_levl": "Blue pot (bottom-right): IN 1 modulation depth.",
         "vco_modes": ("Sub-modes: sine, sine fm, square, square fm, "
                       "square pw, square 3x, saw, saw fm, saw 3x, "
-                      "triangle, tri morph, tri 3x."),
+                      "triangle, tri morph, saw fold."),
         "vco_shapes": "Waveforms (module output):",
         "wf_sine": "Sine",
         "wf_square": "Square",
@@ -608,13 +611,12 @@ TEXT = {
                      "right): put it at the end of the chain."),
         "pt_chain": ("Main chain, jack IN 0 (audio) of each module: VCO "
                      "-> VCF -> VCA -> Delay -> Phaser or Chorus."),
-        "pt_pad": ("Example patch 1, « pad » (Juno style): VCO (triangle "
-                   "3x) -> VCF (mid resonance, mid cutoff) -> VCA -> "
-                   "Delay (mix ~30 %, ~40 ms) -> Chorus (stereo). "
-                   "Modulation: the module LFO on the VCF CV IN 1 "
-                   "(wobble); the VCO gate on the Env IN 0, the Env "
-                   "output (OUT 0) on the VCA CV IN 1 (gain) and the "
-                   "VCF CV IN 1 (cutoff)."),
+        "pt_pad": ("Example patch 1, « pad » (Juno style): VCO (saw 3x) "
+                   "-> VCF (mid resonance, mid cutoff) -> VCA -> Delay "
+                   "(mix ~30 %, ~40 ms) -> Chorus (stereo). Modulation: "
+                   "the module LFO on the VCF CV IN 1 (wobble); the VCO "
+                   "gate on the Env IN 0, the Env output (OUT 0) on the "
+                   "VCA CV IN 1 (gain) and the VCF CV IN 1 (cutoff)."),
         "pt_bass": ("Example patch 2, « acid bass »: VCO (saw) -> VCF "
                     "(high resonance) -> VCA, no delay. The envelope "
                     "(gate on the Env IN 0) drives the VCF CV IN 1 "

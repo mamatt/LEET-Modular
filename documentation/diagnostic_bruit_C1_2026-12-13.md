@@ -579,6 +579,38 @@ module sort ±5 V, bien au-dessus du deadzone).
 IN 1 débranché → plus de warble ; LFO du module sur IN 1 → modulation
 conservée.
 
+## Rework VCO (19/12) : FM interne, PWM propre, unison musical, wavefold
+
+Plainte utilisateur : les modes VCO « faibles » (FM, square pw, 3x).
+Audit du code (`module_vco.cpp`) + proposition ; l'utilisateur a choisi
+4 améliorations (vibrato refusé, wavefold accepté en remplacement d'un 3x).
+Le menu reste à 12 sous-modes : **tri 3x supprimé** (remplacé par
+**saw fold**), tri 3x jugé le moins utile (le triangle est déjà couvert
+par le morph).
+
+| Sous-mode | Avant | Après |
+|-----------|-------|-------|
+| sine/square/saw fm | échelle du step par CV, ±100 % (−5 V = osc arrêté, pas de timbre) | **FM interne** : modulateur sinus 1:1 (`phaseFM`), IN 1 = index (0 V = aucun, +5 V = max), Levl scale l'index ; timbre cloche → métal |
+| square pw | `IN1 × Levl >> 8` : tout le duty sur le CV, Levl = 0 = DC à −4,7 V | **0 V = 50 %**, ±5 V = 0..100 %, Levl scale, borné 1..65534 (jamais de DC) |
+| square/saw 3x | `d = dist × 65536` absolu : ±330 cents à 440 Hz, oscillateurs externes **en sens inverse** aux graves | `d = step × dist >> 16` proportionnel : **±25 cents, indépendant de la fréquence**, 0 V = aucun détune |
+| tri 3x | idem 3x (triangles) | **remplacé par saw fold** : scie Q10 ×k (1..8) + bounce fold (réflexion entre ±A, forme fermée, même principe que `fold()` legacy) ; 0 V = scie plain, +5 V = ×8 |
+
+Validation par simulation fixed-point fidèle (`/tmp/opencode/leet_vco.py`,
+même méthode que l'audit bruit) : FM 0 V = forme plain bit-identique,
+sweep d'index musical (3→9 raies > −30 dB, 440→1320 Hz), bornes 1088..3008
+sur les 3 formes ; PWM 50 % à 0 V (Levl quelconque), 0.2/99.8 % à ±5 V ;
+3x ±25.1 cents identiques à 65 Hz et 440 Hz, toujours en avant ;
+fold k=1 = scie plain (±1 LSB), k=8 dense (spectre 8× plus large).
+RAM +4 B (`phaseFM`), build clean (RAM 53.7 % / Flash ~39 %).
+
+Docs : `vco.md` réécrit (le doc décrivait encore la version float),
+guide utilisateur FR/EN (liste des sous-modes, rôle de IN 1, patch pad
+triangle 3x → saw 3x), PDFs régénérés.
+
+À valider au banc (carte non disponible) : flasher, écouter les 3 modes
+FM (index bas = cloche, haut = métal), pwm 0 V = 50 % centré, 3x battement
+~±25 cents stable sur toute la plage, saw fold 0 V = scie plain.
+
 ## Prochaines étapes
 
 1. **Flushe MT.1.4.0** sur la flotte (C1..C6) — vérifier le boot

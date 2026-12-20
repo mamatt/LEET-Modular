@@ -10,7 +10,7 @@ extern "C" {
     extern const uint32_t freq[2113];
 }
 
-/*  VCO - 12 sub-modes, 4 shapes x {am, fm} + shape-specific (pw / morph / 3x).
+/*  VCO - 12 sub-modes, 4 shapes x {am, fm} + shape-specific (pw / morph / 3x / fold).
 
     I/O mapping (see main.cpp, case modeVCO):
       note   = IN 0 (anAvg[0])        : CV note, 1 V/oct
@@ -21,10 +21,13 @@ extern "C" {
 
     Per sub-mode, IN 1 does:
       sine/square/saw/triangle : AM, 0..100 % (-5 V = 0, 0 V = half, +5 V = max)
-      *_fm                     : FM, +-100 % of the frequency, 0 V = no FM
-      square pw                : duty cycle 0..100 %
+      *_fm                     : internal FM index (0 V = no FM, +5 V = max;
+                                1:1 sine modulator, DX7-style timbre)
+      square pw                : duty cycle, 0 V = 50 %, +-5 V = 0..100 %
       tri morph                : shape, reverse saw (0 %) -> triangle (50 %) -> saw (100 %)
       *_3x                     : detune width of the 3-oscillator unison
+                                (0 V = no detune, +5 V = ~25 cents, frequency-independent)
+      saw fold                 : wavefold count, 0 V = plain saw, +5 V = 8x fold
 
     NUMERICS (fixed-point rewrite, no float in the audio path):
       - phase accumulators are Q16, one period = 2^32 (65536 units x 65536).
@@ -38,9 +41,13 @@ extern "C" {
         a broadband hiss inside the VCF passband. Integer accumulation is
         exact, so the output is now bit-clean for a given CV.
       - all outputs are bounded to 1088..3008 (+-4.7 V) by construction:
-        AM is a convex combo, FM only scales the step, the 3x stacks average
-        three equal-weighted oscillators (the old triangle3x weighted the
-        center osc 2x, bug fixed).
+        AM is a convex combo, FM only scales the step (index * sin, so the
+        carrier step stays 0.06..1.94x), the 3x stacks average three
+        equal-weighted oscillators (the old triangle3x weighted the center osc
+        2x, bug fixed), and the fold bounces the saw back into +-960.
+      - the 3x detune is now a fraction of the step (d = step*dist>>16), so it
+        is in cents and independent of the frequency (the old absolute d ran
+        the outer oscillators in reverse at low notes).
       - getPhase clamps its sum to 0..65535 before the LUT: extreme low CV
         used to wrap through uint16_t and land on the HIGH frequency clamp.
 
@@ -107,16 +114,19 @@ uint16_t module_vco::triangle(uint32_t step, uint16_t shape)
 
 // ================= 3-oscillator unison stacks ===============================
 
-// 3 squares: center, -dist, +dist, equal weights, +-320 around 2048
+// 3 squares: center, -dist, +dist, equal weights, +-320 around 2048.
+// dist is a fraction of the step (Q16): the detune is in cents, independent
+// of the frequency. The old absolute d (dist*65536) reached +-330 cents at
+// 440 Hz and ran the outer oscillators in REVERSE at low frequencies.
 uint16_t module_vco::square3x(uint32_t step, uint16_t dist)
 {
-    uint32_t d = (uint32_t)dist * 65536u;
+    uint32_t d = ((uint64_t)step * dist) >> 16;   // ~25 cents max
     phase2 += step;
     if ((phase2 >> 16) > 32768u && (oldPhase >> 16) < 32768u) phaseTrig = 1;
     else phaseTrig = 0;
     oldPhase = phase2;
 
-    phase1 += (uint32_t)((int32_t)step - (int32_t)d);   // detune > step: runs in reverse
+    phase1 += step - d;   // d is a fraction of the step: always forward
     phase3 += step + d;
 
     int16_t s1 = ((phase1 >> 16) > 32768u) ? -320 : 320;
@@ -125,16 +135,17 @@ uint16_t module_vco::square3x(uint32_t step, uint16_t dist)
     return (uint16_t)(2048 + s1 + s2 + s3);
 }
 
-// 3 morph ramps (saw or triangle), equal weights
+// 3 morph ramps (saw or triangle), equal weights. Same proportional detune
+// as square3x (see the comment there).
 uint16_t module_vco::stack3x(uint32_t step, uint16_t dist, uint16_t shape)
 {
-    uint32_t d = (uint32_t)dist * 65536u;
+    uint32_t d = ((uint64_t)step * dist) >> 16;   // ~25 cents max
     phase2 += step;
     if ((phase2 >> 16) > 32768u && (oldPhase >> 16) < 32768u) phaseTrig = 1;
     else phaseTrig = 0;
     oldPhase = phase2;
 
-    phase1 += (uint32_t)((int32_t)step - (int32_t)d);   // detune > step: runs in reverse
+    phase1 += step - d;   // d is a fraction of the step: always forward
     phase3 += step + d;
 
     // morphRamp only (not triangle(), which would advance the main `phase`)
@@ -142,6 +153,30 @@ uint16_t module_vco::stack3x(uint32_t step, uint16_t dist, uint16_t shape)
                  + (uint32_t)morphRamp(phase2, shape)
                  + (uint32_t)morphRamp(phase3, shape);
     return (uint16_t)(sum / 3);   // 1087..3007
+}
+
+// ================= wavefold =================================================
+
+// saw wavefold (advances `phase`): the centered saw is scaled by k then
+// bounce-folded back into the VCO range (reflect at +-A, like the legacy
+// fold() but closed-form, no loop). k = 1 is the plain saw; k = 8 is a dense,
+// harsh ST-606-style fold. All in Q10 (A = 1024 = 1.0, 4A = 4096 = power of
+// two so the mod is a mask). Output 1088..3008.
+uint16_t module_vco::sawFold(uint32_t step, uint32_t k)
+{
+    phase += step;
+    if ((phase >> 16) > 32768u && (oldPhase >> 16) < 32768u)
+        phaseTrig = 1;
+    else
+        phaseTrig = 0;
+    oldPhase = phase;
+
+    uint32_t p   = phase >> 16;                        // 0..65535
+    int32_t  s   = (int32_t)(p >> 5) - 1024;           // centered saw Q10 (-1024..1023)
+    int32_t  y   = s * (int32_t)k;                     // scaled Q10 (+-1024k)
+    int32_t  u   = (y + 1024) & 0xFFF;                 // (y+A) mod 4A, 0..4095
+    int32_t  out = (u < 2048) ? (u - 1024) : (3072 - u); // bounce fold, +-1024
+    return (uint16_t)(2048 + ((out * 960) >> 10));     // +-960 -> 1088..3008
 }
 
 // ================= morphology ramp ==========================================
@@ -199,6 +234,16 @@ int16_t module_vco::fold(int16_t tmp) {
   return (tmp);
 };
 
+// 3x detune width from the CV: 0 V (in1 = 2048) = 0, +5 V & Levl max = 959
+// (Q16 fraction of the step = ~25 cents at any frequency).
+static uint16_t detuneDist(uint16_t in1, uint16_t level)
+{
+    int32_t dv = (int32_t)in1 - 2048;
+    if (dv <= 0)
+        return 0;
+    return (uint16_t)(((uint32_t)dv * (uint32_t)level) >> 12);
+}
+
 // ================= main sample processing ===================================
 
 int16_t module_vco::process(uint8_t sub, uint16_t note, uint16_t in1, uint16_t level, uint16_t octave, uint16_t fine)
@@ -225,38 +270,61 @@ int16_t module_vco::process(uint8_t sub, uint16_t note, uint16_t in1, uint16_t l
         return (int16_t)(2048 + ((w * (int32_t)g) >> 12));         // bounded 1088..3008
       }
 
-      // ---- FM : IN 1 = +-100 % of the frequency, 0 V = no FM ----
+      // ---- FM : internal 1:1 sine modulator, IN 1 = index (0 V = none) ----
+      // The old CV-scaled step (step*(4096+m)) was a +-1 octave pitch wobble
+      // (doppler), not FM timbre. Now a real modulator: index * sin(modPhase)
+      // scales the carrier step, so IN 1 sweeps the timbre (low index =
+      // bell/organ, high index = bright/metallic), 0 V = plain shape.
       case mode_sine_fm:
       case mode_square_fm:
       case mode_saw_fm:
       {
-        int32_t m = ((int32_t)in1 - 2048) * (int32_t)level >> 11;  // Q12, -4096..+4095
-        uint32_t s = (uint32_t)(((uint64_t)step * ((uint32_t)(4096 + m))) >> 12);  // 0 = stopped osc
+        phaseFM += step;                                          // modulator 1:1
+        int32_t dv  = (int32_t)in1 - 2048;                        // 0 V = no FM
+        int32_t index = (dv > 0) ? (dv * (int32_t)level) >> 10 : 0; // 0..~3840
+        int32_t modA  = (index * (int32_t)sine16(phaseFM)) >> 15; // +-index
+        uint32_t cs   = (uint32_t)(((uint64_t)step * ((uint32_t)(4096 + modA))) >> 12);
         int32_t w;
         switch (sub)
         {
-          case mode_sine_fm:   w = (int32_t)sine(s) - 2048; break;
-          case mode_square_fm: w = (int32_t)square(s, 32768) - 2048; break;
-          default:             w = (int32_t)triangle(s, 65535) - 2048; break;
+          case mode_sine_fm:   w = (int32_t)sine(cs) - 2048; break;
+          case mode_square_fm: w = (int32_t)square(cs, 32768) - 2048; break;
+          default:             w = (int32_t)triangle(cs, 65535) - 2048; break;
         }
         return (int16_t)(2048 + w);
       }
 
-      // ---- square pw : IN 1 = duty cycle 0..100 % ----
+      // ---- square pw : IN 1 = duty cycle, 0 V = 50 %, +-5 V = 0..100 % ----
+      // The old mapping (in1*level) put the whole duty on the CV and made
+      // Levl = 0 a constant -4.7 V (DC). Now the duty is centered on 50 %
+      // and Levl scales the +-range; clamped off 0/100 so it never goes DC.
       case mode_square_pw:
-        return (int16_t)square(step, (uint16_t)(((uint32_t)in1 * level) >> 8));
+      {
+        // *17>>11 scales +-5 V to +-32768 (full 0..100 % duty)
+        int32_t pw = 32768 + ((((int32_t)in1 - 2048) * (int32_t)level * 17) >> 11);
+        if (pw < 1)     pw = 1;
+        if (pw > 65534) pw = 65534;
+        return (int16_t)square(step, (uint16_t)pw);
+      }
 
       // ---- tri morph : IN 1 = shape, reverse saw (0 %) -> triangle (50 %) -> saw (100 %) ----
       case mode_tri_morph:
         return (int16_t)triangle(step, (uint16_t)(((uint32_t)in1 * level) >> 8));
 
-      // ---- 3x unison : IN 1 = detune width ----
+      // ---- 3x unison : IN 1 = detune width (0 V = none, +5 V = ~25 cents) ----
       case mode_square_3x:
-        return (int16_t)square3x(step, (uint16_t)(((uint32_t)in1 * level) >> 17));
+        return (int16_t)square3x(step, detuneDist(in1, level));
       case mode_saw_3x:
-        return (int16_t)stack3x(step, (uint16_t)(((uint32_t)in1 * level) >> 17), 65535);
-      case mode_tri_3x:
-        return (int16_t)stack3x(step, (uint16_t)(((uint32_t)in1 * level) >> 17), 32768);
+        return (int16_t)stack3x(step, detuneDist(in1, level), 65535);
+
+      // ---- saw fold : IN 1 = fold count (0 V = plain saw, +5 V = 8x) ----
+      case mode_saw_fold:
+      {
+        int32_t dv = (int32_t)in1 - 2048;               // 0 V = plain saw
+        uint32_t k = (dv > 0) ? 1u + (uint32_t)(((uint64_t)dv * (uint32_t)level * 8u) >> 22)
+                              : 1u;                     // 1..8
+        return (int16_t)sawFold(step, k);
+      }
 
       default:
         return (int16_t)sine(step);

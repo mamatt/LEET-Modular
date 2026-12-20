@@ -4,7 +4,10 @@
 
 #include "gd32vf103.h"
 
-// sub modes: 4 shapes x {am, fm} + shape-specific (pw / morph / 3x)
+// sub modes: 4 shapes x {am, fm} + shape-specific (pw / morph / 3x / fold)
+//   fm = internal 1:1 sine modulator, IN 1 = index (0 V = none, +5 V = max)
+//   3x = 3-osc unison, IN 1 = detune width (0 V = none, +5 V = ~25 cents)
+//   fold = saw wavefold, IN 1 = fold count (0 V = plain saw, +5 V = 8x)
 #define mode_sine       0
 #define mode_sine_fm    1
 #define mode_square     2
@@ -16,7 +19,7 @@
 #define mode_saw_3x     8
 #define mode_triangle   9
 #define mode_tri_morph 10
-#define mode_tri_3x    11
+#define mode_saw_fold  11
 
 #define vcoColor RGBToWord(0x0E, 0x11, 0xC7)  // dark blue
 #define vcoSubMenuMax 12
@@ -25,7 +28,7 @@ const uint8_t vcoImage[693] = {255,255,255,255,255,255,255,255,45,13,30,13,30,4,
 class module_vco
 {
     public:
-        const char *subMenuText[12] = { "sine", "sine fm", "square", "square fm", "square pw", "square 3x", "saw", "saw fm", "saw 3x", "triangle", "tri morph", "tri 3x"} ;
+        const char *subMenuText[12] = { "sine", "sine fm", "square", "square fm", "square pw", "square 3x", "saw", "saw fm", "saw 3x", "triangle", "tri morph", "saw fold"} ;
         const char *potsName[3] = {"Note","Octv","Levl"} ;
 
         uint8_t phaseTrig;
@@ -53,10 +56,15 @@ class module_vco
     private:
         uint32_t phase, phase1, phase2, phase3;   // Q16, period = 2^32
         uint32_t oldPhase;
+        uint32_t phaseFM;   // internal FM modulator phase (1:1 with carrier)
 
         // 3 oscillators (advance phase1/2/3, equal weights)
         uint16_t square3x(uint32_t step, uint16_t dist) ;
         uint16_t stack3x(uint32_t step, uint16_t dist, uint16_t shape) ;
+
+        // saw wavefold (advances `phase`): k = fold count (1 = plain saw,
+        // 8 = dense ST-606-style fold). IN 1 = amount, 0 V = plain saw.
+        uint16_t sawFold(uint32_t step, uint32_t k) ;
 
         // morphology ramp for a Q16 phase
         uint16_t morphRamp(uint32_t ph, uint16_t shape) ;
