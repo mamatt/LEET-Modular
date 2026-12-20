@@ -8,7 +8,25 @@ Convention de versionnage :
 Le numéro est affiché à l'écran de chargement (`FW: X.Y.Z`) avec la version
 du hardware (`HW: 1.0` = PCB rev1, `pcb_version 1`).
 
-## MT.1.4.5 — CV unipolaires + Delay Leng + Delay plus sombre *(main, en validation banc)*
+## MT.1.4.6 — Phaser v3 : whoosh prononcé + Rate efficace *(main, en validation banc)*
+
+### Corrections
+
+- **Phaser pas assez prononcé** : à rayon `r = 0,8` (MT.1.4.3/4/5) le notch
+  ne creusait que ~**−6 dB** et restait **haut (3..4,6 kHz)** — « on n'entend
+  pas bien l'effet ». Passé à **`r = 0,9`** (notch ~**−15 dB**) et `θ` balayé
+  **0,03..0,55 rad** : le notch **balaie la bande médium ~380 Hz..3,3 kHz**
+  au lieu de rester dans les aigus.
+- **Phaser 8 → 4 stades** : 8 stades affinent le peigne au point que chaque
+  creux n'annule qu'une fine part du spectre → le niveau global bouge peu →
+  moins de « whoosh ». Le banc préférait déjà les notches **larges** de 4
+  stades (MT.1.4.3 « mieux » que 8) : retour à **4 stades biquad** (3 notches
+  larges). Sim bit-exact : le swing du niveau d'un saw passe de 166 à 242 LSB.
+- **Phaser Rate sans effet** : la plage du potard Rate était 0..~3,4 Hz
+  (`rate*6>>12`) — trop étroite pour être perçue. Élargie à **0..~8 Hz**
+  (`rate*6>>11`) : de quasi-statique à wobble rapide, l'effet est clair.
+
+## MT.1.4.5 — CV unipolaires + Delay Leng + Delay plus sombre *(main, validée banc #6 : Leng OK)*
 
 ### Corrections
 

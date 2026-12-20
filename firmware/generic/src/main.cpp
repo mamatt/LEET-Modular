@@ -59,7 +59,7 @@
 #define defaultMain modeVCA
 #define defaultSub  mode_VCA
 
-#define version "MT.1.4.5"
+#define version "MT.1.4.6"
 #define hw_version "1.0" // rev1 PCB (pcb_version 1)
 //=====================================================================================================
 // End Config Section

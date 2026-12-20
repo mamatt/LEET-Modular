@@ -81,6 +81,19 @@ autres modules. Aucun changement DSP, juste la position du potard.
   triangle → saw (comme le VCO tri morph).
 - [ ] **LFO 3x** : CV **0→+5 V** sur IN 1 → 0 V = **unison** (atteignable),
   +5 V = battement max (avant : 0 V = mi-largeur, unison inaccessible).
+- [x] **Delay Leng** : validé banc #6 (20/12) — « le length c'est bien dans
+  les bons sens ».
+
+## 0sexies. Re-flash MT.1.4.6 — Phaser v3 (whoosh prononcé + Rate efficace)
+
+- [ ] Boot : l'écran affiche **`FW: MT.1.4.6`**
+- [ ] **Phaser (whoosh)** : Mix ~50–75 %, Dpth à fond → le « whoosh » est
+  **nettement plus prononcé** qu'en MT.1.4.5, et le notch balaie le **médium**
+  (~380 Hz..3,3 kHz) au lieu des aigus. Visible à l'oscillo sur un sinus ~1 kHz.
+- [ ] **Phaser Rate** : le potard **Rate** (rose UR) a désormais un **effet
+  clair** — de quasi-statique (bas) à wobble rapide ~8 Hz (haut).
+- [ ] **Phaser stabilité** : Rate + Dpth à fond → pas de grésillement /
+  auto-oscillation.
 
 ## 0. Flash de la carte de test
 

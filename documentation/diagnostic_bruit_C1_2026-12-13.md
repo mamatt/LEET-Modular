@@ -861,6 +861,39 @@ CV du firmware :
 - Conception conservée : LFO duty + VCO pw centrés sur 50 % (évite le DC),
   Phaser depth = offset bipolaire sur le potard.
 
+## MT.1.4.6 : Phaser v3 — whoosh prononcé + Rate efficace (20/12)
+
+Validation banc #6 de MT.1.4.5 : **Delay Leng OK** (« le length c'est bien
+dans les bons sens »). Mais le **phaser** est toujours discret : « on n'entend
+pas bien l'effet », puis au fil du test « on voit bien l'effet en jouant sur
+Dpth mais c'est tout, **Rate ne semble avoir aucun effet** ».
+
+Diagnostic (sim bit-exact du biquad, métriques du creux du peigne |1+H|) :
+
+- **Le notch restait dans les aigus** : à `r = 0,8` et `θ 0,15..0,55 rad`,
+  le creux le plus profond balaie **3,0..4,6 kHz** et ne creuse que ~**−9 dB**
+  (typique −6 dB). Là où un saw a peu d'énergie → whoosh inaudible.
+- **8 stades = peigne trop dense** : chaque creux n'annule qu'une fine part du
+  spectre, le niveau global bouge peu. Le banc préférait déjà 4 stades
+  (MT.1.4.3 « mieux » que 8).
+- **Rate trop étroit** : `rate*6>>12` = 0..5 → **0..3,4 Hz**, plage trop fine
+  pour être perçue comme « le rate ».
+
+Corrections (v3) :
+
+- **`r = 0,8` → `0,9`** : notch ~**−15 dB** (vs −6), plus profond.
+- **`θ 0,15..0,55` → `0,03..0,55 rad`** : le notch **balaie la bande médium
+  ~380 Hz..3,3 kHz** (vs 3,0..4,6 kHz) — là où l'oreille est sensible.
+- **8 → 4 stades biquad** : notches **larges** (3 notches), « whoosh » plus
+  prononcé. Sim bit-exact : le swing du niveau d'un saw 220 Hz passe de
+  **166 → 242 LSB**.
+- **Rate `>>12` → `>>11`** : 0..12 → **0..~8 Hz** (quasi-statique → wobble
+  rapide), l'effet du Rate devient clair.
+
+Build clean : RAM 53,9 % / Flash 40,0 %. Version **MT.1.4.6**.
+À valider au banc #6 : qui du whoosh (plus prononcé, dans le médium), Rate
+(clair de 0 à 8 Hz), pas de grésillement à Rate+Dpth à fond.
+
 ## Prochaines étapes
 
 1. **Flasher MT.1.4.1** sur la flotte (C1..C6) — vérifier le boot
