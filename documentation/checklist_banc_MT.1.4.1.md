@@ -48,6 +48,14 @@ autres modules. Aucun changement DSP, juste la position du potard.
   (« peu d'influence »).
 - [ ] **Env** : la release (potard Rels) est nettement plus longue
   (max ~3 s au lieu de 369 ms avant).
+- [ ] **Phaser (rework biquad)** : Mix ~50–75 %, Rate milieu, Dpth à fond →
+  le « whoosh » du notch est **nettement audible dans le médium** (avant :
+  notch à 1,7–9,5 kHz, « presque pas perceptible »). Avec un **sinus ~1 kHz**
+  sur IN 0, l'oscillo doit montrer un **creux d'amplitude périodique** quand
+  le notch passe.
+- [ ] **Delay (dé-métallisé)** : la traîne est **plus sombre/chaude** (échos
+  assombris à ~1,2 kHz) → moins de « métallique »/ringant que sur MT.1.4.2.
+  Le « ring »/la traîne restent, mais les aigus du peigne sont tués.
 
 ## 0. Flash de la carte de test
 

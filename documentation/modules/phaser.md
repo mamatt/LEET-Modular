@@ -1,11 +1,11 @@
 # Phaser — all-pass balayé (mode 8)
 
 Effet de modulation de phase sur le signal audio **IN 0** : un réseau de
-**8 all-pass du 1ᵉʳ ordre en cascade** dont le coefficient est balayé par un
-LFO triangle interne. La somme sec + mouillé crée un **notch qui se déplace**
-dans le spectre (le « whoosh » du phaser). Implémenté en **point fixe**
-(100 % entier, pas de division, pas de soft-float), dans l'esprit du module
-Delay.
+**4 all-pass du 2ᵉ ordre (biquad) en cascade** dont la fréquence de résonance
+est balayée par un LFO triangle interne. La somme sec + mouillé crée un
+**notch qui se déplace** dans le spectre (le « whoosh » du phaser).
+Implémenté en **point fixe** (100 % entier, pas de division, pas de
+soft-float), dans l'esprit du module Delay.
 
 - Code DSP : `src/modules/module_phaser.cpp` / `.h` (classe `module_phaser`)
 - Appel audio : `src/main.cpp` (case `modePhaser`, fonction `OnTimer`, 44,4 kHz)
@@ -29,62 +29,86 @@ Delay.
 
 ## Comportement
 
-### Réseau all-pass (8 stades)
+### Réseau all-pass (4 stades biquad)
 
-Chaque stade est un all-pass du 1ᵉʳ ordre, coefficient `A` en Q12 (0..4095 =
-0..~1,0) :
+Chaque stade est un **all-pass du 2ᵉ ordre** (biquad), pôles en
+`r·e^{±jθ}` avec `r = 0,8` fixe et `θ` balayé. Coefficients en Q12 (×4096) :
 
 ```
-y = (A × (x − y[n−1]) + 4096 × x[n−1]) >> 12
+CR2  = r²           (constant = 2621)
+C2RC = 2·r·cos(θ)   (balayé, 5587..6480, tableau 256 entrées)
+
+y = (CR2·x[n] − C2RC·x[n−1] + 4096·x[n−2]
+     + C2RC·y[n−1] − CR2·y[n−2]) >> 12
 ```
 
-- Pôle en `z = −A/4096`, `|pôle| < 1` → **toujours stable**.
-- Un all-pass a un **gain en amplitude = 1** : il ne change que la **phase**.
-  L'effet « phaser » vient de la **somme sec + mouillé** : là où le mouillé est
-  à 180° du sec, les deux s'annulent → **notch**.
-- Les 8 stades partagent le **même** coefficient `A` (classique : les notches
-  s'étaillent par enroulement de phase, pas par désaccord des stades).
+- La numératrice est le **palindrome** du dénominateur → `|H| = 1` **exact** :
+  le stade ne change que la **phase**, jamais l'amplitude.
+- Rayon des pôles `r = 0,8` → **toujours stable**, transitoires éteints en
+  ~5 échantillons (pas de résonance parasite quand `θ` bouge).
+- Un all-pass a un gain en amplitude = 1 : l'effet « phaser » vient de la
+  **somme sec + mouillé** : là où le mouillé est à 180° du sec, les deux
+  s'annulent → **notch**.
+- Les 4 stades partagent le **même** `θ` (classique : les notches s'étaillent
+  par enroulement de phase, pas par désaccord des stades).
+
+### Pourquoi du biquad (v2, MT.1.4.3)
+
+La v1 utilisait **8 all-pass du 1ᵉʳ ordre**. Deux problèmes, entendus au banc
+(« le phaser est presque pas perceptible, la forme d'onde ne bouge quasi pas ») :
+
+1. **Le notch était trop haut** : avec 8 stades du 1ᵉʳ ordre, le notch
+   principal balayait **1,7..9,5 kHz** (les aigus, où un saw/synth a peu
+   d'énergie) → la forme d'onde ne bougeait pas, l'effet inaudible.
+2. **Sauts non-monotones** : des stades du 1ᵉʳ ordre en cascade accumulent la
+   phase jusqu'à −160°×8, ce qui produit **plusieurs** notches dont la plus
+   profonde **saute** d'un enroulement à l'autre quand le coefficient bouge →
+   balayage saccadé, imprévisible.
+
+Le biquad du 2ᵉ ordre a **un seul notch lisse par stade** ; 4 stades en cascade
+donnent le « whoosh » classique du phaser à 4 notches, qui balaie la **bande
+médium (~450 Hz .. ~5 kHz)** — là où l'oreille est sensible, donc nettement
+audible **et** visible à l'oscillo.
 
 ### Sweep (LFO triangle interne)
 
-Le coefficient `A` est balayé autour d'une base par un triangle :
+`θ` est balayé entre **0,15 et 0,55 rad** (la bande de notch), la largeur
+échelle par le potard Depth :
 
 ```
-sweep = depth × PHASER_SWEEP_MAX >> 12          // 0..1536
-A     = PHASER_BASE + ((tri12 − 2048) × sweep) >> 11   // BASE ± sweep
+off = ((tri12 − 2048) × depth) >> 16        // −128..127 à pleine depth
+idx = clamp(128 + off, 0, 255)              // position dans le tableau
+C2RC = phaserC2rc[idx]                      // = 2·r·cos(θ)·4096
 ```
 
-- `PHASER_BASE = 2048` (0,5) → notch au milieu de la bande.
-- `PHASER_SWEEP_MAX = 1536` (0,375) → `A` balayé dans **0,125..0,875**.
-- Le pôle reste **≤ 0,875** → les transitoires décroissent en quelques
-  échantillons (pas de résonance parasite quand `A` bouge).
-- **Depth = 0** → `A` constant (= base) → notch **statique** (bypassable avec
-  Mix = 0). **Depth max** → sweep complet 0,125..0,875.
+- Le tableau `phaserC2rc[256]` mappe la position de sweep (centrée sur 128)
+  sur `C2RC = 2·r·cos(θ)·4096` pour `θ` dans 0,15..0,55 rad.
+- **Depth = 0** → `off = 0` → `θ` constant → notch **statique** (bypassable
+  avec Mix = 0). **Depth max** → sweep complet 0,15..0,55 rad.
 - Le triangle vient d'une **phase Q16** (`ph`, wrap à 2³²) :
   `step = rate × 6 >> 12` → **0..~4 Hz** sur le potard Rate.
 
 ### Position du notch
 
-Avec 8 stades, le notch principal (phase totale = 180°) est à :
+Avec 4 stades biquad (`r = 0,8`), la phase totale enroule jusqu'à −720°, ce
+qui donne **3 notches** (phase totale = 180°, 540°, 900°) qui balaient la
+bande médium ensemble. Sim bit-exact, position des 3 notches :
+
+| `θ` (sweep) | notch 1 (grave) | notch 2 (médium) | notch 3 (aigu) |
+|-------------|-----------------|------------------|----------------|
+| 0,15 rad (bas) | ~450 Hz | ~1,3 kHz | ~2,6 kHz |
+| 0,35 rad (base) | ~1,0 kHz | ~2,3 kHz | ~3,6 kHz |
+| 0,55 rad (haut) | ~1,8 kHz | ~3,6 kHz | ~4,8 kHz |
+
+→ les 3 notches balaient la **bande médium (~450 Hz .. ~4,8 kHz)** ensemble à
+pleine profondeur — le « peigne » mobile du phaser, là où l'oreille est
+sensible. C'est ce qui donne le « whoosh » (et le creux visible à l'oscillo
+sur un sinus ~1 kHz quand un notch le traverse).
+
+### Mix sec/mouillé (vraie somme, pas un mélange convexe)
 
 ```
-atan(A/4096 × tan(ω/2)) = 180° / 16 = 11,25°
-```
-
-| `A` | notch principal |
-|-----|-----------------|
-| 0,125 (sweep bas) | ~14 kHz |
-| 0,5 (base) | ~5,3 kHz |
-| 0,875 (sweep haut) | ~3,2 kHz |
-
-→ le notch balaie la **bande médium-aiguë (~3..14 kHz)** à pleine profondeur.
-Les enroulements de phase ajoutent des notches secondaires (peigne), c'est ce
-qui donne la texture du phaser. *La plage exacte sera affinée à la passe son.*
-
-### Mix sec/mouillé (v2 : vraie somme, pas un mélange convexe)
-
-```
-sortie = clamp( sec + (mouillé × mix >> 12), 1088, 3008 ) + ...  // 1088..3008
+sortie = clamp( sec + (mouillé × mix >> 12), 1088, 3008 )
        = sec + Mix × mouillé,  clampée au PLAFOND DE LA CHAÎNE (±960 LSB)
 ```
 
@@ -92,16 +116,12 @@ sortie = clamp( sec + (mouillé × mix >> 12), 1088, 3008 ) + ...  // 1088..3008
   sec), clampée au **plafond de la chaîne ±960 LSB (1088..3008)**, comme tous
   les autres modules. **Mix = 0** → bypass exact. **Mix = 4095** → sec + 100 %
   wet.
-- **Pourquoi pas un mélange convexe** (l'ancienne version) : un mélange
-  `(1−m)·sec + m·wet` **ne peut jamais annuler le sec** — l'all-pass ayant un
-  gain en amplitude = 1, la sortie vaut le signal all-pass tel quel à m = 100 %
-  (amplitude plate, **aucun notch**), et même à 50 % le « notch » n'était qu'un
-  zéro sur un seul bin (inaudible). Mesuré : **0 dB de notch à fond de Mix**,
-  −6 dB max à 25/75 % → « l'effet n'est pas perceptible » entendu au banc.
-  La **somme** sec + wet, elle, annule là où le wet est à 180° du sec : notch
-  de −6 dB à Mix 50 %, −12 dB à 75 %, quasi total à 100 %, et le niveau
-  oscille de −6…+3,5 dB autour de l'unité quand le notch passe — le « whoosh »
-  audible.
+- **Pourquoi pas un mélange convexe** : un mélange `(1−m)·sec + m·wet` **ne
+  peut jamais annuler le sec** — l'all-pass ayant un gain en amplitude = 1, la
+  sortie vaut le signal all-pass tel quel à m = 100 % (amplitude plate,
+  **aucun notch**). La **somme** sec + wet, elle, annule là où le wet est à
+  180° du sec : notch réel, et le niveau oscille autour de l'unité quand le
+  notch passe — le « whoosh » audible.
 - La somme peut atteindre ±2× l'entrée (sec et wet en phase) → d'où le clamp
   au plafond de la chaîne : une entrée pleine échelle à 50/50 clippe doucement
   au niveau de bus standard, une entrée de niveau normal ne clippe jamais.
@@ -110,15 +130,17 @@ sortie = clamp( sec + (mouillé × mix >> 12), 1088, 3008 ) + ...  // 1088..3008
 
 ```
 signal    : 12 bits (2048 = 0 V), calcul centré sur 0 (int32)
-all-pass  : 8 stades, coeff A en Q12 (0,125..0,875)
+all-pass  : 4 stades biquad, r = 0,8, θ balayé 0,15..0,55 rad
+coeff     : CR2 = 2621 (const), C2RC = 5587..6480 (tableau 256 entrées)
 LFO       : triangle, phase Q16, 0..~4 Hz
 mix       : sec + (wet × Mix >> 12), clampée 1088..3008 (plafond chaîne)
 ```
 
 - **Aucune division, aucun soft-float** (assemblage `mul`/`mulh` uniquement).
-- Budget CPU : ~50 instructions/échantillon → ~2 % du budget ISR.
-- RAM : 8 stades × 2 états × 4 B + phase = **~68 octets** (négligeable).
-- Flash : **~830 octets** (logo 539 B + DSP).
+- Budget CPU : ~40 instructions/échantillon → ~2 % du budget ISR.
+- RAM : 4 stades × 4 états × 4 B + phase = **~68 octets** + tableau 256 × 2 B
+  = **512 B** (négligeable).
+- Flash : **~1,3 Ko** (logo 539 B + tableau 512 B + DSP).
 - Init des états à **0** (DC) via le BSS → pas de transitoire au power-on.
 
 ## Formule complète (1 échantillon)
@@ -130,12 +152,15 @@ tri12  = (p < 32768) ? p >> 3 : (65535 − p) >> 3        // 0..4095
 cvT    = in1 − 2048 ;  si |cvT| < 64 : cvT = 0          // deadzone ±0,33 V
 cvSm += one-pole fractionnaire (alpha = 1/4096)         // tau ~92 ms
 depth  = clamp(potDpth + cvSm, 0, 4095)
-sweep  = depth × 1536 >> 12
-A      = clamp(2048 + ((tri12 − 2048) × sweep) >> 11, 0, 4095)
+off    = ((tri12 − 2048) × depth) >> 16
+idx    = clamp(128 + off, 0, 255)
+C2RC   = phaserC2rc[idx]
 sig    = in0 − 2048 ;  sec = sig
-for i in 0..7:
-    yn = (A × (sig − yp[i]) + 4096 × xp[i]) >> 12
-    xp[i] = sig ;  yp[i] = yn ;  sig = yn
+for i in 0..3:
+    yn = (2621·sig − C2RC·xp1[i] + 4096·xp2[i]
+          + C2RC·yp1[i] − 2621·yp2[i]) >> 12
+    xp2[i] = xp1[i] ;  xp1[i] = sig
+    yp2[i] = yp1[i] ;  yp1[i] = yn ;  sig = yn
 sortie = clamp( sec + (sig × mix >> 12), −960, +960 ) + 2048   // 1088..3008
 ```
 
@@ -157,13 +182,12 @@ sortie = clamp( sec + (sig × mix >> 12), −960, +960 ) + 2048   // 1088..3008
 
 2. **Le bug de précédence `+` vs `>>`** : en C, `+` a une précédence plus
    forte que `>>`. L'écriture `BASE + X >> 11` serait interprétée
-   `(BASE + X) >> 11` (A borné à ±1536 au lieu de BASE±sweep). Le compilateur
-   le signale en warning ; le code met des parenthèses explicites
-   `BASE + (X >> 11)`.
+   `(BASE + X) >> 11`. Le code met des parenthèses explicites partout.
 
-3. **Pôle borné à 0,875** : si `A` allait jusqu'à ~1,0 le pôle collerait à
-   `z = −1` et les transitoires (quand `A` bouge avec le sweep) ne
-   décroîtraient plus → « grésillement ». Le plafonnement à 0,875 évite ça.
+3. **Rayon des pôles fixé à 0,8** : si `r` allait vers 1,0 les pôles
+   colleraient au cercle unité et les transitoires (quand `θ` bouge avec le
+   sweep) ne décroîtraient plus → « grésillement ». `r = 0,8` les éteint en
+   ~5 échantillons.
 
 4. **Depth additive (pot + CV)** : `IN 1` **ajoute** à la profondeur du
    potard (borné à 4095). Brancher un LFO module sur IN 1 = sweep auto à la
@@ -173,39 +197,43 @@ sortie = clamp( sec + (sig × mix >> 12), −960, +960 ) + 2048   // 1088..3008
    un jack IN 1 non branché flotte (ronflette 50 Hz + dérive) et ne module
    plus le sweep.
 
-5. **8 stades, même coefficient** : le nombre de stades fixe la « densité »
-   des notches (plus de stades = notches plus serrées / plus de peigne). Le
-   réglage du nombre de stades et de la plage `A` est le premier levier de la
-   passe son.
+5. **4 stades biquad, même θ** : le nombre de stades fixe la « densité » des
+   notches (4 = 4 notches, doux et musical ; 8 = 7 notches, plus « mordant »).
+   Le réglage du nombre de stades et de la plage `θ` est le premier levier de
+   la passe son.
 
-6. **Le mix convexe tuait le notch (bug « effet imperceptible »)** : la v1
-   faisait un mélange convexe `(1−m)·sec + m·wet`. Comme l'all-pass a un gain
-   en amplitude = 1, ce mélange ne peut **jamais** annuler le sec : à m = 100 %
-   la sortie est le signal all-pass tel quel (amplitude plate, **zéro notch**),
-   et à m = 50 % le « notch » n'est qu'un zéro sur un bin (inaudible). Sim
-   bit-exact : 0 dB de notch à fond de Mix, −6 dB max à 25/75 %. La v2 fait la
-   **somme** `sec + m·wet` (clampée au plafond de la chaîne) : là où le wet est
-   à 180° du sec, les deux s'annulent → notch réel (−6 dB à 50 %, −12 dB à 75 %,
-   quasi total à 100 %) et le niveau oscille −6…+3,5 dB → le « whoosh » audible.
+6. **Le mix convexe tuait le notch** : la v1 faisait un mélange convexe
+   `(1−m)·sec + m·wet`. Comme l'all-pass a un gain en amplitude = 1, ce
+   mélange ne peut **jamais** annuler le sec : à m = 100 % la sortie est le
+   signal all-pass tel quel (amplitude plate, **zéro notch**). La v2 fait la
+   **somme** `sec + m·wet` (clampée au plafond de la chaîne) : là où le wet
+   est à 180° du sec, les deux s'annulent → notch réel et le niveau oscille →
+   le « whoosh » audible.
+
+7. **Le notch doit balayer le médium** : c'est le point clé de la v2. Un notch
+   dans les aigus (> 5 kHz) est inaudible sur un saw (peu d'énergie là-haut)
+   et invisible à l'oscillo. Le balayage 450 Hz..5 kHz creuse les harmoniques
+   médiums → « whoosh » net. *Bug MT.1.4.x* : la v1 (8 stades 1ᵉʳ ordre)
+   balayait 1,7..9,5 kHz → « presque pas perceptible », corrigé MT.1.4.3.
 
 ## Test / mesure
 
 - **Bypass** : Mix = 0 → sortie = IN 0 (identique, pas de changement de ton).
 - **Notch audible** : Mix ~50–75 %, Rate ~milieu, Dpth à fond → le « whoosh »
-  du notch qui se déplace doit être **nettement audible** (la v1, mix convexe,
-  n'avait aucun notch à fond de Mix → « effet imperceptible », corrigé
-  MT.1.4.2). Plus le Mix monte, plus le notch est profond.
+  du notch qui se déplace dans le médium doit être **nettement audible**.
+  Plus le Mix monte, plus le notch est profond.
+- **Oscillo** : avec un **sinus ~1 kHz** sur IN 0, le notch qui passe doit
+  **creuser l'amplitude** de façon périodique (le « whoosh » visible).
 - **Sweep** : Mix ~75 %, Rate ~milieu, Dpth à fond → balayage du notch dans la
-  bande médium-aiguë.
+  bande médium (~450 Hz..5 kHz).
 - **Profondeur** : Dpth = 0 → notch statique ; Dpth max → balayage complet.
 - **CV** : IN 1 = LFO module → le sweep suit la vitesse du LFO externe.
 - **Stabilité** : Dpth + Rate à fond → pas de grésillement / auto-oscillation.
 
 ## Améliorations à prévoir (passe son)
 
-- **Plage du notch** : la bande actuelle (~3..14 kHz) est un peu haute. Ajuster
-  `PHASER_BASE` / `PHASER_SWEEP_MAX` (ou le nombre de stades) pour un balayage
-  plus « chaud » (~200 Hz..5 kHz) si besoin.
-- **Nombre de stades** : 8 est classique ; 4 = plus doux, 12 = plus « mordant ».
+- **Nombre de stades** : 4 est doux ; 8 = plus « mordant » (7 notches).
+- **Plage du notch** : 450 Hz..5 kHz ; élargir vers le grave (~200 Hz) si
+  besoin (élargir la plage `θ` du tableau).
 - **Taux max** : 4 Hz est le haut de la plage wobble ; à confirmer à l'oreille.
 - **LFO de forme** : le triangle est linéaire ; un sinus serait plus « doux ».

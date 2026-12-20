@@ -747,6 +747,36 @@ tCount·480 = 62,9 M < 4,29 G du uint32). A/D inchangés (max 184 ms).
 Build clean : RAM 53,7 % / Flash 39,5 %. Version reste **MT.1.4.3**.
 À valider au banc : release de l'Env nettement plus longue (jusqu'à ~3 s).
 
+## MT.1.4.3 (suite 3) : Phaser biquad + Delay dé-métallisé (20/12)
+
+Banc MT.1.4.2 : **Delay « encore très métallique »** + **Phaser « presque pas
+perceptible »** (confirmé à l'oscillo : la forme d'onde ne bouge quasi pas).
+Deux reworks DSP.
+
+**Phaser (v2, biquad)** : la v1 (8 all-pass du 1er ordre, A 0.125..0.875)
+avait ses notches à **1,7..9,5 kHz** (aigus, peu d'énergie sur un saw) →
+forme d'onde quasi immobile, effet inaudible. Pire : les stades du 1er ordre
+en cascade produisent plusieurs notches dont la plus profonde **saute** de
+façon non-monotone quand A bouge (balayage saccadé). Remplacé par **4 all-pass
+biquad du 2e ordre** (pôles en 0.8·e^{±jθ}, |H|=1 exact, stable) : un seul
+notch lisse par stade, le sweep balaie le **médium 450 Hz..4,8 kHz** (bande
+sensible de l'oreille). Sim : |1+H| notches lisses et monotones (3 notches à
+450/1350/2600 Hz → 1800/3550/4850 Hz) ; domaine temporel : un sinus 1 kHz est
+creusé à −4 dB à chaque passage du notch (whoosh audible + visible oscillo),
+le saw voit son RMS varier de 84 LSB. Coeffs : CR2=2621 (const), C2RC
+balayé via tableau 256 entrées (5587..6480).
+
+**Delay (dé-métallisé)** : le lowpass de feedback était à **−3 dB 3,6 kHz**
+(coef 1600) — trop clair, les échos gardaient leurs aigus → peigne brillant
+ringant = « métallique ». Assombri à **−3 dB ~1,2 kHz** (coef 700) : le
+contenu HF (4-10 kHz) de l'écho chute de **56 %** (0.122 → 0.054, sim
+bit-exact), la traîne devient « tape ». Feedback (0.854) et wet (0.5)
+inchangés.
+
+Build clean : RAM 53,7 % / Flash 39,9 %. Version reste **MT.1.4.3**.
+À valider au banc : phaser audible dans le médium (whoosh + creux oscillo sur
+un sinus ~1 kHz), delay moins métallique (échos plus sombres/chauds).
+
 ## Prochaines étapes
 
 1. **Flasher MT.1.4.1** sur la flotte (C1..C6) — vérifier le boot

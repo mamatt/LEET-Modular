@@ -33,7 +33,10 @@ extern "C"
         3500*2048 each.
 */
 
-#define DELAY_LP_COEF   1600   // per-echo lowpass: lpCoef/4096 = (1-alpha), -3dB ~ 3.6 kHz
+#define DELAY_LP_COEF   700    // per-echo lowpass: lpCoef/4096 = (1-alpha), -3dB ~ 1.2 kHz
+                               // (was 1600 / ~3.6 kHz: the echoes kept their highs
+                               //  -> bright ringing comb = "metallic". Darkened to a
+                               //  tape-like ~1.2 kHz so the tail rolls off the highs.)
 #define DELAY_FB_CAP    3500   // max feedback = 0.854 (< 1 -> always decays)
 #define DELAY_WET_CAP   2048   // max wet = 0.5 (keeps +-5 V input overflow-free)
 #define DELAY_MIN_SAMP  450    // shortest delay  ~10 ms

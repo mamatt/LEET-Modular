@@ -89,16 +89,21 @@ buffer[writeHead] = wline + 2048
   note soutenue varie avec la longueur (le phase du peigne change) — c'est
   le comportement d'un 303, pas un bug.
 
-### Lowpass dans la boucle (chaud, pas agressif)
+### Lowpass dans la boucle (assombri, style « tape »)
 
 Chaque répétition passe par un **filtre un pôle** :
 
 ```
-lpState += (echo − lpState) × 1600 >> 12       // c = 0.391
+lpState += (echo − lpState) × 700 >> 12        // c = 0.171
 ```
 
-- **−3 dB ≈ 3,6 kHz** par répétition → le spectre s'assombrit à chaque écho
-  (plus de brillance aigüe, pas de « tchat-tchat » métallique).
+- **−3 dB ≈ 1,2 kHz** par répétition → le spectre s'assombrit nettement à
+  chaque écho (les aigus du peigne de feedback sont tués).
+- *Bug MT.1.4.x* : le LP était à **3,6 kHz** (coef 1600) — trop clair, les
+  échos gardaient leurs aigus → peigne brillant/ringant = « **métallique** »
+  entendu au banc. Assombri à ~1,2 kHz (coef 700) : le contenu HF de l'écho
+  chute de ~56 % (sim bit-exact), la traîne devient « tape » au lieu de
+  « métal ».
 - C'est le second levier anti-« bruyant » : le premier était le feedback
   non plafonné.
 
@@ -107,7 +112,7 @@ lpState += (echo − lpState) × 1600 >> 12       // c = 0.391
 ```
 signal    : 12 bits (2048 = 0 V), buffer centré
 coeffs    : point fixe (>> 12)
-LP        : one-pole, c = 1600/4096 = 0.391
+LP        : one-pole, c = 700/4096 = 0.171  (-3 dB ~ 1,2 kHz)
 feedback  : plafonné 3500/4096 = 0.854
 wet       : min(Mix, 2048) = 0.5
 ```
@@ -132,7 +137,7 @@ Leng'    = clamp(4095 − length + cvSm, 0, 4095)     // ARITHMETIQUE SIGNEE
 delayT   = 450 + (Leng' × (4095 − 450)) >> 12       // 10..92 ms
 read     = (writeHead − delayT) & 4095
 echoC    = buffer[read] − 2048                       // centré signé
-lpState += ((echoC − lpState) × 1600) >> 12          // lowpass
+lpState += ((echoC − lpState) × 700) >> 12           // lowpass (-3dB ~1,2 kHz)
 echoF    = clamp(lpState, −2048, 2048)
 w        = sample − 2048
 fb       = min(mix, 3500)                          // feedback ≤ 0.854
