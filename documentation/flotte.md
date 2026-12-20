@@ -25,3 +25,10 @@ reconnaître une fois montées dans le rack.
 - Flash de flotte C1..C6 à faire **une seule fois** au HEAD final, puis
   trim-pots par carte (`modules/calibration.md`) → `in rms` → rapport PDF par
   carte. **C5 (rouge) reste le plus suspect.**
+
+## Défauts hardware
+
+- **Carte #7 (rose saumon)** : potard **rose (UR)** **court-circuité** —
+  valeur lue figée (le pot ne varie pas). À investiguer au banc (soudure /
+  piste / potard HS). Impact : le canal `anAvg[2]` (UR) ne bouge pas sur cette
+  carte → Rate (Phaser/Chorus), fine (VCO/LFO) etc. inopérants jusqu'à repair.
