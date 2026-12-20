@@ -1,7 +1,7 @@
 # Phaser — all-pass balayé (mode 8)
 
 Effet de modulation de phase sur le signal audio **IN 0** : un réseau de
-**4 all-pass du 2ᵉ ordre (biquad) en cascade** dont la fréquence de résonance
+**8 all-pass du 2ᵉ ordre (biquad) en cascade** dont la fréquence de résonance
 est balayée par un LFO triangle interne. La somme sec + mouillé crée un
 **notch qui se déplace** dans le spectre (le « whoosh » du phaser).
 Implémenté en **point fixe** (100 % entier, pas de division, pas de
@@ -29,7 +29,7 @@ soft-float), dans l'esprit du module Delay.
 
 ## Comportement
 
-### Réseau all-pass (4 stades biquad)
+### Réseau all-pass (8 stades biquad)
 
 Chaque stade est un **all-pass du 2ᵉ ordre** (biquad), pôles en
 `r·e^{±jθ}` avec `r = 0,8` fixe et `θ` balayé. Coefficients en Q12 (×4096) :
@@ -49,7 +49,7 @@ y = (CR2·x[n] − C2RC·x[n−1] + 4096·x[n−2]
 - Un all-pass a un gain en amplitude = 1 : l'effet « phaser » vient de la
   **somme sec + mouillé** : là où le mouillé est à 180° du sec, les deux
   s'annulent → **notch**.
-- Les 4 stades partagent le **même** `θ` (classique : les notches s'étaillent
+- Les 8 stades partagent le **même** `θ` (classique : les notches s'étaillent
   par enroulement de phase, pas par désaccord des stades).
 
 ### Pourquoi du biquad (v2, MT.1.4.3)
@@ -65,8 +65,8 @@ La v1 utilisait **8 all-pass du 1ᵉʳ ordre**. Deux problèmes, entendus au ban
    profonde **saute** d'un enroulement à l'autre quand le coefficient bouge →
    balayage saccadé, imprévisible.
 
-Le biquad du 2ᵉ ordre a **un seul notch lisse par stade** ; 4 stades en cascade
-donnent le « whoosh » classique du phaser à 4 notches, qui balaie la **bande
+Le biquad du 2ᵉ ordre a **un seul notch lisse par stade** ; 8 stades en cascade
+donnent le « whoosh » classique du phaser à 7 notches, qui balaie la **bande
 médium (~450 Hz .. ~5 kHz)** — là où l'oreille est sensible, donc nettement
 audible **et** visible à l'oscillo.
 
@@ -90,20 +90,22 @@ C2RC = phaserC2rc[idx]                      // = 2·r·cos(θ)·4096
 
 ### Position du notch
 
-Avec 4 stades biquad (`r = 0,8`), la phase totale enroule jusqu'à −720°, ce
-qui donne **3 notches** (phase totale = 180°, 540°, 900°) qui balaient la
-bande médium ensemble. Sim bit-exact, position des 3 notches :
+Avec 8 stades biquad (`r = 0,8`), la phase totale enroule jusqu'à −1440°, ce
+qui donne **7 notches** (phase totale = 180°, 540°, …, 1260°) qui balaient la
+bande médium ensemble. Sim bit-exact, les 7 notches balaient la plage :
 
-| `θ` (sweep) | notch 1 (grave) | notch 2 (médium) | notch 3 (aigu) |
-|-------------|-----------------|------------------|----------------|
-| 0,15 rad (bas) | ~450 Hz | ~1,3 kHz | ~2,6 kHz |
-| 0,35 rad (base) | ~1,0 kHz | ~2,3 kHz | ~3,6 kHz |
-| 0,55 rad (haut) | ~1,8 kHz | ~3,6 kHz | ~4,8 kHz |
+| `θ` (sweep) | notch le plus grave | notch le plus aigu |
+|-------------|--------------------|--------------------|
+| 0,15 rad (bas) | ~220 Hz | ~5,2 kHz |
+| 0,35 rad (base) | ~520 Hz | ~5,9 kHz |
+| 0,55 rad (haut) | ~1,0 kHz | ~5,3 kHz |
 
-→ les 3 notches balaient la **bande médium (~450 Hz .. ~4,8 kHz)** ensemble à
-pleine profondeur — le « peigne » mobile du phaser, là où l'oreille est
+→ les **7 notches** balaient la **bande médium (~220 Hz .. ~5,9 kHz)** ensemble
+à pleine profondeur — le « peigne » mobile du phaser, là où l'oreille est
 sensible. C'est ce qui donne le « whoosh » (et le creux visible à l'oscillo
-sur un sinus ~1 kHz quand un notch le traverse).
+sur un sinus ~1 kHz quand un notch le traverse). 8 stades = peigne plus dense
+et **whoosh plus prononcé** que 4 stades (sim : le RMS d'un saw varie de 151
+LSB à 8 stades contre 84 à 4).
 
 ### Mix sec/mouillé (vraie somme, pas un mélange convexe)
 
@@ -130,7 +132,7 @@ sortie = clamp( sec + (mouillé × mix >> 12), 1088, 3008 )
 
 ```
 signal    : 12 bits (2048 = 0 V), calcul centré sur 0 (int32)
-all-pass  : 4 stades biquad, r = 0,8, θ balayé 0,15..0,55 rad
+all-pass  : 8 stades biquad, r = 0,8, θ balayé 0,15..0,55 rad
 coeff     : CR2 = 2621 (const), C2RC = 5587..6480 (tableau 256 entrées)
 LFO       : triangle, phase Q16, 0..~4 Hz
 mix       : sec + (wet × Mix >> 12), clampée 1088..3008 (plafond chaîne)
@@ -138,7 +140,7 @@ mix       : sec + (wet × Mix >> 12), clampée 1088..3008 (plafond chaîne)
 
 - **Aucune division, aucun soft-float** (assemblage `mul`/`mulh` uniquement).
 - Budget CPU : ~40 instructions/échantillon → ~2 % du budget ISR.
-- RAM : 4 stades × 4 états × 4 B + phase = **~68 octets** + tableau 256 × 2 B
+- RAM : 8 stades × 4 états × 4 B + phase = **~132 octets** + tableau 256 × 2 B
   = **512 B** (négligeable).
 - Flash : **~1,3 Ko** (logo 539 B + tableau 512 B + DSP).
 - Init des états à **0** (DC) via le BSS → pas de transitoire au power-on.
@@ -156,7 +158,7 @@ off    = ((tri12 − 2048) × depth) >> 16
 idx    = clamp(128 + off, 0, 255)
 C2RC   = phaserC2rc[idx]
 sig    = in0 − 2048 ;  sec = sig
-for i in 0..3:
+for i in 0..7:
     yn = (2621·sig − C2RC·xp1[i] + 4096·xp2[i]
           + C2RC·yp1[i] − 2621·yp2[i]) >> 12
     xp2[i] = xp1[i] ;  xp1[i] = sig
@@ -197,10 +199,10 @@ sortie = clamp( sec + (sig × mix >> 12), −960, +960 ) + 2048   // 1088..3008
    un jack IN 1 non branché flotte (ronflette 50 Hz + dérive) et ne module
    plus le sweep.
 
-5. **4 stades biquad, même θ** : le nombre de stades fixe la « densité » des
-   notches (4 = 4 notches, doux et musical ; 8 = 7 notches, plus « mordant »).
-   Le réglage du nombre de stades et de la plage `θ` est le premier levier de
-   la passe son.
+5. **8 stades biquad, même θ** : le nombre de stades fixe la « densité » des
+   notches (8 = 7 notches, « mordant » et prononcé — le réglage par défaut ;
+   4 = 3 notches, plus doux). Le réglage du nombre de stades et de la plage
+   `θ` est le premier levier de la passe son.
 
 6. **Le mix convexe tuait le notch** : la v1 faisait un mélange convexe
    `(1−m)·sec + m·wet`. Comme l'all-pass a un gain en amplitude = 1, ce
@@ -232,7 +234,7 @@ sortie = clamp( sec + (sig × mix >> 12), −960, +960 ) + 2048   // 1088..3008
 
 ## Améliorations à prévoir (passe son)
 
-- **Nombre de stades** : 4 est doux ; 8 = plus « mordant » (7 notches).
+- **Nombre de stades** : 8 (défaut, prononcé) ; 4 = plus doux (3 notches).
 - **Plage du notch** : 450 Hz..5 kHz ; élargir vers le grave (~200 Hz) si
   besoin (élargir la plage `θ` du tableau).
 - **Taux max** : 4 Hz est le haut de la plage wobble ; à confirmer à l'oreille.

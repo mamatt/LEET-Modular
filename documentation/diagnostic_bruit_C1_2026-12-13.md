@@ -791,6 +791,25 @@ firmware vs anomalie analogique).
 En attente : **Phaser** (whoosh médium) et **Delay** (dé-métallisé) — les 2
 reworks DSP de MT.1.4.3.
 
+## MT.1.4.4 : Phaser 8 stades (whoosh plus prononce) (20/12)
+
+Banc MT.1.4.3 (cartes #5/#6/#7) : Env valide, VCF CV valide, pots valide.
+**Phaser** : « c'est mieux, mais l'effet pourrait etre plus prononce ».
+Le rework biquad (4 stades) rend le whoosh audible dans le medium, mais on
+veut plus de presence. Lever classique : plus de stades.
+
+Passage **4 -> 8 stades biquad** (r = 0,8, meme tableau C2RC 0,15..0,55 rad)
+: 7 notches au lieu de 3, peigne plus dense. Sim bit-exact sur saw 220 Hz
+(mix 100%, LFO 1 Hz) : le RMS de la sortie varie de **151 LSB a 8 stades
+contre 84 a 4** (p2p identique, 1920) -> whoosh plus prononce, caracter
+« mordant » du phaser 8 phases. 1 kHz sinus : creux -1 dB (notch plus etroit
+que a 4 stades, -4 dB) - pour un signal pur, le whoosh se voit surtout sur
+l'energie (saw/synth).
+
+Build clean : RAM 53,9 % / Flash 39,9 %. Version **MT.1.4.4**.
+A valider au banc (re-flash carte de test) : phaser plus prononce qu'en
+MT.1.4.3, meme whoosh medium.
+
 ## Prochaines étapes
 
 1. **Flasher MT.1.4.1** sur la flotte (C1..C6) — vérifier le boot

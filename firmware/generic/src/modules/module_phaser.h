@@ -24,9 +24,9 @@ class module_phaser
         uint32_t ph;        // Q16 phase of the internal sweep LFO (wraps at 2^32)
         int32_t  cvSm;      // smoothed IN 1 depth CV (centered; deadzone + slow one-pole)
         int32_t  acc;       // remainder of the fractional depth-CV one-pole (mod 4096)
-        int32_t  xp1_[4];   // biquad stage: x[n-1] (centered, DC = 0)
-        int32_t  xp2_[4];   // biquad stage: x[n-2]
-        int32_t  yp1_[4];   // biquad stage: y[n-1]
-        int32_t  yp2_[4];   // biquad stage: y[n-2]
+        int32_t  xp1_[8];   // biquad stage: x[n-1] (centered, DC = 0)
+        int32_t  xp2_[8];   // biquad stage: x[n-2]
+        int32_t  yp1_[8];   // biquad stage: y[n-1]
+        int32_t  yp2_[8];   // biquad stage: y[n-2]
 };
 #endif
