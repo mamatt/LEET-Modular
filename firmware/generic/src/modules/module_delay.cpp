@@ -6,8 +6,8 @@ extern "C"
 
 /*  potentiometer and I/O mapping
     sample = CV input (anRaw[0], 2048 = 0V)
-    mix    = "Mix " pot  (anAvg[4], CW = more echo)
-    length = "Leng" pot  (anAvg[3], CW = longer delay)
+    mix    = "Mix " pot  (anAvg[3], CW = more echo)
+    length = "Leng" pot  (anAvg[4], CW = longer delay)
     cv     = CV input 1 (anRaw[1], 2048 = 0V) : modulates the delay time
              (0 V = pot value, +5 V = +~23 ms, -5 V = -~23 ms)
 
@@ -33,10 +33,12 @@ extern "C"
         3500*2048 each.
 */
 
-#define DELAY_LP_COEF   700    // per-echo lowpass: lpCoef/4096 = (1-alpha), -3dB ~ 1.2 kHz
+#define DELAY_LP_COEF   400    // per-echo lowpass: lpCoef/4096 = (1-alpha), -3dB ~ 630 Hz
                                // (was 1600 / ~3.6 kHz: the echoes kept their highs
-                               //  -> bright ringing comb = "metallic". Darkened to a
-                               //  tape-like ~1.2 kHz so the tail rolls off the highs.)
+                               //  -> bright ringing comb = "metallic". Darkened to
+                               //  ~1.2 kHz (700) at MT.1.4.3 - "much better but still
+                               //  a bit metallic" - then to this tape-like ~630 Hz so
+                               //  the tail's highs are really gone.)
 #define DELAY_FB_CAP    3500   // max feedback = 0.854 (< 1 -> always decays)
 #define DELAY_WET_CAP   2048   // max wet = 0.5 (keeps +-5 V input overflow-free)
 #define DELAY_MIN_SAMP  450    // shortest delay  ~10 ms
@@ -60,10 +62,13 @@ uint16_t module_delay::delay(uint16_t sample, uint16_t mix, uint16_t length, uin
     if (acc >= 4096)       { cvSm += acc >> 12 ; acc &= 4095 ; }
     else if (acc <= -4096) { cvSm += acc >> 12 ; acc &= 4095 ; }
 
-    // Length pot + CV offset -> Q12 position.
-    // (4095-length) flips the pot so clockwise = longer. The Leng pot sits
-    // on LL (anAvg[4]); after the per-channel ADC inversions all three pots
-    // share the same software direction, so the formula is channel-independent.
+    // Length pot + CV offset -> Q12 position. The Leng pot sits on LL
+    // (anAvg[4]); after the per-channel ADC inversions all three pots share
+    // the same software direction (clockwise = increasing), so the raw value
+    // is used directly: clockwise = LONGER. (The old (4095-length) "flip"
+    // was left over from when Leng sat on an inverted channel: on LL it
+    // double-inverted the pot - "at minimum the length is maximum" at the
+    // bench. Removed at MT.1.4.5.)
     // Clamped in SIGNED arithmetic (v1 added cvSm as uint32, so a negative CV
     // wrapped to a huge value and the delay snapped to maximum).
     // The sum is one-pole smoothed (tau = 64 samples ~1.4 ms): the Leng
@@ -71,7 +76,7 @@ uint16_t module_delay::delay(uint16_t sample, uint16_t mix, uint16_t length, uin
     // quantization); unsmoothed that steps the read head 1 sample and
     // buzzes the echo at the step rate - most audible with a strong
     // time LFO.
-    int32_t lpt = (int32_t)(4095 - length) + cvSm ;
+    int32_t lpt = (int32_t)length + cvSm ;
     if (lpt < 0)    lpt = 0 ;
     if (lpt > 4095) lpt = 4095 ;
     int32_t dlt = lpt - lpSm ;

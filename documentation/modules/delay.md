@@ -31,10 +31,13 @@ réinjectée à intervalle régulier et en décroissance. Contrôle de la durée
 - Le potard **Leng** fixe la distance entre le point d'écriture et le point de
   lecture : `delayTime = 450 + Leng'·(4095 − 450) >> 12` → **~10 ms à ~92 ms**.
 - Le potard **Leng** est sur le canal **LL** (`anAvg[4]`) ; après les
-  inversions par canal de l'ADC, les trois potards partagent la même direction
-  logicielle, donc `(4095 − length)` (sens horaire = écho plus long) est
-  indépendant du canal.
-- **CV** (`IN 1`) : la durée effectrice = durée du potard + `(CV − 2048)`,
+  inversions par canal de l'ADC, les trois potards partagent la même
+  direction logicielle (sens horaire = croissant) → la valeur brute est
+  utilisée **directement** : **sens horaire = écho plus long**.
+  *Bug MT.1.4.x* : un `(4095 − length)` « flip » historique (de l'époque où
+  Leng était sur un canal inversé) double-inversait le potard sur le LL —
+  « au minimum la length est maximum » au banc. Retiré en MT.1.4.5.
+**CV** (`IN 1`) : la durée effectrice = durée du potard + `(CV − 2048)`,
   offset borné à ±1023 (≈ ±23 ms), puis **deadzone ±64 LSB (±0,33 V)** et
   **one-pole fractionnaire alpha = 1/4096 (tau ≈ 92 ms)**. Un jack IN 1 non
   branché flotte (ronflette 50 Hz + dérive lente) ; à ±23 ms/±5 V un hum de
@@ -94,16 +97,17 @@ buffer[writeHead] = wline + 2048
 Chaque répétition passe par un **filtre un pôle** :
 
 ```
-lpState += (echo − lpState) × 700 >> 12        // c = 0.171
+lpState += (echo − lpState) × 400 >> 12        // c = 0.098
 ```
 
-- **−3 dB ≈ 1,2 kHz** par répétition → le spectre s'assombrit nettement à
+- **−3 dB ≈ 630 Hz** par répétition → le spectre s'assombrit nettement à
   chaque écho (les aigus du peigne de feedback sont tués).
 - *Bug MT.1.4.x* : le LP était à **3,6 kHz** (coef 1600) — trop clair, les
   échos gardaient leurs aigus → peigne brillant/ringant = « **métallique** »
-  entendu au banc. Assombri à ~1,2 kHz (coef 700) : le contenu HF de l'écho
-  chute de ~56 % (sim bit-exact), la traîne devient « tape » au lieu de
-  « métal ».
+  entendu au banc. Passé à ~1,2 kHz (coef 700) en MT.1.4.3 : « beaucoup
+  mieux mais encore un peu métallique » → assombri à ~630 Hz (coef 400) en
+  MT.1.4.5 : le contenu HF de l'écho chute encore d'environ 25 % (0,126 →
+  0,084, sim bit-exact sur la traîne seule), la traîne devient « tape ».
 - C'est le second levier anti-« bruyant » : le premier était le feedback
   non plafonné.
 
@@ -112,7 +116,7 @@ lpState += (echo − lpState) × 700 >> 12        // c = 0.171
 ```
 signal    : 12 bits (2048 = 0 V), buffer centré
 coeffs    : point fixe (>> 12)
-LP        : one-pole, c = 700/4096 = 0.171  (-3 dB ~ 1,2 kHz)
+LP        : one-pole, c = 400/4096 = 0.098  (-3 dB ~ 630 Hz)
 feedback  : plafonné 3500/4096 = 0.854
 wet       : min(Mix, 2048) = 0.5
 ```
@@ -133,11 +137,11 @@ wet       : min(Mix, 2048) = 0.5
 ```
 cvT      = clamp(cv - 2048, −1023, 1023)            // CV durée, borné
 cvSm    += lissage one-pole (tau = 256 echantillons)
-Leng'    = clamp(4095 − length + cvSm, 0, 4095)     // ARITHMETIQUE SIGNEE
+Leng'    = clamp(length + cvSm, 0, 4095)            // ARITHMETIQUE SIGNEE (CW = plus long)
 delayT   = 450 + (Leng' × (4095 − 450)) >> 12       // 10..92 ms
 read     = (writeHead − delayT) & 4095
 echoC    = buffer[read] − 2048                       // centré signé
-lpState += ((echoC − lpState) × 700) >> 12           // lowpass (-3dB ~1,2 kHz)
+lpState += ((echoC − lpState) × 400) >> 12           // lowpass (-3dB ~630 Hz)
 echoF    = clamp(lpState, −2048, 2048)
 w        = sample − 2048
 fb       = min(mix, 3500)                          // feedback ≤ 0.854
@@ -171,9 +175,11 @@ buffer[writeHead] = wline + 2048 ;  writeHead = (writeHead+1) & 4095
    semble pas bien visible ») : la v3 remet un wet croissant = min(Mix, 0.5)
    et une écriture de ligne `x + fb·echo` (saturation 303 si entrée chaude).
 
-2. **Le potard Leng est le canal ch3 (inversé hardware)** : le code compense
-   avec `(4095 − length)`. Si le sens du Leng semble inversé sur un PCB,
-   c'est là qu'il faut regarder (pas dans le DSP).
+2. **Le potard Leng est sur LL (`anAvg[4]`), non inversé** : la valeur brute
+   est utilisée **directement** (sens horaire = plus long). Le `(4095 −
+   length)` historique double-inversait le potard sur ce canal (MT.1.4.5 :
+   retiré). Si le sens d'un potard semble inversé, vérifier d'abord les
+   inversions par canal de `adc.cpp` (ch2/ch3 inversés hardware).
 
 3. **RAM : un seul buffer** : l'ancienne version déclarait `anHistory[4096]`
    comme membre de classe **et** un `static` local identique dans la fonction

@@ -24,7 +24,7 @@ extern "C" {
       *_fm                     : internal FM index (0 V = no FM, +5 V = max;
                                 1:1 sine modulator, DX7-style timbre)
       square pw                : duty cycle, 0 V = 50 %, +-5 V = 0..100 %
-      tri morph                : shape, reverse saw (0 %) -> triangle (50 %) -> saw (100 %)
+      tri morph                : shape, UNIPOLAR: triangle (0 V) -> saw (+5 V)
       *_3x                     : detune width of the 3-oscillator unison
                                 (0 V = no detune, +5 V = ~25 cents, frequency-independent)
       saw fold                 : wavefold count, 0 V = plain saw, +5 V = 8x fold
@@ -307,9 +307,27 @@ int16_t module_vco::process(uint8_t sub, uint16_t note, uint16_t in1, uint16_t l
         return (int16_t)square(step, (uint16_t)pw);
       }
 
-      // ---- tri morph : IN 1 = shape, reverse saw (0 %) -> triangle (50 %) -> saw (100 %) ----
+      // ---- tri morph : IN 1 = morph 0..100 % : 0 V = triangle, +5 V = saw ----
+      // Unipolar, like every other VCO CV (0 V = neutral shape, +5 V = full
+      // effect): a standard 0..+5 V source (knob, envelope, sequencer)
+      // covers the WHOLE morph. The old bipolar map (0 V = triangle,
+      // -5 V = reverse saw) needed negative voltage for half the range -
+      // with a 0..+5 V CV only triangle->saw was reachable, and the Levl
+      // pot scaled the morph range (so a moderate Levl nearly killed the
+      // CV: "the CV does nothing" at the bench). The reverse saw is a
+      // phase-inverted saw (same timbre), so nothing is lost.
+      // The Levl pot is now a real LEVEL (like the AM modes), and an
+      // unconnected jack floats ~0 V = clean triangle (deadzone below).
       case mode_tri_morph:
-        return (int16_t)triangle(step, (uint16_t)(((uint32_t)in1 * level) >> 8));
+      {
+        int32_t dv = (int32_t)in1 - 2048 ;
+        if (dv > -64 && dv < 64) dv = 0 ;   // floating-jack deadzone ~0.33 V
+        if (dv < 0)    dv = 0 ;
+        if (dv > 2047) dv = 2047 ;
+        uint32_t shape = 32768 + ((uint32_t)dv << 4) ;   // 32768..65520
+        int32_t w = (int32_t)triangle(step, (uint16_t)shape) - 2048 ;
+        return (int16_t)(2048 + ((w * (int32_t)level) >> 12)) ;
+      }
 
       // ---- 3x unison : IN 1 = detune width (0 V = none, +5 V = ~25 cents) ----
       case mode_square_3x:

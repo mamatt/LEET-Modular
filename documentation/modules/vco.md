@@ -31,7 +31,7 @@ fold). 12 sous-modes = 4 formes de base (sinus, carré, saw, triangle) ×
 | sine / square / saw / triangle | **AM** 0..100 % (−5 V = 0, 0 V = moitié, +5 V = max) |
 | sine fm / square fm / saw fm | **FM interne** : index du modulateur (0 V = aucun, +5 V = max) |
 | square pw | duty cycle, **0 V = 50 %**, ±5 V = 0..100 % |
-| tri morph | forme : reverse-saw (0 %) → triangle (50 %) → saw (100 %) |
+| tri morph | forme, **unipolaire** : triangle (0 V) → saw (+5 V) |
 | square 3x / saw 3x | largeur de détune de l'unisson 3 oscillateurs (0 V = aucun, +5 V ≈ ±25 cents) |
 | saw fold | wavefold, 0 V = scie plain, +5 V = ×8 |
 
@@ -74,9 +74,16 @@ sortie = forme(phase >> 16)                // 1088..3008 (±4,7 V)
   mettait tout le duty sur le CV et Levl = 0 = carré constant à −4,7 V.
 - **saw / reverse-saw / triangle** : rampe `morphRamp(phase, shape)` :
   `shape = 0` → reverse-saw, `32768` → triangle, `65535` → saw. Le mode
-  **tri morph** envoie `shape = IN1 × Levl >> 8` sur toute la plage
-  (l'ancien « triangle saw » ne couvrait que la moitié
-  reverse-saw → triangle).
+  **tri morph** (v2, MT.1.4.5) envoie `shape = 32768 + (IN1' × 16)`,
+  **unipolaire** : `IN1' = clamp(IN1 − 2048, 0, 2047)` → **0 V = triangle,
+  +5 V = saw**. Levl = **niveau de sortie** (comme les modes AM), pas la
+  plage du morph. *Bug MT.1.4.x* : le morph v1 était **bipolaire**
+  (0 V = triangle, −5 V = reverse-saw) et la plage était échelle par Levl —
+  avec un CV Eurorack standard **0→+5 V** seule la moitié triangle→saw était
+  accessible, et un Levl modéré éteignait le CV (« le CV ne change rien » au
+  banc). Le reverse-saw est une scie en contre-phase (même timbre), rien
+  n'est perdu. Jack IN 1 non branché = flotte ~0 V = triangle propre
+  (deadzone ±0,33 V).
 - **3x (unison)** : 3 accumulateurs `phase1/2/3` centrés sur `step` avec
   `±d`, où **`d = step × dist >> 16`** et `dist = max(0, (IN1 − 2048) × Levl >> 12)`.
   Le détune est donc **proportionnel au step** : ≈ **±25 cents, indépendant
@@ -181,7 +188,8 @@ et la LUT régénérée (0 V ≈ 65 Hz). Conséquences :
   step moyen, le timbre change).
 - **pw** : IN 1 de −5 V à +5 V → le front du carré glisse de 0 à 100 %
   (symétrique à 50 % à 0 V, jamais de DC).
-- **tri morph** : IN 1 = 0 V → triangle parfait ; ±5 V → saw / reverse-saw.
+- **tri morph** : IN 1 = 0 V → triangle ; **+5 V → saw** (unipolaire : un CV
+  0→+5 V standard couvre tout le morph). Levl = niveau de sortie.
 - **3x** : IN 1 = 0 V → unisson collant ; +5 V → battement ~±25 cents
   (chorus), même largeur sur toute la plage de notes (pas d'osc inverse
   aux graves).

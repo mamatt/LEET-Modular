@@ -810,6 +810,39 @@ Build clean : RAM 53,9 % / Flash 39,9 %. Version **MT.1.4.4**.
 A valider au banc (re-flash carte de test) : phaser plus prononce qu'en
 MT.1.4.3, meme whoosh medium.
 
+## MT.1.4.5 : VCO tri morph unipolaire + Delay Leng + Delay plus sombre (20/12)
+
+Banc MT.1.4.3/1.4.4 (cartes #5/#6/#7 + #1 en VCO) : 3 remontées.
+
+**VCO tri morph (unipolaire)** : le morph v1 était **bipolaire**
+(0 V = triangle, −5 V = reverse-saw) et la plage était **échelle par le
+potard Levl** (`shape = IN1 × Levl >> 8`). Conséquences au banc : avec un CV
+Eurorack standard **0→+5 V** seule la moitié triangle→saw était accessible
+(confirmé : « avec Levl à fond on voit bien un changement, mais sur la moitié
+de la plage »), et un Levl modéré éteignait le CV (« le CV ne change rien »).
+Passage à un morph **unipolaire** cohérent avec tous les autres CV du VCO
+(0 V = forme neutre, +5 V = effet max) : `shape = 32768 + (IN1' × 16)`,
+`IN1' = clamp(IN1 − 2048, 0, 2047)` → **0 V = triangle, +5 V = saw**, un CV
+0→+5 V couvre tout le morph. Levl redevient un vrai **niveau de sortie**
+(comme les modes AM). Reverse-saw supprimé (scie en contre-phase, même
+timbre). Deadzone ±0,33 V : jack IN 1 non branché = triangle propre.
+
+**Delay Leng inversé** : le `(4095 − length)` historique (de l'époque où Leng
+était sur un canal inversé) double-inversait le potard sur le LL (anAvg[4],
+non inversé) → « au minimum la length est maximum » au banc. Retiré :
+`lpt = length + cvSm`, sens horaire = plus long (cohérent avec tous les
+autres potards LL : Octv VCO, Dpth phaser, cutoff VCF...).
+
+**Delay encore un peu métallique** : le LP de feedback (coef 700, −3 dB
+~1,2 kHz, MT.1.4.3) était « beaucoup mieux mais encore un peu métallique ».
+Assombri à **coef 400 (−3 dB ~630 Hz)** : le contenu HF (4-10 kHz) de la
+traîne chute encore d'environ 25 % (0,126 → 0,084, sim bit-exact sur la
+traîne seule). Style « tape » assumé.
+
+Build clean : RAM 53,9 % / Flash 40,0 %. Version **MT.1.4.5**.
+À valider au banc : tri morph (CV 0→+5 V = triangle→saw complet, Levl =
+niveau), Leng (sens horaire = plus long), delay (traine encore plus sombre).
+
 ## Prochaines étapes
 
 1. **Flasher MT.1.4.1** sur la flotte (C1..C6) — vérifier le boot

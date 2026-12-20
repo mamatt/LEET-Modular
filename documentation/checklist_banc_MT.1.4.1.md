@@ -57,6 +57,27 @@ autres modules. Aucun changement DSP, juste la position du potard.
   assombris à ~1,2 kHz) → moins de « métallique »/ringant que sur MT.1.4.2.
   Le « ring »/la traîne restent, mais les aigus du peigne sont tués.
 
+## 0quater. Re-flash MT.1.4.4 (phaser 8 stades) — whoosh plus prononcé
+
+- [ ] Boot : l'écran affiche **`FW: MT.1.4.4`**
+- [ ] **Phaser (8 stades)** : le whoosh est **plus prononcé** qu'en MT.1.4.3
+  (7 notches au lieu de 3, peigne plus dense) — même médium, même whoosh
+  visible à l'oscillo sur un sinus ~1 kHz.
+
+## 0quinquies. Re-flash MT.1.4.5 — VCO tri morph, Delay Leng, Delay sombre
+
+- [ ] Boot : l'écran affiche **`FW: MT.1.4.5`**
+- [ ] **VCO tri morph** : CV **0→+5 V** sur IN 1 → le morph **complet**
+  triangle → saw (le CV standard couvre toute la plage, avant : moitié de
+  plage). Levl (bleu) = **niveau de sortie** (avant : plage du morph).
+  IN 1 non branché = triangle propre (pas de morph flottant).
+- [ ] **Delay Leng** : le potard **jaune (LL)** tourne dans le sens attendu —
+  **horaire = écho plus long** (avant : inversé, « au minimum la length est
+  maximum »). Le CV sur IN 1 garde son sens (+5 V = plus long).
+- [ ] **Delay (plus sombre)** : la traîne est **encore plus sombre/chaude**
+  qu'en MT.1.4.3 (échos assombris à ~630 Hz au lieu de ~1,2 kHz) — le «
+  métallique » restant devrait être parti, style « tape ».
+
 ## 0. Flash de la carte de test
 
 - [ ] Carte en DFU (USB + bouton), `pio run -t upload` depuis `firmware/generic/`
