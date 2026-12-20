@@ -777,6 +777,16 @@ Build clean : RAM 53,7 % / Flash 39,9 %. Version reste **MT.1.4.3**.
 À valider au banc : phaser audible dans le médium (whoosh + creux oscillo sur
 un sinus ~1 kHz), delay moins métallique (échos plus sombres/chauds).
 
+## Banc MT.1.4.3 (suite 4) : validation cartes #5/#6/#7 (20/12)
+
+Cartes #5, #6 et #7 flashées en **MT.1.4.3** (A/B à 3 cartes pour isoler
+firmware vs anomalie analogique).
+
+- [x] **Env** : release allongée validée au banc — « nickel » (max ~3 s).
+
+En attente : Phaser (whoosh médium), Delay (dé-métallisé), pots niveau/mix
+(LR bleu), VCF CV (balayage net).
+
 ## Prochaines étapes
 
 1. **Flasher MT.1.4.1** sur la flotte (C1..C6) — vérifier le boot
