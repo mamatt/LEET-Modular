@@ -785,9 +785,11 @@ firmware vs anomalie analogique).
 - [x] **Env** : release allongée validée au banc — « nickel » (max ~3 s).
 - [x] **VCF CV** : CV manuel sur IN 1 → balayage net du cutoff (±4 octaves)
   validé (le `>> 4` résiduel est bien corrigé).
+- [x] **Pots niveau/mix** : le potard Mix est bien au bon endroit (LR bleu),
+  cohérent avec les autres modules.
 
-En attente : Phaser (whoosh médium), Delay (dé-métallisé), pots niveau/mix
-(LR bleu).
+En attente : **Phaser** (whoosh médium) et **Delay** (dé-métallisé) — les 2
+reworks DSP de MT.1.4.3.
 
 ## Prochaines étapes
 
