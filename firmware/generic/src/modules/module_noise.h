@@ -16,7 +16,7 @@ class module_noise
         module_noise(void);
 
         const char *subMenuText[2] = {"white noise"} ;
-        const char *potsName[3] = {"    ","Levl","    "} ; // UR , LL , LR
+        const char *potsName[3] = {"    ","    ","Levl"} ; // UR , LL , LR (Levl now on LR, consistent with the other modules)
 
         int16_t process(uint16_t in0, uint16_t level, uint16_t cvDark) ;
 

@@ -30,6 +30,20 @@ La carte #7 (testée en MT.1.4.1 : chorus + VCF OK) est re-flashée en
   (gain = 0 = silence exact). Le repisse signalé venait de la carte #2
   bugguée, pas du firmware.
 
+## 0ter. Re-flash MT.1.4.3 (carte #7) — cohérence des potards niveau/mix
+
+Après validation de MT.1.4.2, re-flash en **MT.1.4.3** : le potard « Mix »/
+niveau du Delay et du Noise est déplacé sur **LR** (bleu), comme tous les
+autres modules. Aucun changement DSP, juste la position du potard.
+
+- [ ] Boot : l'écran affiche **`FW: MT.1.4.3`**
+- [ ] **Delay** : le potard **Mix** (LR bleu) = mix sec/mouillé, le potard
+  **Leng** (LL jaune) = durée → les deux tournent dans le sens attendu
+  (horaire = plus de mix / écho plus long).
+- [ ] **Noise** : le potard **Levl** (LR bleu) = niveau → horaire = plus fort.
+- [ ] Cross-check cohérence : sur Chorus, Phaser, VCO, LFO, VCA, Noise, Delay
+  → le potard « niveau/mix » est bien le **même potard physique (LR bleu)**.
+
 ## 0. Flash de la carte de test
 
 - [ ] Carte en DFU (USB + bouton), `pio run -t upload` depuis `firmware/generic/`

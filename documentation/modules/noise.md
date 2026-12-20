@@ -15,11 +15,11 @@ entier pur : LFSR 32 bits, pas de division, pas de float.
 | Signal | Source | Rôle |
 |--------|--------|------|
 | Gate / AM | **IN 0** (`anRaw[0]`, brut) | amplitude du bruit : −5 V = muet, 0 V = moitié, +5 V = max |
-| Niveau | potard **Levl** (jaune LL, `anAvg[4]`) | niveau du bruit 0..max |
+| Niveau | potard **Levl** (bleu LR, `anAvg[3]`) | niveau du bruit 0..max |
 | CV sombre | **IN 1** (`anRaw[1]`, brut) | assombrit le bruit : 0 V = blanc, +5 V ≈ 110 Hz |
 | Sortie | **OUT 0 + OUT 1** | identiques (mono dupliqué) |
 
-> Potard **rose UR** et **bleu LR** : **non utilisés** en mode Noise.
+> Potards **rose UR** et **jaune LL** : **non utilisés** en mode Noise.
 
 ## Comportement
 

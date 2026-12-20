@@ -17,8 +17,8 @@ réinjectée à intervalle régulier et en décroissance. Contrôle de la durée
 |--------|--------|------|
 | Audio | **IN 0** (`anRaw[0]`, brut) | signal à répéter, 0 V = 2048 |
 | CV durée | **IN 1** (`anRaw[1]`, brut) | module la durée : 0 V = valeur du potard, ±5 V = ±~23 ms |
-| Mix | potard **Mix** (jaune LL, `anAvg[4]`) | part de répétition / feedback |
-| Leng | potard **Leng** (bleu LR, `anAvg[3]`) | durée de l'écho, ~10 ms → ~92 ms |
+| Mix | potard **Mix** (bleu LR, `anAvg[3]`) | part de répétition / feedback |
+| Leng | potard **Leng** (jaune LL, `anAvg[4]`) | durée de l'écho, ~10 ms → ~92 ms |
 | Sortie | **OUT 0 + OUT 1** | identiques (mono dupliqué) |
 
 > Potard **rose UR** : **non utilisé** en mode Delay (étiquette vide).
@@ -30,9 +30,10 @@ réinjectée à intervalle régulier et en décroissance. Contrôle de la durée
 - Buffer **4096 échantillons** (8 Ko), centré sur 2048 (0 V).
 - Le potard **Leng** fixe la distance entre le point d'écriture et le point de
   lecture : `delayTime = 450 + Leng'·(4095 − 450) >> 12` → **~10 ms à ~92 ms**.
-- Le canal du potard Leng est **inversé en hardware** (`adc::updateAVG`, ch3) ;
-  le code applique `(4095 − length)` pour que **sens horaire = écho plus long**,
-  cohérent avec le potard Mix.
+- Le potard **Leng** est sur le canal **LL** (`anAvg[4]`) ; après les
+  inversions par canal de l'ADC, les trois potards partagent la même direction
+  logicielle, donc `(4095 − length)` (sens horaire = écho plus long) est
+  indépendant du canal.
 - **CV** (`IN 1`) : la durée effectrice = durée du potard + `(CV − 2048)`,
   offset borné à ±1023 (≈ ±23 ms), puis **deadzone ±64 LSB (±0,33 V)** et
   **one-pole fractionnaire alpha = 1/4096 (tau ≈ 92 ms)**. Un jack IN 1 non

@@ -700,6 +700,27 @@ Build clean : RAM 53,7 % / Flash 39,5 %. Version bump **MT.1.4.2**.
 surcharge en aval ; phaser = whoosh audible à Mix ~50-75 % ; VCA gain bas
 = plus de plancher de dither.
 
+## MT.1.4.3 : cohérence des potards niveau/mix (20/12)
+
+Demande du user : le potard « Mix » (ou équivalent niveau) n'était pas sur
+le même potard physique entre modules. Cartographie (mapping `anAvg` :
+[2]=UR rose, [3]=LR bleu, [4]=LL jaune ; `potsName` = {UR, LL, LR}) :
+
+- Déjà sur **LR** (bleu) : VCO Levl, LFO Levl, VCF Reso, VCA Gain, Chorus
+  Mix, Phaser Mix.
+- Outliers sur **LL** (jaune) : **Delay Mix** et **Noise Levl**.
+
+Fix : **Delay Mix** et **Noise Levl** déplacés sur **LR** (bleu), comme les
+autres. Le **Delay Leng** passe sur **LL** (jaune) — même disposition que le
+Chorus (Time=LL, Mix=LR). **Aucun changement de DSP ni de sens de potard** :
+après les inversions par canal de l'ADC (UR/LR double-inversés, LL non
+inversé), les trois potards partagent la même direction logicielle, donc
+déplacer une fonction entre potards préserve son sens (formules inchangées).
+
+Build clean : RAM 53,7 % / Flash 39,5 %. Version bump **MT.1.4.3**.
+À valider au banc : les 3 potards du Delay (Leng/Mix) et du Noise (Levl)
+tournent dans le sens attendu (horaire = plus/plus long/plus fort).
+
 ## Prochaines étapes
 
 1. **Flasher MT.1.4.1** sur la flotte (C1..C6) — vérifier le boot

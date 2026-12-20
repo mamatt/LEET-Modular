@@ -58,10 +58,11 @@ uint16_t module_delay::delay(uint16_t sample, uint16_t mix, uint16_t length, uin
     else if (acc <= -4096) { cvSm += acc >> 12 ; acc &= 4095 ; }
 
     // Length pot + CV offset -> Q12 position.
-    // The Leng channel is inverted in the ADC, so (4095-length) makes
-    // clockwise = longer. Clamped in SIGNED arithmetic (v1 added cvSm as
-    // uint32, so a negative CV wrapped to a huge value and the delay
-    // snapped to maximum).
+    // (4095-length) flips the pot so clockwise = longer. The Leng pot sits
+    // on LL (anAvg[4]); after the per-channel ADC inversions all three pots
+    // share the same software direction, so the formula is channel-independent.
+    // Clamped in SIGNED arithmetic (v1 added cvSm as uint32, so a negative CV
+    // wrapped to a huge value and the delay snapped to maximum).
     // The sum is one-pole smoothed (tau = 64 samples ~1.4 ms): the Leng
     // pot (anAvg) steps 1 LSB a few times per second (block-average
     // quantization); unsmoothed that steps the read head 1 sample and

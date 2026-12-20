@@ -19,7 +19,7 @@ class module_delay
         module_delay() { for (uint16_t i = 0 ; i < 4096 ; i++) anHistory[i] = 2048 ; lpSm = 2048 ; }
 
         const char *subMenuText[1] = {"Delay"} ;
-        const char *potsName[3] = {"    ","Mix ","Leng"} ;
+        const char *potsName[3] = {"    ","Leng","Mix "} ; // Mix now on LR (consistent with the other modules)
         uint16_t delay(uint16_t sample, uint16_t mix, uint16_t length, uint16_t cv);
 
     private:

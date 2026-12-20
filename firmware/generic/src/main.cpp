@@ -59,7 +59,7 @@
 #define defaultMain modeVCA
 #define defaultSub  mode_VCA
 
-#define version "MT.1.4.2"
+#define version "MT.1.4.3"
 #define hw_version "1.0" // rev1 PCB (pcb_version 1)
 //=====================================================================================================
 // End Config Section
@@ -290,7 +290,7 @@ void OnTimer()
 
     // -------------------------- Noise ----------------------------------
     case modeNoise:                                     // white noise generator (PRNG)
-      tmp = noise.process(ADC.anRaw[0], ADC.anAvg[4], ADC.anRaw[1]) ;  // in0 (gate), level, cv (darken)
+      tmp = noise.process(ADC.anRaw[0], ADC.anAvg[3], ADC.anRaw[1]) ;  // in0 (gate), level(LR), cv (darken)
       DACS.dac_out(cvOut ? ADC.anRaw[0] : tmp, tmp);    // output level on DAC1 & DAC0 if ! cvOut (else CV out on DAC0)
       addScope(ADC.anRaw[1], tmp * 2 - 2048, 1);        // store levels in scope buffer (amplifies oscillator output 2x)
       break;
@@ -357,7 +357,7 @@ void OnTimer()
 
     // -------------------------- Delay ----------------------------------
     case modeDelay:                                                         // Delay
-      tmp = delay.delay(ADC.anRaw[0], ADC.anAvg[4], ADC.anAvg[3], ADC.anRaw[1]); // sample, mix, length, cv
+      tmp = delay.delay(ADC.anRaw[0], ADC.anAvg[3], ADC.anAvg[4], ADC.anRaw[1]); // sample, mix(LR), length(LL), cv
       DACS.dac_out(tmp, tmp);                                               // output level on DAC0 & DAC1
       addScope(ADC.anRaw[0], tmp * 2 - 2048, 1);                            // store levels in scope buffer (amplifies oscillator output 2x)
       break;
