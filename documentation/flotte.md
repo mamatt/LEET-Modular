@@ -18,17 +18,16 @@ reconnaître une fois montées dans le rack.
 
 ## Statut (campaign MT.1.4.x, 20/12)
 
-- **HEAD final** : `e2faab1` (MT.1.4.6).
+- **HEAD final** : `72b311c` (MT.1.4.6).
 - **Campagne MT.1.4.x : TOUS LES POINTS VALIDÉS AU BANC** (26/12).
-- **Flash de flotte C1..C6 TERMINÉ** (26/12) : toutes les cartes #1..#6 sont
-  en **MT.1.4.6** (`e2faab1`), IN/OUT vérifiés au fil.
-  - #1 rose, #2 noir, #3 blanc, #4 verte : flashées + testées OK.
-  - #5 rouge : flashée (la plus suspecte — à confirmer au banc).
-  - #6 vert pomme : carte de test (phaser + Delay + pots validés).
-- Carte #7 (rose saumon) : **écartée** (pot UR court-circuité), reste en
-  MT.1.4.3.
+- **Flash de flotte C1..C6 TERMINÉ + IN/OUT vérifiés** (26/12) : toutes les
+  cartes #1..#6 sont en **MT.1.4.6**.
+  - #1 rose, #2 noir, #3 blanc, #4 verte, #6 vert pomme : IN/OUT **OK**.
+  - #5 rouge : OUT + IN 0 OK, **IN 1 offset −5 V** (hardware).
+- **Cartes défectueuses (à traiter à la fin)** : #5 (IN 1 offset −5 V) et
+  #7 rose saumon (pot UR court-circuité, écartée, reste en MT.1.4.3).
 - **Suite** : trim-pots par carte (`modules/calibration.md`) → `in rms` →
-  rapport PDF par carte. **C5 (rouge) reste le plus suspect** — à confirmer.
+  rapport PDF par carte.
 
 ## Défauts hardware
 
