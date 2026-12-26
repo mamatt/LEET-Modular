@@ -34,11 +34,16 @@ reconnaître une fois montées dans le rack.
 
 ## Défauts hardware
 
-- **Carte #7 (rose saumon)** : potard **rose (UR)** **court-circuité** —
-  valeur lue figée (le pot ne varie pas). Flashée **MT.1.4.6** (26/12) ;
-  **en debug hardware** (soudure / piste / potard HS). Impact : le canal
-  `anAvg[2]` (UR) ne bouge pas sur cette carte → Rate (Phaser/Chorus), fine
-  (VCO/LFO) etc. inopérants jusqu'à repair.
+- **Carte #7 (rose saumon)** : potard **rose (UR) HS — wiper ouvert**.
+  Flashée **MT.1.4.6** (26/12). Diagnostic (26/12, ohmmètre sans alim) :
+  piste intacte (**2,5 kΩ** entre les 2 externes) mais **wiper ouvert**
+  (**50–60 MΩ** vers les externes = fin de course du multimètre) → le
+  frottoir ne touche plus la piste (usure interne du pot). Sous tension le
+  wiper flottant donnait 0,9–1,1 V (fuite/biais ADC, pas un vrai balayage).
+  Liaison PA6↔wiper OK, pas de pont PA6/PA7, rails alimentés (0 V + 3,3 V)
+  → ce n'est ni la carte ni une soudure : **potard à remplacer** (2,5 kΩ,
+  même taper/gabarit). Impact : le canal `anAvg[2]` (UR) ne bouge pas →
+  Rate (Phaser/Chorus), fine (VCO/LFO) inopérants jusqu'au remplacement.
 - **Carte #5 (rouge)** : **IN 1 décalé de −5 V** (0 V branché → lit −5 V ;
   +5 V branché → lit 0 V). IN 0 et les 2 OUT sont OK → le défaut est sur
   l'**étage d'entrée IN 1** (réseau diviseur/offset entre le jack et PA3),
