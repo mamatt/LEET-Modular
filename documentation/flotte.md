@@ -36,11 +36,13 @@ reconnaître une fois montées dans le rack.
   valeur lue figée (le pot ne varie pas). À investiguer au banc (soudure /
   piste / potard HS). Impact : le canal `anAvg[2]` (UR) ne bouge pas sur cette
   carte → Rate (Phaser/Chorus), fine (VCO/LFO) etc. inopérants jusqu'à repair.
-- **Carte à identifier** : un **IN ou un OUT mort** (à retrouver laquelle).
-  Diagnostic par dichotomie :
-  - **IN** : mode **Cal → rms** (DAC silencieux, affiche `IN0 rms/DC` +
-    `IN1 rms/DC`). Brancher un signal sur IN 0 / IN 1 : celui qui reste à
-    ~0 mV = l'IN mort (PA0 / PA3 / jack / ADC).
-  - **OUT** : mode **Noise** (génère du blanc en interne, pas d'entrée
-    nécessaire), level à fond → écouter jack 7 (OUT 0) et jack 8 (OUT 1) :
-    le jack silencieux = l'OUT mort. Aucun = 2 OUT / DAC / alim.
+- **Carte #5 (rouge)** : **IN 1 décalé de −5 V** (0 V branché → lit −5 V ;
+  +5 V branché → lit 0 V). IN 0 et les 2 OUT sont OK → le défaut est sur
+  l'**étage d'entrée IN 1** (réseau diviseur/offset entre le jack et PA3),
+  pas l'ADC (IN 0 + pots OK) ni le firmware. **C'est la carte « IN qui ne
+  marche pas » identifiée. À réparer en hardware** (vérifier les résistances
+  du réseau d'entrée IN 1 : diviseur + résistance de centrage). Mesure :
+  jack IN 1 **non branché**, tension sur la pin PA3 → devrait être au milieu
+  (~1,65 V pour ADC 3,3 V) ; un écart = réseau d'offset HS.
+  - Impact : tous les CV sur IN 1 (depth/width/morph/FM…) lisent −5 V de
+    moins → les CV unipolaires 0→+5 V arrivent en −5→0 V (neutre inaccessible).
