@@ -27,16 +27,18 @@ reconnaître une fois montées dans le rack.
 - **Hors flotte C1..C6** : #8 bleu, #9 gris, #10 jaune flashées MT.1.4.6
   (26/12). #8 + #9 IN/OUT OK ; #10 à vérifier.
 - **Cartes défectueuses (à traiter à la fin)** : #5 (IN 1 offset −5 V) et
-  #7 rose saumon (pot UR court-circuité, écartée, reste en MT.1.4.3).
+  #7 rose saumon (pot UR court-circuité — flashée MT.1.4.6 le 26/12, en
+  debug hardware).
 - **Suite** : trim-pots par carte (`modules/calibration.md`) → `in rms` →
   rapport PDF par carte.
 
 ## Défauts hardware
 
 - **Carte #7 (rose saumon)** : potard **rose (UR)** **court-circuité** —
-  valeur lue figée (le pot ne varie pas). À investiguer au banc (soudure /
-  piste / potard HS). Impact : le canal `anAvg[2]` (UR) ne bouge pas sur cette
-  carte → Rate (Phaser/Chorus), fine (VCO/LFO) etc. inopérants jusqu'à repair.
+  valeur lue figée (le pot ne varie pas). Flashée **MT.1.4.6** (26/12) ;
+  **en debug hardware** (soudure / piste / potard HS). Impact : le canal
+  `anAvg[2]` (UR) ne bouge pas sur cette carte → Rate (Phaser/Chorus), fine
+  (VCO/LFO) etc. inopérants jusqu'à repair.
 - **Carte #5 (rouge)** : **IN 1 décalé de −5 V** (0 V branché → lit −5 V ;
   +5 V branché → lit 0 V). IN 0 et les 2 OUT sont OK → le défaut est sur
   l'**étage d'entrée IN 1** (réseau diviseur/offset entre le jack et PA3),
