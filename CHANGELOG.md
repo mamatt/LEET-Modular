@@ -36,7 +36,7 @@ du hardware (`HW: 1.0` = PCB rev1, `pcb_version 1`).
   tombe plus dessus en naviguant. Renuméro `modes.h` : Phaser 7, Chorus 8,
   Noise 9, Cal 10 (inchangé).
 
-## MT.1.4.5 — CV unipolaires + Delay Leng + Delay plus sombre *(main, validée banc #6 : Leng OK)*
+## MT.1.4.5 — CV unipolaires + Delay Leng + Delay plus sombre *(main, validée banc #6 + #1)*
 
 ### Corrections
 

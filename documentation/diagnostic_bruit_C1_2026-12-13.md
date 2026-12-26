@@ -840,8 +840,14 @@ traîne chute encore d'environ 25 % (0,126 → 0,084, sim bit-exact sur la
 traîne seule). Style « tape » assumé.
 
 Build clean : RAM 53,9 % / Flash 40,0 %. Version **MT.1.4.5**.
-À valider au banc : tri morph (CV 0→+5 V = triangle→saw complet, Levl =
-niveau), Leng (sens horaire = plus long), delay (traine encore plus sombre).
+
+**Validation banc** : Delay Leng + delay sombre validés sur #6 (20/12).
+VCO tri morph + LFO tri morph + LFO 3x validés sur **carte #1 (rose),
+flasheé MT.1.4.6 (26/12)** : CV 0→+5 V = morph complet triangle→saw,
+Levl = niveau de sortie, IN 1 non branché = triangle propre ; LFO 3x :
+0 V = unison atteignable, +5 V = battement max. → **tous les points de la
+campagne MT.1.4.x sont validés au banc** → prêt pour le flash de flotte
+C1..C6 au HEAD final.
 
 ### Audit CV tous modules (norme Eurorack)
 

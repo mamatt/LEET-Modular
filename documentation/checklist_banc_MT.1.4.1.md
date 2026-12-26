@@ -66,23 +66,18 @@ autres modules. Aucun changement DSP, juste la position du potard.
 
 ## 0quinquies. Re-flash MT.1.4.5 — VCO tri morph, Delay Leng, Delay sombre
 
-- [ ] Boot : l'écran affiche **`FW: MT.1.4.5`**
-- [ ] **VCO tri morph** : CV **0→+5 V** sur IN 1 → le morph **complet**
-  triangle → saw (le CV standard couvre toute la plage, avant : moitié de
-  plage). Levl (bleu) = **niveau de sortie** (avant : plage du morph).
-  IN 1 non branché = triangle propre (pas de morph flottant).
-- [ ] **Delay Leng** : le potard **jaune (LL)** tourne dans le sens attendu —
-  **horaire = écho plus long** (avant : inversé, « au minimum la length est
-  maximum »). Le CV sur IN 1 garde son sens (+5 V = plus long).
-- [ ] **Delay (plus sombre)** : la traîne est **encore plus sombre/chaude**
-  qu'en MT.1.4.3 (échos assombris à ~630 Hz au lieu de ~1,2 kHz) — le «
-  métallique » restant devrait être parti, style « tape ».
-- [ ] **LFO tri morph** : CV **0→+5 V** sur IN 1 → morph **complet**
-  triangle → saw (comme le VCO tri morph).
-- [ ] **LFO 3x** : CV **0→+5 V** sur IN 1 → 0 V = **unison** (atteignable),
-  +5 V = battement max (avant : 0 V = mi-largeur, unison inaccessible).
+- [x] **VCO tri morph** : validé banc #1 (26/12) — CV 0→+5 V sur IN 1 =
+  morph complet triangle→saw, Levl = niveau, IN 1 non branché = triangle
+  propre.
 - [x] **Delay Leng** : validé banc #6 (20/12) — « le length c'est bien dans
   les bons sens ».
+- [x] **Delay (plus sombre)** : validé banc #6 (20/12) — traîne sombre/chaude,
+  « métallique » parti.
+- [x] **LFO tri morph** : validé banc #1 (26/12) — CV 0→+5 V = morph complet.
+- [x] **LFO 3x** : validé banc #1 (26/12) — 0 V = unison atteignable, +5 V =
+  battement max.
+- **Campagne MT.1.4.x : TOUS LES POINTS VALIDÉS** → prêt pour le flash de
+  flotte C1..C6 au HEAD final.
 
 ## 0sexies. Re-flash MT.1.4.6 — Phaser v3 (whoosh prononcé + Rate efficace)
 

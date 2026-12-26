@@ -18,7 +18,11 @@ reconnaître une fois montées dans le rack.
 
 ## Statut (campaign MT.1.4.x, 20/12)
 
-- **HEAD final** : `bed8716` (MT.1.4.6).
+- **HEAD final** : `76cf85d` (MT.1.4.6).
+- **Campagne MT.1.4.x : TOUS LES POINTS VALIDÉS AU BANC** (26/12) → prêt pour
+  le flash de flotte.
+- Carte #1 (rose) : **MT.1.4.6** — carte VCO de test, VCO tri morph + LFO
+  morph/3x validés.
 - Carte #6 (vert pomme) : **MT.1.4.6** — carte de test, phaser + Delay + pots
   validés au banc.
 - Cartes #5 (rouge) / #7 (rose saumon) : MT.1.4.3 (à re-flasher au HEAD final).
