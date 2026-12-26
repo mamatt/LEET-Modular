@@ -24,8 +24,8 @@ reconnaître une fois montées dans le rack.
   cartes #1..#6 sont en **MT.1.4.6**.
   - #1 rose, #2 noir, #3 blanc, #4 verte, #6 vert pomme : IN/OUT **OK**.
   - #5 rouge : OUT + IN 0 OK, **IN 1 offset −5 V** (hardware).
-- **Hors flotte C1..C6** : #8 bleu flashée MT.1.4.6 + IN/OUT OK (26/12).
-  #9 gris / #10 jaune : à flasher.
+- **Hors flotte C1..C6** : #8 bleu, #9 gris, #10 jaune flashées MT.1.4.6
+  (26/12). #8 + #9 IN/OUT OK ; #10 à vérifier.
 - **Cartes défectueuses (à traiter à la fin)** : #5 (IN 1 offset −5 V) et
   #7 rose saumon (pot UR court-circuité, écartée, reste en MT.1.4.3).
 - **Suite** : trim-pots par carte (`modules/calibration.md`) → `in rms` →
