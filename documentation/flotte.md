@@ -18,17 +18,17 @@ reconnaître une fois montées dans le rack.
 
 ## Statut (campaign MT.1.4.x, 20/12)
 
-- **HEAD final** : `76cf85d` (MT.1.4.6).
-- **Campagne MT.1.4.x : TOUS LES POINTS VALIDÉS AU BANC** (26/12) → prêt pour
-  le flash de flotte.
-- Carte #1 (rose) : **MT.1.4.6** — carte VCO de test, VCO tri morph + LFO
-  morph/3x validés.
-- Carte #6 (vert pomme) : **MT.1.4.6** — carte de test, phaser + Delay + pots
-  validés au banc.
-- Cartes #5 (rouge) / #7 (rose saumon) : MT.1.4.3 (à re-flasher au HEAD final).
-- Flash de flotte C1..C6 à faire **une seule fois** au HEAD final, puis
-  trim-pots par carte (`modules/calibration.md`) → `in rms` → rapport PDF par
-  carte. **C5 (rouge) reste le plus suspect.**
+- **HEAD final** : `e2faab1` (MT.1.4.6).
+- **Campagne MT.1.4.x : TOUS LES POINTS VALIDÉS AU BANC** (26/12).
+- **Flash de flotte C1..C6 TERMINÉ** (26/12) : toutes les cartes #1..#6 sont
+  en **MT.1.4.6** (`e2faab1`), IN/OUT vérifiés au fil.
+  - #1 rose, #2 noir, #3 blanc, #4 verte : flashées + testées OK.
+  - #5 rouge : flashée (la plus suspecte — à confirmer au banc).
+  - #6 vert pomme : carte de test (phaser + Delay + pots validés).
+- Carte #7 (rose saumon) : **écartée** (pot UR court-circuité), reste en
+  MT.1.4.3.
+- **Suite** : trim-pots par carte (`modules/calibration.md`) → `in rms` →
+  rapport PDF par carte. **C5 (rouge) reste le plus suspect** — à confirmer.
 
 ## Défauts hardware
 
