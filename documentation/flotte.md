@@ -23,12 +23,12 @@ reconnaître une fois montées dans le rack.
 - **Flash de flotte C1..C6 TERMINÉ + IN/OUT vérifiés** (26/12) : toutes les
   cartes #1..#6 sont en **MT.1.4.6**.
   - #1 rose, #2 noir, #3 blanc, #4 verte, #6 vert pomme : IN/OUT **OK**.
-  - #5 rouge : OUT + IN 0 OK ; IN 1 offset −5 V → **soudure sèche trim-pot
-    offset IN 1** (ressouder + recaler).
+  - #5 rouge : **réparée** (27/12) — trim-pot offset IN 1 ressoudé + recalé,
+    IN 1 OK.
 - **Hors flotte C1..C6** : #8 bleu, #9 gris, #10 jaune flashées MT.1.4.6
   (26/12). #8 + #9 IN/OUT OK ; #10 à vérifier.
-- **Cartes à réparer (à la fin)** : #5 (ressouder trim-pot offset IN 1 +
-  recaler) et #7 rose saumon (remplacer pot rose UR, wiper ouvert).
+- **Reste à réparer** : #7 rose saumon (remplacer pot rose UR, wiper ouvert)
+  — **en attente de la pompe à dessouder**.
 - **Suite** : trim-pots par carte (`modules/calibration.md`) → `in rms` →
   rapport PDF par carte.
 
@@ -41,15 +41,15 @@ reconnaître une fois montées dans le rack.
   frottoir ne touche plus la piste (usure interne du pot). Sous tension le
   wiper flottant donnait 0,9–1,1 V (fuite/biais ADC, pas un vrai balayage).
   Liaison PA6↔wiper OK, pas de pont PA6/PA7, rails alimentés (0 V + 3,3 V)
-  → ce n'est ni la carte ni une soudure : **potard à remplacer** (2,5 kΩ,
-  même taper/gabarit). Impact : le canal `anAvg[2]` (UR) ne bouge pas →
-  Rate (Phaser/Chorus), fine (VCO/LFO) inopérants jusqu'au remplacement.
-- **Carte #5 (rouge)** : **IN 1 décalé de −5 V** → cause trouvée (27/12) :
-  **soudure sèche sur le trim-pot d'offset IN 1** (en appuyant sur le
-  trim-pot le niveau revient à la normale). **Carte saine** — il suffit de
-  **ressouder le trim-pot d'offset IN 1** et de refaire le réglage (mode Cal
-  → `in2 to out1` ou `in rms` avec short IN 1 → `IN1 DC` ≤ ±30 mV).
-  - Ce n'est **pas** un défaut de l'étage d'entrée ni une résistance HS :
-    le firmware ne fait aucune compensation logicielle (retirée MT.1.4.0),
-    le trim-pot d'offset **est** le réglage de centrage de l'entrée. La #5
-    n'avait simplement pas été calibrée (offset IN 1 à sa valeur brute).
+  → ce n'est ni la carte ni une soudure : **potard à remplacer** (2,5 kΩ
+  nominal ; un 100 kΩ linéaire convient — l'ADC lit la tension du wiper, la
+  valeur en kΩ est indifférente, le firmware calibre min/max).
+  **En attente de la pompe à dessouder** (27/12). Impact : le canal
+  `anAvg[2]` (UR) ne bouge pas → Rate (Phaser/Chorus), fine (VCO/LFO)
+  inopérants jusqu'au remplacement.
+- **Carte #5 (rouge)** : ~~IN 1 décalé de −5 V~~ → **RÉPARÉE (27/12)**.
+  Cause : **soudure sèche sur le trim-pot d'offset IN 1** (en appuyant sur
+  le trim-pot le niveau revenait à la normale). Ressoudé + recalé, IN 1 OK.
+  Ce n'était **pas** un défaut d'étage ni une résistance HS : le firmware ne
+  compense rien (retiré MT.1.4.0), le trim-pot d'offset **est** le réglage de
+  centrage ; la #5 n'avait pas été calibrée.
