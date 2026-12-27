@@ -23,12 +23,12 @@ reconnaître une fois montées dans le rack.
 - **Flash de flotte C1..C6 TERMINÉ + IN/OUT vérifiés** (26/12) : toutes les
   cartes #1..#6 sont en **MT.1.4.6**.
   - #1 rose, #2 noir, #3 blanc, #4 verte, #6 vert pomme : IN/OUT **OK**.
-  - #5 rouge : OUT + IN 0 OK, **IN 1 offset −5 V** (hardware).
+  - #5 rouge : OUT + IN 0 OK ; IN 1 offset −5 V → **soudure sèche trim-pot
+    offset IN 1** (ressouder + recaler).
 - **Hors flotte C1..C6** : #8 bleu, #9 gris, #10 jaune flashées MT.1.4.6
   (26/12). #8 + #9 IN/OUT OK ; #10 à vérifier.
-- **Cartes défectueuses (à traiter à la fin)** : #5 (IN 1 offset −5 V) et
-  #7 rose saumon (pot UR court-circuité — flashée MT.1.4.6 le 26/12, en
-  debug hardware).
+- **Cartes à réparer (à la fin)** : #5 (ressouder trim-pot offset IN 1 +
+  recaler) et #7 rose saumon (remplacer pot rose UR, wiper ouvert).
 - **Suite** : trim-pots par carte (`modules/calibration.md`) → `in rms` →
   rapport PDF par carte.
 
@@ -44,13 +44,12 @@ reconnaître une fois montées dans le rack.
   → ce n'est ni la carte ni une soudure : **potard à remplacer** (2,5 kΩ,
   même taper/gabarit). Impact : le canal `anAvg[2]` (UR) ne bouge pas →
   Rate (Phaser/Chorus), fine (VCO/LFO) inopérants jusqu'au remplacement.
-- **Carte #5 (rouge)** : **IN 1 décalé de −5 V** (0 V branché → lit −5 V ;
-  +5 V branché → lit 0 V). IN 0 et les 2 OUT sont OK → le défaut est sur
-  l'**étage d'entrée IN 1** (réseau diviseur/offset entre le jack et PA3),
-  pas l'ADC (IN 0 + pots OK) ni le firmware. **C'est la carte « IN qui ne
-  marche pas » identifiée. À réparer en hardware** (vérifier les résistances
-  du réseau d'entrée IN 1 : diviseur + résistance de centrage). Mesure :
-  jack IN 1 **non branché**, tension sur la pin PA3 → devrait être au milieu
-  (~1,65 V pour ADC 3,3 V) ; un écart = réseau d'offset HS.
-  - Impact : tous les CV sur IN 1 (depth/width/morph/FM…) lisent −5 V de
-    moins → les CV unipolaires 0→+5 V arrivent en −5→0 V (neutre inaccessible).
+- **Carte #5 (rouge)** : **IN 1 décalé de −5 V** → cause trouvée (27/12) :
+  **soudure sèche sur le trim-pot d'offset IN 1** (en appuyant sur le
+  trim-pot le niveau revient à la normale). **Carte saine** — il suffit de
+  **ressouder le trim-pot d'offset IN 1** et de refaire le réglage (mode Cal
+  → `in2 to out1` ou `in rms` avec short IN 1 → `IN1 DC` ≤ ±30 mV).
+  - Ce n'est **pas** un défaut de l'étage d'entrée ni une résistance HS :
+    le firmware ne fait aucune compensation logicielle (retirée MT.1.4.0),
+    le trim-pot d'offset **est** le réglage de centrage de l'entrée. La #5
+    n'avait simplement pas été calibrée (offset IN 1 à sa valeur brute).
